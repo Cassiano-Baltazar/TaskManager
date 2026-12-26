@@ -82,3 +82,5 @@ modules/
 *.skincfg
 
 /Bin
+# Resource files msbuild generates for the test projects
+Tests/*.res

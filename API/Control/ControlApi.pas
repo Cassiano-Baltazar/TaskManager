@@ -1,9 +1,11 @@
 unit ControlApi;
 
+// Base of the controls: the GBSwagger registration creates one per request with these two.
+
 interface
 
 uses
-  Horse, System.Classes;
+  Horse;
 
 type
   TControlApi = class
@@ -14,16 +16,7 @@ type
     constructor Create(ARequest: THorseRequest; AResponse: THorseResponse);
   end;
 
-  TMensagem = class
-  private
-    FMenssage: string;
-  public
-    property Menssage: string read FMenssage write FMenssage;
-  end;
-
 implementation
-
-{ TControlApi }
 
 constructor TControlApi.Create(ARequest: THorseRequest; AResponse: THorseResponse);
 begin

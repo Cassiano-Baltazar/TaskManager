@@ -2,58 +2,62 @@ program TaskManagerAPI;
 
 uses
   Vcl.SvcMgr,
-  Main in 'Main.pas' {MainTaskManager: TService} ,
-  DefaultRoute in 'Route\DefaultRoute.pas',
-  ControlApi in 'Control\ControlApi.pas',
-  LoginModel in 'Model\LoginModel.pas',
-  SQLServer in 'DAO\SQLServer.pas' {SqlServerDAO: TDataModule} ,
-  IniUtils in 'Utils\IniUtils.pas',
+  FireDAC.VCLUI.Wait,
+  Main in 'Main.pas' {MainTaskManager: TService},
+  uFrmDebug in 'uFrmDebug.pas' {frmDebug},
   uServiceUtil in 'Utils\uServiceUtil.pas',
   WinSvcEx in 'Utils\WinSvcEx.pas',
-  uFrmDebug in 'uFrmDebug.pas' {frmDebug} ,
-  uUtils in 'Utils\uUtils.pas',
-  TaskManagerRoute in 'Route\TaskManagerRoute.pas',
-  TaskModel in 'Model\TaskModel.pas',
-  TaskRequest in 'Entity\TaskRequest.pas',
-  TaskResponse in 'Entity\TaskResponse.pas',
-  ModelInterface in 'Model\ModelInterface.pas',
-  TaskControl in 'Control\TaskControl.pas',
+  Clock in 'Utils\Clock.pas',
+  ErrorLog in 'Utils\ErrorLog.pas',
+  TextUtils in 'Utils\TextUtils.pas',
+  AppConfig in 'Config\AppConfig.pas',
+  ServerLimits in 'Config\ServerLimits.pas',
+  WinCrypto in 'Security\WinCrypto.pas',
+  PasswordHasher in 'Security\PasswordHasher.pas',
+  TokenService in 'Security\TokenService.pas',
+  AuthEntity in 'Entity\AuthEntity.pas',
+  AuthDto in 'Entity\AuthDto.pas',
+  TaskEntity in 'Entity\TaskEntity.pas',
+  TaskDto in 'Entity\TaskDto.pas',
+  ApiErrors in 'Model\ApiErrors.pas',
+  AuthRules in 'Model\AuthRules.pas',
+  Repositories in 'Model\Repositories.pas',
+  TaskRules in 'Model\TaskRules.pas',
+  Database in 'DAO\Database.pas',
+  UserRepository in 'DAO\UserRepository.pas',
+  SessionRepository in 'DAO\SessionRepository.pas',
+  TaskRepository in 'DAO\TaskRepository.pas',
+  AuthService in 'Service\AuthService.pas',
+  ServiceFactory in 'Service\ServiceFactory.pas',
   TaskService in 'Service\TaskService.pas',
-  ServiceAPI in 'Service\ServiceAPI.pas';
+  ControlApi in 'Control\ControlApi.pas',
+  HttpJson in 'Control\HttpJson.pas',
+  AuthControl in 'Control\AuthControl.pas',
+  HealthControl in 'Control\HealthControl.pas',
+  TaskControl in 'Control\TaskControl.pas',
+  CorsPolicy in 'Route\CorsPolicy.pas',
+  UrlPolicy in 'Route\UrlPolicy.pas',
+  Middlewares in 'Route\Middlewares.pas',
+  TaskManagerRoute in 'Route\TaskManagerRoute.pas';
 
 {$R *.RES}
 
 begin
-  // Windows 2003 Server requires StartServiceCtrlDispatcher to be
-  // called before CoRegisterClassObject, which can be called indirectly
-  // by Application.Initialize. TServiceApplication.DelayInitialize allows
-  // Application.Initialize to be called from TService.Main (after
-  // StartServiceCtrlDispatcher has been called).
-  //
-  // Delayed initialization of the Application object may affect
-  // events which then occur prior to initialization, such as
-  // TService.OnCreate. It is only recommended if the ServiceApplication
-  // registers a class object with OLE and is intended for use with
-  // Windows 2003 Server.
-  //
-  // Application.DelayInitialize := True;
-  //
+  {$IFDEF DEBUG}
+  ReportMemoryLeaksOnShutdown := True;
+  {$ENDIF}
 
   if uServiceUtil.IsServiceProcess then
   begin
     if not Application.DelayInitialize or Application.Installing then
       Application.Initialize;
 
-    Application.CreateForm(TSqlServerDAO, SqlServerDAO);
     Application.CreateForm(TMainTaskManager, MainTaskManager);
     Application.Run;
   end
   else
   begin
-    ReportMemoryLeaksOnShutdown := True;
-    Application.CreateForm(TSqlServerDAO, SqlServerDAO);
     Application.CreateForm(TfrmDebug, frmDebug);
     frmDebug.ShowModal;
   end;
-
 end.

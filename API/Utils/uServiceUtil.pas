@@ -4,6 +4,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Math,
   System.AnsiStrings,
   WinSvc,
   Classes,
@@ -240,12 +241,28 @@ begin
   Result := SERVICE_STOPPED = ServiceGetStatus(sMachine, sService);
 end;
 
+// Waits while the service reports the pending state: any other state is the outcome.
+procedure WaitWhilePending(AService: SC_Handle; APendingState: DWORD; var AStatus: TServiceStatus);
+const
+  MIN_WAIT_MS = 100;
+  MAX_WAIT_MS = 10000;
+var
+  LCheckPoint: DWORD;
+begin
+  while QueryServiceStatus(AService, AStatus) and (AStatus.dwCurrentState = APendingState) do
+  begin
+    LCheckPoint := AStatus.dwCheckPoint;
+    Sleep(Max(MIN_WAIT_MS, Min(Integer(AStatus.dwWaitHint), MAX_WAIT_MS)));
+    if not QueryServiceStatus(AService, AStatus) or (AStatus.dwCheckPoint < LCheckPoint) then
+      Break;
+  end;
+end;
+
 function ServiceStart(sMachine, sService: string): boolean;
 var
   schm, schs: SC_Handle;
   ss: TServiceStatus;
   psTemp: PChar;
-  dwChkP: Dword;
 begin
   ss.dwCurrentState := 0;
   schm := OpenSCManager(PChar(sMachine), Nil, SC_MANAGER_CONNECT);
@@ -257,25 +274,7 @@ begin
     begin
       psTemp := Nil;
       if (StartService(schs, 0, psTemp)) then
-      begin
-        Sleep(2000);
-        if (QueryServiceStatus(schs, ss)) then
-        begin
-          while (SERVICE_RUNNING <> ss.dwCurrentState) do
-          begin
-            dwChkP := ss.dwCheckPoint;
-            Sleep(ss.dwWaitHint);
-            if (not QueryServiceStatus(schs, ss)) then
-            begin
-              break;
-            end;
-            if (ss.dwCheckPoint < dwChkP) then
-            begin
-              break;
-            end;
-          end;
-        end;
-      end;
+        WaitWhilePending(schs, SERVICE_START_PENDING, ss);
       CloseServiceHandle(schs);
     end;
     CloseServiceHandle(schm);
@@ -287,8 +286,8 @@ function ServiceStop(sMachine, sService: string): boolean;
 var
   schm, schs: SC_Handle;
   ss: TServiceStatus;
-  dwChkP: Dword;
 begin
+  ss.dwCurrentState := 0;
   schm := OpenSCManager(PChar(sMachine), Nil, SC_MANAGER_CONNECT);
   if (schm > 0) then
   begin
@@ -296,25 +295,7 @@ begin
     if (schs > 0) then
     begin
       if (ControlService(schs, SERVICE_CONTROL_STOP, ss)) then
-      begin
-        Sleep(2000);
-        if (QueryServiceStatus(schs, ss)) then
-        begin
-          while (SERVICE_STOPPED <> ss.dwCurrentState) do
-          begin
-            dwChkP := ss.dwCheckPoint;
-            Sleep(ss.dwWaitHint);
-            if (not QueryServiceStatus(schs, ss)) then
-            begin
-              break;
-            end;
-            if (ss.dwCheckPoint < dwChkP) then
-            begin
-              break;
-            end;
-          end;
-        end;
-      end;
+        WaitWhilePending(schs, SERVICE_STOP_PENDING, ss);
       CloseServiceHandle(schs);
     end;
     CloseServiceHandle(schm);
@@ -344,7 +325,6 @@ end;
 
 function InstallService(ServiceName: String; NomeExibicao: String; Filename: String; Descricao: string): boolean;
 var
-  ss: TServiceStatus;
   psTemp: PChar;
   hSCM, hSCS: THandle;
 
@@ -355,44 +335,41 @@ begin
   psTemp := Nil;
 
   hSCM := OpenSCManager('', nil, SC_MANAGER_ALL_ACCESS);
-
-  hSCS := CreateService(hSCM, PChar(ServiceName), PChar(NomeExibicao), SERVICE_ALL_ACCESS, SERVICE_WIN32_OWN_PROCESS or
-    SERVICE_INTERACTIVE_PROCESS, SERVICE_AUTO_START, SERVICE_ERROR_IGNORE, PChar(Filename), nil, nil, nil, nil, nil);
-
-  if Assigned(ChangeServiceConfig2) then
-  begin
-    // Descrições de serviço não podem ser maiores que 1024 !!!
-    desc := Copy(Descricao, 1, 1024);
-    GetMem(srvdesc, SizeOf(TServiceDescription));
-    GetMem(srvdesc^.lpDescription, Length(desc) + 1);
+  if hSCM = 0 then
+    Exit;
+  try
+    hSCS := CreateService(hSCM, PChar(ServiceName), PChar(NomeExibicao), SERVICE_ALL_ACCESS, SERVICE_WIN32_OWN_PROCESS or
+      SERVICE_INTERACTIVE_PROCESS, SERVICE_AUTO_START, SERVICE_ERROR_IGNORE, PChar(Filename), nil, nil, nil, nil, nil);
+    if hSCS = 0 then
+      Exit;
     try
+      // Installed. Starting it is a courtesy: the debug form also has a button for that.
+      Result := True;
 
-      System.AnsiStrings.StrPCopy(srvdesc^.lpDescription, AnsiString(desc));
-
-      ChangeServiceConfig2(hSCS, SERVICE_CONFIG_DESCRIPTION, srvdesc);
-
-    finally
-      FreeMem(srvdesc^.lpDescription);
-      FreeMem(srvdesc);
-    end;
-  end;
-
-  if (StartService(hSCS, 0, psTemp)) then
-  begin
-    while QueryServiceStatus(hSCS, ss) do
-    begin
-      if ss.dwCurrentState = SERVICE_START_PENDING then
-        Sleep(30)
-      else
-        break;
-      if ss.dwCurrentState = SERVICE_RUNNING then
+      if Assigned(ChangeServiceConfig2) then
       begin
-        CloseServiceHandle(hSCS);
-        Result := true;
-      end
-      else
-        Result := False;
+        // Descrições de serviço não podem ser maiores que 1024 !!!
+        desc := Copy(Descricao, 1, 1024);
+        GetMem(srvdesc, SizeOf(TServiceDescription));
+        GetMem(srvdesc^.lpDescription, Length(desc) + 1);
+        try
+
+          System.AnsiStrings.StrPCopy(srvdesc^.lpDescription, AnsiString(desc));
+
+          ChangeServiceConfig2(hSCS, SERVICE_CONFIG_DESCRIPTION, srvdesc);
+
+        finally
+          FreeMem(srvdesc^.lpDescription);
+          FreeMem(srvdesc);
+        end;
+      end;
+
+      StartService(hSCS, 0, psTemp);
+    finally
+      CloseServiceHandle(hSCS);
     end;
+  finally
+    CloseServiceHandle(hSCM);
   end;
 end;
 

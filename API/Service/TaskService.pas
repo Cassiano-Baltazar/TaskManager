@@ -1,250 +1,144 @@
 unit TaskService;
 
+// Use cases of the task endpoints. The order of the checks is the one of the contract: input, existence, status.
+
 interface
 
 uses
-  ServiceAPI, Horse;
+  TaskEntity, Repositories;
 
 type
   ITaskService = interface
-    ['{B1534F12-2CFE-424B-9B64-35BE6D54B7F3}']
-    procedure GetAllTask;
-    procedure GetByIDTask;
-    procedure InsertTask;
-    procedure UpdateTask;
-    procedure DeleteTask;
-    procedure ChangeStatus;
+    ['{5F0C2A91-7B4E-4D36-A1C8-93E5B7D2604F}']
+    function List(const AParams: TTaskListParams): TTaskPage;
+    function Get(const AIdText: string): TTaskItem;
+    function Add(const AInput: TTaskInput): TTaskItem;
+    function Update(const AIdText: string; const AInput: TTaskInput): TTaskItem;
+    function ChangeStatus(const AIdText: string; const AStatus: TIntegerInput): TTaskItem;
+    procedure Delete(const AIdText: string);
   end;
 
-  TTaskService = class(TServiceApi, ITaskService)
-  protected
-    function CarregarBody: TObject; override;
+  TTaskService = class(TInterfacedObject, ITaskService)
+  private
+    FTasks: ITaskRepository;
+    function Find(AId: Int64): TTaskItem;
+    function ApplyStatus(AId: Int64; ANewStatus: TTaskStatus): TTaskItem;
   public
-    procedure GetAllTask;
-    procedure GetByIDTask;
-    procedure InsertTask;
-    procedure UpdateTask;
-    procedure DeleteTask;
-    procedure ChangeStatus;
-
-    class function New(const ARequest: THorseRequest; const AResponse: THorseResponse): ITaskService;
+    constructor Create(const ATasks: ITaskRepository);
+    function List(const AParams: TTaskListParams): TTaskPage;
+    function Get(const AIdText: string): TTaskItem;
+    function Add(const AInput: TTaskInput): TTaskItem;
+    function Update(const AIdText: string; const AInput: TTaskInput): TTaskItem;
+    function ChangeStatus(const AIdText: string; const AStatus: TIntegerInput): TTaskItem;
+    procedure Delete(const AIdText: string);
   end;
 
 implementation
 
 uses
-  TaskRequest, REST.Json, GBSwagger.Validator.Interfaces, TaskModel, System.JSON, System.SysUtils;
+  ApiErrors, TaskRules;
 
-{ TTaskService }
+const
+  TASK_NOT_FOUND_MESSAGE = 'Task not found.';
+  // Other clients can move the status between the read and the change; each time the answer is worked out again.
+  STATUS_CHANGE_ATTEMPTS = 3;
 
-function TTaskService.CarregarBody: TObject;
-begin
-  Result := TJson.JsonToObject<TTaskRequest>(FRequest.Body);
-  SwaggerValidator.Validate(Result);
-end;
-
-
-procedure TTaskService.ChangeStatus;
+function ReadId(const AIdText: string): Int64;
 var
-  Resultado: string;
+  LErrors: TArray<TFieldError>;
 begin
-  try
-    FSucess := True;
-    FMessage := 'OK';
-
-    if TTaskModel.New.ChangeStatus(StrToInt(FRequest.Query['ID']), StrToInt(FRequest.Query['STATUS'])).GetMensagemErro(Resultado).GetStatus then
-      FResponse.Send<TJSONObject>(MontarJsonResponse(nil)).Status(THTTPStatus.NoContent)
-    else
-    begin
-      FSucess := False;
-      FMessage := 'Erro ao alterar a tarefa. Erro: ' + Resultado;
-      FResponse.Send<TJSONObject>(MontarJsonResponse(nil, scSomenteMensagem)).Status(THTTPStatus.BadRequest);
-    end;
-  except
-    on E: Exception do
-    begin
-      FSucess := False;
-      FMessage := 'Erro ao alterar a tarefa. Erro: ' + E.Message;
-      FResponse.Send<TJSONObject>(MontarJsonResponse(nil, scSomenteMensagem)).Status(THTTPStatus.InternalServerError);
-    end;
-  end;
+  LErrors := nil;
+  Result := ReadTaskId(AIdText, LErrors);
+  RaiseIfInvalid(LErrors);
 end;
 
-procedure TTaskService.DeleteTask;
+constructor TTaskService.Create(const ATasks: ITaskRepository);
+begin
+  inherited Create;
+  FTasks := ATasks;
+end;
+
+function TTaskService.Find(AId: Int64): TTaskItem;
+begin
+  if not FTasks.TryFind(AId, Result) then
+    raise ENotFound.Create(TASK_NOT_FOUND_MESSAGE);
+end;
+
+function TTaskService.List(const AParams: TTaskListParams): TTaskPage;
 var
-  Resultado: string;
+  LQuery: TTaskQuery;
 begin
-  try
-    FSucess := True;
-    FMessage := 'OK';
-
-    if TTaskModel.New.DeleteTask(StrToInt(FRequest.Query['ID'])).GetMensagemErro(Resultado).GetStatus then
-      FResponse.Send<TJSONObject>(MontarJsonResponse(nil)).Status(THTTPStatus.NoContent)
-    else
-    begin
-      FSucess := False;
-      FMessage := 'Erro ao alterar a tarefa. Erro: ' + Resultado;
-      FResponse.Send<TJSONObject>(MontarJsonResponse(nil, scSomenteMensagem)).Status(THTTPStatus.BadRequest);
-    end;
-  except
-    on E: Exception do
-    begin
-      FSucess := False;
-      FMessage := 'Erro ao alterar a tarefa. Erro: ' + E.Message;
-      FResponse.Send<TJSONObject>(MontarJsonResponse(nil, scSomenteMensagem)).Status(THTTPStatus.InternalServerError);
-    end;
-  end;
+  LQuery := ReadTaskQuery(AParams);
+  Result.PageIndex := LQuery.PageIndex;
+  Result.PageSize := LQuery.PageSize;
+  Result.TotalResults := FTasks.Count(LQuery);
+  Result.TotalPages := PageCount(Result.TotalResults, LQuery.PageSize);
+  Result.Items := FTasks.List(LQuery);
 end;
 
-procedure TTaskService.GetAllTask;
+function TTaskService.Get(const AIdText: string): TTaskItem;
+begin
+  Result := Find(ReadId(AIdText));
+end;
+
+function TTaskService.Add(const AInput: TTaskInput): TTaskItem;
 var
-  Resultado, Dados: string;
-  JsonArray: TJSONArray;
+  LErrors: TArray<TFieldError>;
+  LData: TTaskData;
 begin
-  try
-    FSucess := True;
-    FMessage := 'OK';
-
-    if TTaskModel.New.GetAll.GetMensagemErro(Resultado).GetData(Dados).GetStatus then
-    begin
-      JsonArray := TJSONObject.ParseJSONValue(Dados) as TJSONArray;
-      FTotalResults := JsonArray.Count;
-      FResponse.Send<TJSONObject>(MontarJsonResponse(JsonArray)).Status(THTTPStatus.OK)
-    end
-    else
-    begin
-      FSucess := False;
-      FMessage := 'Erro ao buscar a tarefa com o ID ' + FRequest.Query['ID'] + '. Erro: ' + Resultado;
-      FResponse.Send<TJSONObject>(MontarJsonResponse(nil, scSomenteMensagem)).Status(THTTPStatus.BadRequest);
-    end;
-  except
-    on E: Exception do
-    begin
-      FSucess := False;
-      FMessage := 'Erro ao alterar a tarefa. Erro: ' + E.Message;
-      FResponse.Send<TJSONObject>(MontarJsonResponse(nil, scSomenteMensagem)).Status(THTTPStatus.InternalServerError);
-    end;
-  end;
+  LErrors := nil;
+  LData := ReadTaskData(AInput, LErrors);
+  RaiseIfInvalid(LErrors);
+  Result := FTasks.Insert(LData);
 end;
 
-procedure TTaskService.GetByIDTask;
+function TTaskService.Update(const AIdText: string; const AInput: TTaskInput): TTaskItem;
 var
-  Resultado, Dados: string;
-  JsonDados: TJSONObject;
-  JsonArray: TJSONArray;
+  LErrors: TArray<TFieldError>;
+  LData: TTaskData;
+  LId: Int64;
 begin
-  try
-    FSucess := True;
-    FMessage := 'OK';
-
-    if TTaskModel.New.GetByID(StrToInt(FRequest.Query['ID'])).GetMensagemErro(Resultado).GetData(Dados).GetStatus then
-    begin
-      JsonArray := TJSONArray.Create;
-      JsonDados := TJSONObject.ParseJSONValue(Dados) as TJSONObject;
-      if JsonDados <> nil then
-        JsonArray.Add(JsonDados);
-      FTotalResults := JsonArray.Count;
-      FResponse.Send<TJSONObject>(MontarJsonResponse(JsonArray)).Status(THTTPStatus.OK)
-    end
-    else
-    begin
-      FSucess := False;
-      FMessage := 'Erro ao buscar a tarefa com o ID ' + FRequest.Query['ID'] + '. Erro: ' + Resultado;
-      FResponse.Send<TJSONObject>(MontarJsonResponse(nil, scSomenteMensagem)).Status(THTTPStatus.BadRequest);
-    end;
-  except
-    on E: Exception do
-    begin
-      FSucess := False;
-      FMessage := 'Erro ao alterar a tarefa. Erro: ' + E.Message;
-      FResponse.Send<TJSONObject>(MontarJsonResponse(nil, scSomenteMensagem)).Status(THTTPStatus.InternalServerError);
-    end;
-  end;
+  LErrors := nil;
+  LId := ReadTaskId(AIdText, LErrors);
+  LData := ReadTaskData(AInput, LErrors);
+  RaiseIfInvalid(LErrors);
+  if not FTasks.TryUpdate(LId, LData, Result) then
+    raise ENotFound.Create(TASK_NOT_FOUND_MESSAGE);
 end;
 
-procedure TTaskService.InsertTask;
+function TTaskService.ChangeStatus(const AIdText: string; const AStatus: TIntegerInput): TTaskItem;
 var
-  Body: TTaskRequest;
-  Resultado, Dados: string;
-  JsonDados: TJSONObject;
-  JsonArray: TJSONArray;
+  LErrors: TArray<TFieldError>;
+  LNewStatus: TTaskStatus;
+  LId: Int64;
 begin
-  try
-    FSucess := True;
-    FMessage := 'OK';
-
-    Body := TTaskRequest(CarregarBody);
-    try
-      if TTaskModel.New.InsertTask(Body).GetMensagemErro(Resultado).GetData(Dados).GetStatus then
-      begin
-        JsonArray := TJSONArray.Create;
-        JsonDados := TJSONObject.ParseJSONValue(Dados) as TJSONObject;
-        if JsonDados <> nil then
-          JsonArray.Add(JsonDados);
-        FResponse.Send<TJSONObject>(MontarJsonResponse(JsonArray)).Status(THTTPStatus.OK)
-      end
-      else
-      begin
-        FSucess := False;
-        FMessage := 'Erro ao inserir a tarefa. Erro: ' + Resultado;
-        FResponse.Send<TJSONObject>(MontarJsonResponse(nil, scSomenteMensagem)).Status(THTTPStatus.BadRequest);
-      end;
-    finally
-      Body.Free;
-    end;
-  except
-    on E: Exception do
-    begin
-      FSucess := False;
-      FMessage := 'Erro ao inserir a tarefa. Erro: ' + E.Message;
-      FResponse.Send<TJSONObject>(MontarJsonResponse(nil, scSomenteMensagem)).Status(THTTPStatus.InternalServerError);
-    end;
-  end;
+  LErrors := nil;
+  LId := ReadTaskId(AIdText, LErrors);
+  LNewStatus := ReadTaskStatus(AStatus, LErrors);
+  RaiseIfInvalid(LErrors);
+  Result := ApplyStatus(LId, LNewStatus);
 end;
 
-class function TTaskService.New(const ARequest: THorseRequest; const AResponse: THorseResponse): ITaskService;
-begin
-  Result := Self.Create(ARequest, AResponse);
-end;
-
-procedure TTaskService.UpdateTask;
+function TTaskService.ApplyStatus(AId: Int64; ANewStatus: TTaskStatus): TTaskItem;
 var
-  Body: TTaskRequest;
-  Resultado, Dados: string;
-  JsonDados: TJSONObject;
-  JsonArray: TJSONArray;
+  LCurrent: TTaskStatus;
+  LAttempt: Integer;
 begin
-  try
-    FSucess := True;
-    FMessage := 'OK';
-
-    Body := TTaskRequest(CarregarBody);
-    try
-      if TTaskModel.New.UpdateTask(StrToInt(FRequest.Query['ID']), Body).GetMensagemErro(Resultado).GetData(Dados).GetStatus then
-      begin
-        JsonArray := TJSONArray.Create;
-        JsonDados := TJSONObject.ParseJSONValue(Dados) as TJSONObject;
-        if JsonDados <> nil then
-          JsonArray.Add(JsonDados);
-        FResponse.Send<TJSONObject>(MontarJsonResponse(JsonArray)).Status(THTTPStatus.OK)
-      end
-      else
-      begin
-        FSucess := False;
-        FMessage := 'Erro ao inserir a tarefa. Erro: ' + Resultado;
-        FResponse.Send<TJSONObject>(MontarJsonResponse(nil, scSomenteMensagem)).Status(THTTPStatus.BadRequest);
-      end;
-    finally
-      Body.Free;
-    end;
-  except
-    on E: Exception do
-    begin
-      FSucess := False;
-      FMessage := 'Erro ao inserir a tarefa. Erro: ' + E.Message;
-      FResponse.Send<TJSONObject>(MontarJsonResponse(nil, scSomenteMensagem)).Status(THTTPStatus.InternalServerError);
-    end;
+  for LAttempt := 1 to STATUS_CHANGE_ATTEMPTS do
+  begin
+    LCurrent := Find(AId).Status;
+    if not CanChangeStatus(LCurrent, ANewStatus) then
+      raise EConflict.Create(StatusConflictMessage(LCurrent, ANewStatus));
+    if FTasks.TryChangeStatus(AId, LCurrent, ANewStatus, FinishedChangeFor(LCurrent, ANewStatus), Result) then
+      Exit;
   end;
+  raise EConflict.Create('The task is being changed by someone else. Please try again.');
+end;
+
+procedure TTaskService.Delete(const AIdText: string);
+begin
+  if not FTasks.TryDelete(ReadId(AIdText)) then
+    raise ENotFound.Create(TASK_NOT_FOUND_MESSAGE);
 end;
 
 end.

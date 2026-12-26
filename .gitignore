@@ -1,0 +1,68 @@
+# Applies to the whole repository. API/, Frontend/ and Sqlserver/ also have their own .gitignore.
+
+# Secrets and local configuration (commit only the examples)
+.env
+.env.*
+!.env.example
+*.[iI][nN][iI]
+!*.example.ini
+*.keystore
+*.jks
+
+# Delphi: build output
+Win32/
+Win64/
+Android/
+Android64/
+*.exe
+*.dll
+*.bpl
+*.bpi
+*.dcp
+*.dcu
+*.so
+*.apk
+*.aab
+*.drc
+*.map
+*.dres
+*.rsm
+*.tds
+
+# Delphi: IDE local files, history and backups
+*.local
+*.identcache
+*.projdata
+*.tvsconfig
+*.dsk
+*.stat
+*.skincfg
+__history/
+__recovery/
+*.~*
+
+# Delphi: Boss dependencies
+/FrontendFMX/modules/
+
+# Angular / Node
+node_modules/
+/FrontendWeb/dist/
+/FrontendWeb/coverage/
+/FrontendWeb/.angular/
+npm-debug.log*
+
+# Playwright
+test-results/
+playwright-report/
+
+# SQL Server data (Docker volume)
+/Sqlserver/data/
+
+# Claude Code: personal settings
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Operating system
+Thumbs.db
+Desktop.ini
+.DS_Store

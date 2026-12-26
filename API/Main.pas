@@ -9,9 +9,6 @@ type
   TMainTaskManager = class(TService)
     procedure ServiceStart(Sender: TService; var Started: Boolean);
     procedure ServiceStop(Sender: TService; var Stopped: Boolean);
-    procedure ServiceCreate(Sender: TObject);
-  private
-    function GetPort: Integer;
   public
     function GetServiceController: TServiceController; override;
   end;
@@ -22,7 +19,7 @@ var
 implementation
 
 uses
-  Horse, IniUtils, TaskManagerRoute;
+  Horse, AppConfig, TaskManagerRoute;
 
 {$R *.dfm}
 
@@ -31,25 +28,27 @@ begin
   MainTaskManager.Controller(CtrlCode);
 end;
 
-function TMainTaskManager.GetPort: Integer;
-begin
-  Result := TIniUtils.New.PortAPI;
-end;
-
 function TMainTaskManager.GetServiceController: TServiceController;
 begin
   Result := ServiceController;
 end;
 
-procedure TMainTaskManager.ServiceCreate(Sender: TObject);
-begin
-  TTaskManagerRoute.Registrar;
-end;
-
 procedure TMainTaskManager.ServiceStart(Sender: TService; var Started: Boolean);
+var
+  Config: TAppConfig;
 begin
-  THorse.Listen(GetPort);
-  Started := True;
+  try
+    Config := LoadAppConfig(DefaultIniFileName);
+    RegisterApi(Config, ExtractFilePath(ParamStr(0)) + 'Log');
+    THorse.Listen(Config.ApiPort);
+    Started := True;
+  except
+    on E: Exception do
+    begin
+      LogMessage(E.Message); // Windows event log
+      Started := False;
+    end;
+  end;
 end;
 
 procedure TMainTaskManager.ServiceStop(Sender: TService; var Stopped: Boolean);

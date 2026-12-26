@@ -3,99 +3,193 @@ unit TaskControl;
 interface
 
 uses
-  ControlApi, GBSwagger.Path.Attributes, TaskRequest, TaskResponse;
+  ControlApi, GBSwagger.Path.Attributes, AuthDto, TaskDto, TaskEntity;
 
 type
-
-  [SwagPath('Task')]
+  [SwagPath('tasks', 'Tasks')]
   TTaskControl = class(TControlApi)
+  private
+    function QueryText(const AName: string): string;
+    function IdText: string;
+    function ReadBody: TTaskInput;
   public
-    [SwagGET('Task/Get', 'Get All Task', False)]
-    [SwagResponse(200, TResponseDefault)]
-    [SwagResponse(400, TMensagem)]
-    [SwagResponse(500)]
-    procedure GetAllTask;
+    [SwagGET('List tasks')]
+    [SwagParamQuery('search', 'Text contained in the description, up to 100 characters')]
+    [SwagParamQuery('status', '0 To do, 1 Doing, 2 Done', False, True)]
+    [SwagParamQuery('priority', '0 Low, 1 Medium, 2 High', False, True)]
+    [SwagParamQuery('sortBy', 'created (default), priority or description')]
+    [SwagParamQuery('sortDirection', 'desc (default) or asc')]
+    [SwagParamQuery('pageIndex', 'From 1 (default)', False, True)]
+    [SwagParamQuery('pageSize', '1 to 100, default 20', False, True)]
+    [SwagResponse(200, TTaskPageDto)]
+    [SwagResponse(400, TErrorDto)]
+    [SwagResponse(401, TErrorDto)]
+    [SwagResponse(413, TErrorDto)]
+    [SwagResponse(500, TErrorDto)]
+    procedure GetList;
 
-    [SwagGET('Task/GetByID', 'Get Task By ID', False)]
-    [SwagParamQuery('ID', 'ID Task', True)]
-    [SwagResponse(200, TResponseDefault)]
-    [SwagResponse(400, TMensagem)]
-    [SwagResponse(500)]
-    procedure GetByIDTask;
+    [SwagGET('{id}', 'Get a task')]
+    [SwagParamPath('id', 'Task id', True)]
+    [SwagResponse(200, TTaskDto)]
+    [SwagResponse(400, TErrorDto)]
+    [SwagResponse(401, TErrorDto)]
+    [SwagResponse(404, TErrorDto)]
+    [SwagResponse(413, TErrorDto)]
+    [SwagResponse(500, TErrorDto)]
+    procedure GetById;
 
-    [SwagPost('Task/Insert', 'Insert Task', False)]
-    [SwagParamBody('Request body', TTaskRequest, False, 'Request body', True)]
-    [SwagResponse(200, TResponseDefault)]
-    [SwagResponse(400, TMensagem)]
-    [SwagResponse(500)]
-    procedure InsertTask;
+    [SwagPOST('Create a task; its status is To do')]
+    [SwagParamBody('body', TTaskBody)]
+    [SwagResponse(201, TTaskDto)]
+    [SwagResponse(400, TErrorDto)]
+    [SwagResponse(401, TErrorDto)]
+    [SwagResponse(413, TErrorDto)]
+    [SwagResponse(500, TErrorDto)]
+    procedure Add;
 
-    [SwagPUT('Task/Update', 'Update Task', False)]
-    [SwagParamQuery('ID', 'ID Task', True)]
-    [SwagParamBody('Request body', TTaskRequest, False, 'Request body', True)]
-    [SwagResponse(200, TResponseDefault)]
-    [SwagResponse(400, TMensagem)]
-    [SwagResponse(500)]
-    procedure UpdateTask;
+    [SwagPUT('{id}', 'Change the description and priority of a task')]
+    [SwagParamPath('id', 'Task id', True)]
+    [SwagParamBody('body', TTaskBody)]
+    [SwagResponse(200, TTaskDto)]
+    [SwagResponse(400, TErrorDto)]
+    [SwagResponse(401, TErrorDto)]
+    [SwagResponse(404, TErrorDto)]
+    [SwagResponse(413, TErrorDto)]
+    [SwagResponse(500, TErrorDto)]
+    procedure Update;
 
-    [SwagDELETE('Task/Delete', 'Delete Task', False)]
-    [SwagParamQuery('ID', 'ID Task', True)]
-    [SwagResponse(204)]
-    [SwagResponse(400, TMensagem)]
-    [SwagResponse(500)]
-    procedure DeleteTask;
-
-    [SwagPUT('Task/ChangeStatus', 'Change Status of Task', False)]
-    [SwagParamQuery('ID', 'ID Task', True, True)]
-    [SwagParamQuery('STATUS', 'Status', True, True)]
-    [SwagResponse(204)]
-    [SwagResponse(400, TMensagem)]
-    [SwagResponse(500)]
+    [SwagPATCH('{id}/status', 'Move a task one status forwards or back')]
+    [SwagParamPath('id', 'Task id', True)]
+    [SwagParamBody('body', TTaskStatusBody)]
+    [SwagResponse(200, TTaskDto)]
+    [SwagResponse(400, TErrorDto)]
+    [SwagResponse(401, TErrorDto)]
+    [SwagResponse(404, TErrorDto)]
+    [SwagResponse(409, TErrorDto)]
+    [SwagResponse(413, TErrorDto)]
+    [SwagResponse(500, TErrorDto)]
     procedure ChangeStatus;
-  end;
 
-procedure Registrar;
+    [SwagDELETE('{id}', 'Delete a task')]
+    [SwagParamPath('id', 'Task id', True)]
+    [SwagResponse(204)]
+    [SwagResponse(400, TErrorDto)]
+    [SwagResponse(401, TErrorDto)]
+    [SwagResponse(404, TErrorDto)]
+    [SwagResponse(413, TErrorDto)]
+    [SwagResponse(500, TErrorDto)]
+    procedure Remove;
+  end;
 
 implementation
 
 uses
-  Horse.GBSwagger.Register, TaskService;
+  System.SysUtils, System.JSON, System.DateUtils, Horse, HttpJson, ServiceFactory;
 
-procedure Registrar;
+function TaskToJson(const ATask: TTaskItem): TJSONObject;
+var
+  LFinished: TJSONValue;
 begin
-  THorseGBSwaggerRegister.RegisterPath(TTaskControl);
+  if ATask.IsFinished then
+    LFinished := TJSONString.Create(DateToISO8601(ATask.Finished, True))
+  else
+    LFinished := TJSONNull.Create;
+
+  Result := TJSONObject.Create;
+  Result.AddPair('id', TJSONNumber.Create(ATask.Id));
+  Result.AddPair('description', ATask.Description);
+  Result.AddPair('priority', TJSONNumber.Create(Ord(ATask.Priority)));
+  Result.AddPair('status', TJSONNumber.Create(Ord(ATask.Status)));
+  Result.AddPair('created', DateToISO8601(ATask.Created, True));
+  Result.AddPair('finished', LFinished);
 end;
 
-{ TTaskControl }
+function PageToJson(const APage: TTaskPage): TJSONObject;
+var
+  LData: TJSONArray;
+  LTask: TTaskItem;
+begin
+  LData := TJSONArray.Create;
+  for LTask in APage.Items do
+    LData.AddElement(TaskToJson(LTask));
+
+  Result := TJSONObject.Create;
+  Result.AddPair('data', LData);
+  Result.AddPair('pageIndex', TJSONNumber.Create(APage.PageIndex));
+  Result.AddPair('pageSize', TJSONNumber.Create(APage.PageSize));
+  Result.AddPair('totalPages', TJSONNumber.Create(APage.TotalPages));
+  Result.AddPair('totalResults', TJSONNumber.Create(APage.TotalResults));
+end;
+
+function TTaskControl.QueryText(const AName: string): string;
+begin
+  if FRequest.Query.ContainsKey(AName) then
+    Result := FRequest.Query[AName]
+  else
+    Result := '';
+end;
+
+function TTaskControl.IdText: string;
+begin
+  Result := FRequest.Params['id'];
+end;
+
+function TTaskControl.ReadBody: TTaskInput;
+var
+  LBody: TJSONObject;
+begin
+  LBody := RequireJsonObject(FRequest);
+  Result.Description := JsonText(LBody, 'description');
+  Result.Priority := JsonInteger(LBody, 'priority');
+end;
+
+procedure TTaskControl.GetList;
+var
+  LParams: TTaskListParams;
+begin
+  LParams.Search := QueryText('search');
+  LParams.Status := QueryText('status');
+  LParams.Priority := QueryText('priority');
+  LParams.SortBy := QueryText('sortBy');
+  LParams.SortDirection := QueryText('sortDirection');
+  LParams.PageIndex := QueryText('pageIndex');
+  LParams.PageSize := QueryText('pageSize');
+  SendJson(FResponse, PageToJson(NewTaskService.List(LParams)));
+end;
+
+procedure TTaskControl.GetById;
+begin
+  SendJson(FResponse, TaskToJson(NewTaskService.Get(IdText)));
+end;
+
+procedure TTaskControl.Add;
+var
+  LInput: TTaskInput;
+begin
+  LInput := ReadBody;
+  SendJson(FResponse, TaskToJson(NewTaskService.Add(LInput)), THTTPStatus.Created);
+end;
+
+procedure TTaskControl.Update;
+var
+  LInput: TTaskInput;
+begin
+  LInput := ReadBody;
+  SendJson(FResponse, TaskToJson(NewTaskService.Update(IdText, LInput)));
+end;
 
 procedure TTaskControl.ChangeStatus;
+var
+  LStatus: TIntegerInput;
 begin
-  TTaskService.New(FRequest, FResponse).ChangeStatus;
+  LStatus := JsonInteger(RequireJsonObject(FRequest), 'status');
+  SendJson(FResponse, TaskToJson(NewTaskService.ChangeStatus(IdText, LStatus)));
 end;
 
-procedure TTaskControl.DeleteTask;
+procedure TTaskControl.Remove;
 begin
-  TTaskService.New(FRequest, FResponse).DeleteTask;
-end;
-
-procedure TTaskControl.GetAllTask;
-begin
-  TTaskService.New(FRequest, FResponse).GetAllTask;
-end;
-
-procedure TTaskControl.GetByIDTask;
-begin
-  TTaskService.New(FRequest, FResponse).GetByIDTask;
-end;
-
-procedure TTaskControl.InsertTask;
-begin
-  TTaskService.New(FRequest, FResponse).InsertTask;
-end;
-
-procedure TTaskControl.UpdateTask;
-begin
-  TTaskService.New(FRequest, FResponse).UpdateTask;
+  NewTaskService.Delete(IdText);
+  FResponse.Status(THTTPStatus.NoContent);
 end;
 
 end.

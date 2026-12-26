@@ -1,262 +1,232 @@
 unit uFrmDebug;
 
+// Developer window: edits the connection settings, runs the API and controls the Windows service.
+
 interface
 
 uses
-  Winapi.Windows,
-  Winapi.Messages,
-
-  System.SysUtils,
-  System.Variants,
-  System.Classes,
-
-  Vcl.Graphics,
-  Vcl.Controls,
-  Vcl.Forms,
-  Vcl.Dialogs,
-  Vcl.StdCtrls,
-  Vcl.ExtCtrls,
-  Vcl.Imaging.pngimage,
-  Vcl.Buttons, cxGraphics, cxControls, cxLookAndFeels, cxLookAndFeelPainters, cxContainer, cxEdit, dxLayoutContainer,
-  dxLayoutcxEditAdapters, cxCurrencyEdit, cxClasses, dxLayoutControl, cxTextEdit, dxLayoutControlAdapters, Vcl.Menus, cxMemo,
-  cxRichEdit, cxButtons;
+  System.SysUtils, System.Classes, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.ExtCtrls;
 
 type
   TfrmDebug = class(TForm)
-    Image1: TImage;
-    Server: TcxTextEdit;
-    dxLayoutControl1Group_Root: TdxLayoutGroup;
-    dxLayoutControl1: TdxLayoutControl;
-    dxLayoutGroup1: TdxLayoutGroup;
-    dxLayoutGroup2: TdxLayoutGroup;
-    dxLayoutItem1: TdxLayoutItem;
-    dxLayoutItem2: TdxLayoutItem;
-    ServerPort: TcxCurrencyEdit;
-    dxLayoutItem3: TdxLayoutItem;
-    ServerDatabase: TcxTextEdit;
-    dxLayoutItem4: TdxLayoutItem;
-    ServerUser: TcxTextEdit;
-    dxLayoutItem5: TdxLayoutItem;
-    ServerPass: TcxTextEdit;
-    dxLayoutItem6: TdxLayoutItem;
-    CreateIni: TcxButton;
-    dxLayoutItem7: TdxLayoutItem;
-    ServiceStart: TcxButton;
-    dxLayoutItem8: TdxLayoutItem;
-    ServiceStop: TcxButton;
-    dxLayoutItem9: TdxLayoutItem;
-    ServiceInstall: TcxButton;
-    dxLayoutItem10: TdxLayoutItem;
-    ServiceUninstall: TcxButton;
-    dxLayoutItem11: TdxLayoutItem;
-    PortAPI: TcxCurrencyEdit;
-    dxLayoutItem12: TdxLayoutItem;
-    APIStart: TcxButton;
-    dxLayoutItem13: TdxLayoutItem;
-    APIStop: TcxButton;
-    dxLayoutItem14: TdxLayoutItem;
-    APISwagger: TcxButton;
-    dxLayoutItem15: TdxLayoutItem;
-    dxLayoutGroup3: TdxLayoutGroup;
-    Log: TcxRichEdit;
-    dxLayoutItem16: TdxLayoutItem;
-    LogClear: TcxButton;
-    dxLayoutItem17: TdxLayoutItem;
-    dxLayoutGroup4: TdxLayoutGroup;
-    procedure btnLimparClick(Sender: TObject);
+    pnlSettings: TPanel;
+    grpDatabase: TGroupBox;
+    lblServer: TLabel;
+    edtServer: TEdit;
+    lblServerPort: TLabel;
+    edtServerPort: TEdit;
+    lblDatabase: TLabel;
+    edtDatabase: TEdit;
+    lblUser: TLabel;
+    edtUser: TEdit;
+    lblPassword: TLabel;
+    edtPassword: TEdit;
+    lblApiPort: TLabel;
+    edtApiPort: TEdit;
+    btnSaveIni: TButton;
+    grpService: TGroupBox;
+    btnServiceInstall: TButton;
+    btnServiceUninstall: TButton;
+    btnServiceStart: TButton;
+    btnServiceStop: TButton;
+    pnlApi: TPanel;
+    btnApiStart: TButton;
+    btnApiStop: TButton;
+    btnSwagger: TButton;
+    btnClearLog: TButton;
+    memLog: TMemo;
     procedure FormCreate(Sender: TObject);
-    procedure LogClearClick(Sender: TObject);
-    procedure APIStartClick(Sender: TObject);
-    procedure APIStopClick(Sender: TObject);
-    procedure APISwaggerClick(Sender: TObject);
-    procedure CreateIniClick(Sender: TObject);
-    procedure ServiceStartClick(Sender: TObject);
-    procedure ServiceStopClick(Sender: TObject);
-    procedure ServiceInstallClick(Sender: TObject);
-    procedure ServiceUninstallClick(Sender: TObject);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure btnSaveIniClick(Sender: TObject);
+    procedure btnApiStartClick(Sender: TObject);
+    procedure btnApiStopClick(Sender: TObject);
+    procedure btnSwaggerClick(Sender: TObject);
+    procedure btnClearLogClick(Sender: TObject);
+    procedure btnServiceInstallClick(Sender: TObject);
+    procedure btnServiceUninstallClick(Sender: TObject);
+    procedure btnServiceStartClick(Sender: TObject);
+    procedure btnServiceStopClick(Sender: TObject);
   private
-    procedure LoadIniInfo;
-    procedure LimparLog;
-    procedure HabilitarBotoes;
-    procedure Status;
-    procedure Start;
-    procedure Stop;
-  public
-    procedure RegistrarLog(pMsg: string);
+    procedure LoadSettings;
+    procedure UpdateButtons;
+    function PortToListen(ADefaultPort: Integer): Integer;
+    procedure Log(const AMessage: string);
+    procedure RunServiceAction(const AAction: TProc; const ASuccessMessage: string);
   end;
 
 var
   frmDebug: TfrmDebug;
 
-const ServiceDescription = 'Task Manager API';
-
 implementation
 
 uses
-  Horse, Horse.Commons,
-  uServiceUtil,
-  System.Json, Winapi.ShellAPI, IniUtils, Routes, uUtils, TaskManagerRoute;
+  Winapi.Windows, Winapi.ShellAPI, Horse, uServiceUtil, AppConfig, TaskManagerRoute;
 
 {$R *.dfm}
 
-procedure TfrmDebug.APIStartClick(Sender: TObject);
-begin
-  Start;
-  Status;
-end;
-
-procedure TfrmDebug.APIStopClick(Sender: TObject);
-begin
-  Stop;
-  Status;
-end;
-
-procedure TfrmDebug.APISwaggerClick(Sender: TObject);
-var
-  cmd: PWideChar;
-begin
-  cmd := PWideChar('http://localhost:' + FloatToStr(PortAPI.Value) + TTaskManagerRoute.PathSwaggerHtml);
-  ShellExecute(Handle, 'open', cmd, '', '', 1);
-end;
-
-procedure TfrmDebug.btnLimparClick(Sender: TObject);
-begin
-  LimparLog
-end;
-
-procedure TfrmDebug.CreateIniClick(Sender: TObject);
-var
-  Ini: TIniUtils;
-begin
-  Ini := TIniUtils.New;
-  Ini.Server := Server.Text;
-  Ini.Port := Trunc(ServerPort.Value);
-  Ini.Database := ServerDatabase.Text;
-  Ini.User := ServerUser.Text;
-  Ini.Pass := ServerPass.Text;
-  Ini.PortAPI := Trunc(PortAPI.Value);
-  Ini.SaveIniFile;
-end;
+const
+  SERVICE_DESCRIPTION = 'Task Manager API';
 
 procedure TfrmDebug.FormCreate(Sender: TObject);
 begin
-  HabilitarBotoes;
-  LoadIniInfo;
-  Status;
+  LoadSettings;
+  UpdateButtons;
 end;
 
-procedure TfrmDebug.HabilitarBotoes;
+procedure TfrmDebug.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
-  ServiceInstall.Enabled := not uServiceUtil.IsServiceInstalled(uUtils.GetNomeComputador, TTaskManagerRoute.NomeApi);
-  ServiceUninstall.Enabled := not ServiceInstall.Enabled;
-  ServiceStart.Enabled := uServiceUtil.IsServiceStopped(uUtils.GetNomeComputador, TTaskManagerRoute.NomeApi);
-  ServiceStop.Enabled := (not ServiceStart.Enabled) and (uServiceUtil.IsServiceInstalled(uUtils.GetNomeComputador, TTaskManagerRoute.NomeApi));
+  if THorse.IsRunning then
+    THorse.StopListen;
 end;
 
-procedure TfrmDebug.limparLog;
-begin
-  log.Clear;
-end;
-
-procedure TfrmDebug.LoadIniInfo;
+procedure TfrmDebug.LoadSettings;
 var
-  Ini: TIniUtils;
+  Settings: TDatabaseSettings;
+  ApiPort: Integer;
 begin
-  Ini := TIniUtils.New;
-  Server.Text := Ini.Server;
-  ServerPort.Value := Ini.Port;
-  ServerDatabase.Text := Ini.Database;
-  ServerUser.Text := Ini.User;
-  ServerPass.Text := Ini.Pass;
-  PortAPI.Value := Ini.PortAPI;
+  ReadConnectionSettings(DefaultIniFileName, Settings, ApiPort);
+  edtServer.Text := Settings.Server;
+  edtServerPort.Text := Settings.Port.ToString;
+  edtDatabase.Text := Settings.Database;
+  edtUser.Text := Settings.User;
+  edtPassword.Text := Settings.Password;
+  edtApiPort.Text := ApiPort.ToString;
 end;
 
-procedure TfrmDebug.LogClearClick(Sender: TObject);
+procedure TfrmDebug.UpdateButtons;
+var
+  Installed, Stopped: Boolean;
 begin
-  LimparLog;
+  btnApiStart.Enabled := not THorse.IsRunning;
+  btnApiStop.Enabled := THorse.IsRunning;
+  btnSwagger.Enabled := THorse.IsRunning;
+  edtApiPort.Enabled := not THorse.IsRunning;
+
+  Installed := IsServiceInstalled(uServiceUtil.ComputerName, API_NAME);
+  Stopped := IsServiceStopped(uServiceUtil.ComputerName, API_NAME);
+  btnServiceInstall.Enabled := not Installed;
+  btnServiceUninstall.Enabled := Installed;
+  btnServiceStart.Enabled := Installed and Stopped;
+  btnServiceStop.Enabled := Installed and not Stopped;
 end;
 
-procedure TfrmDebug.RegistrarLog(pMsg: string);
+procedure TfrmDebug.Log(const AMessage: string);
 begin
-  Log.Lines.Add(pMsg);
+  memLog.Lines.Add(FormatDateTime('hh:nn:ss', Now) + '  ' + AMessage);
 end;
 
-procedure TfrmDebug.ServiceInstallClick(Sender: TObject);
+procedure TfrmDebug.btnSaveIniClick(Sender: TObject);
+var
+  Settings: TDatabaseSettings;
 begin
-  try
-    uServiceUtil.InstallService(TTaskManagerRoute.NomeApi, ServiceDescription, Application.ExeName, ServiceDescription);
-    ShowMessage('Serviço instalado com sucesso!');
-    HabilitarBotoes;
-  except
-    on E: Exception do
-    begin
-      HabilitarBotoes;
-    end;
-  end;
+  Settings.Server := edtServer.Text;
+  Settings.Port := StrToIntDef(edtServerPort.Text, 0);
+  Settings.Database := edtDatabase.Text;
+  Settings.User := edtUser.Text;
+  Settings.Password := edtPassword.Text;
+  SaveConnectionSettings(DefaultIniFileName, Settings, StrToIntDef(edtApiPort.Text, DEFAULT_API_PORT));
+
+  Log('Settings saved to ' + DefaultIniFileName);
+  if IsApiRegistered then
+    Log('Restart the application to apply the new settings.');
 end;
 
-procedure TfrmDebug.ServiceStartClick(Sender: TObject);
+// An empty or impossible port box means the configured port.
+function TfrmDebug.PortToListen(ADefaultPort: Integer): Integer;
 begin
-  try
-    uServiceUtil.ServiceStart(uUtils.GetNomeComputador, TTaskManagerRoute.NomeApi);
-    ShowMessage('Serviço iniciado com sucesso!');
-    HabilitarBotoes;
-  except
-    on E: Exception do
-    begin
-      HabilitarBotoes;
-    end;
-  end;
+  Result := StrToIntDef(edtApiPort.Text, ADefaultPort);
+  if (Result <= 0) or (Result > High(Word)) then
+    Result := ADefaultPort;
 end;
 
-procedure TfrmDebug.ServiceStopClick(Sender: TObject);
-begin
-  try
-    uServiceUtil.ServiceStop(uUtils.GetNomeComputador, TTaskManagerRoute.NomeApi);
-    ShowMessage('Serviço parado com sucesso!');
-    HabilitarBotoes;
-  except
-    on E: Exception do
-    begin
-      HabilitarBotoes;
-      ShowMessage(E.Message);
-    end;
-  end;
-end;
-
-procedure TfrmDebug.ServiceUninstallClick(Sender: TObject);
+procedure TfrmDebug.btnApiStartClick(Sender: TObject);
+var
+  Config: TAppConfig;
 begin
   try
-    uServiceUtil.DelService(TTaskManagerRoute.NomeApi);
-    ShowMessage('Serviço desinstalado com sucesso!');
-    HabilitarBotoes;
+    Config := LoadAppConfig(DefaultIniFileName);
+    RegisterApi(Config, ExtractFilePath(ParamStr(0)) + 'Log');
+    // Also writes back the port in use, so the log and the Swagger button cannot disagree with it.
+    edtApiPort.Text := PortToListen(Config.ApiPort).ToString;
+    THorse.Listen(StrToInt(edtApiPort.Text));
+    Log('API started on port ' + edtApiPort.Text);
   except
     on E: Exception do
-    begin
-      HabilitarBotoes;
-      ShowMessage(E.Message);
-    end;
+      Log('The API did not start: ' + E.Message);
   end;
+  UpdateButtons;
 end;
 
-procedure TfrmDebug.Start;
-begin
-  TTaskManagerRoute.Registrar;
-  THorse.Listen(Trunc(PortAPI.Value));
-end;
-
-procedure TfrmDebug.Status;
-begin
-  APISwagger.Enabled := THorse.IsRunning;
-  APIStop.Enabled := THorse.IsRunning;
-  APIStart.Enabled := not THorse.IsRunning;
-  PortAPI.Enabled := not THorse.IsRunning;
-end;
-
-procedure TfrmDebug.Stop;
+procedure TfrmDebug.btnApiStopClick(Sender: TObject);
 begin
   THorse.StopListen;
+  Log('API stopped');
+  UpdateButtons;
+end;
+
+procedure TfrmDebug.btnSwaggerClick(Sender: TObject);
+var
+  Url: string;
+begin
+  Url := Format('http://localhost:%s%s', [edtApiPort.Text, SWAGGER_HTML_PATH]);
+  ShellExecute(Handle, 'open', PChar(Url), nil, nil, SW_SHOWNORMAL);
+end;
+
+procedure TfrmDebug.btnClearLogClick(Sender: TObject);
+begin
+  memLog.Clear;
+end;
+
+procedure TfrmDebug.RunServiceAction(const AAction: TProc; const ASuccessMessage: string);
+begin
+  try
+    AAction();
+    Log(ASuccessMessage);
+  except
+    on E: Exception do
+      ShowMessage(E.Message);
+  end;
+  UpdateButtons;
+end;
+
+procedure TfrmDebug.btnServiceInstallClick(Sender: TObject);
+begin
+  RunServiceAction(
+    procedure
+    begin
+      if not InstallService(API_NAME, SERVICE_DESCRIPTION, Application.ExeName, SERVICE_DESCRIPTION) then
+        raise Exception.Create('The service was not installed. Run the application as administrator.');
+    end, 'Service installed');
+end;
+
+procedure TfrmDebug.btnServiceUninstallClick(Sender: TObject);
+begin
+  RunServiceAction(
+    procedure
+    begin
+      if not DelService(API_NAME) then
+        raise Exception.Create('The service was not uninstalled. Run the application as administrator.');
+    end, 'Service uninstalled');
+end;
+
+procedure TfrmDebug.btnServiceStartClick(Sender: TObject);
+begin
+  RunServiceAction(
+    procedure
+    begin
+      if not ServiceStart(uServiceUtil.ComputerName, API_NAME) then
+        raise Exception.Create('The service did not start. See the Windows event log.');
+    end, 'Service started');
+end;
+
+procedure TfrmDebug.btnServiceStopClick(Sender: TObject);
+begin
+  RunServiceAction(
+    procedure
+    begin
+      if not ServiceStop(uServiceUtil.ComputerName, API_NAME) then
+        raise Exception.Create('The service did not stop. See the Windows event log.');
+    end, 'Service stopped');
 end;
 
 end.
-

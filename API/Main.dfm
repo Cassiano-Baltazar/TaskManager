@@ -1,6 +1,5 @@
 object MainTaskManager: TMainTaskManager
   OldCreateOrder = False
-  OnCreate = ServiceCreate
   DisplayName = 'Task Manager'
   OnStart = ServiceStart
   OnStop = ServiceStop

@@ -3,39 +3,93 @@ unit TaskManagerRoute;
 interface
 
 uses
-  DefaultRoute;
+  AppConfig;
 
-Type
-  TTaskManagerRoute = class(TDefaultRoute)
-  public
-    class procedure Registrar; override;
-    class procedure SwaggerConfig; override;
-  end;
+const
+  API_NAME = 'TaskManagerAPI';
+  SWAGGER_HTML_PATH = '/' + API_NAME + '/swagger/index.html';
+
+// Horse keeps routes for the life of the process: they are registered once, with the settings of that moment.
+procedure RegisterApi(const AConfig: TAppConfig; const ALogDirectory: string);
+function IsApiRegistered: Boolean;
 
 implementation
 
 uses
-  TaskControl;
+  Horse, Horse.GBSwagger, GBSwagger.Model.Types, Horse.Compression, Middlewares, ServiceFactory, ErrorLog,
+  ServerLimits, HealthControl, AuthControl, TaskControl;
 
-class procedure TTaskManagerRoute.Registrar;
+const
+  BASE_PATH = '/' + API_NAME + '/v1';
+  SWAGGER_JSON_PATH = '/' + API_NAME + '/swagger/index.json';
+
+var
+  GRegistered: Boolean;
+
+procedure ConfigureSwagger(const AJwtSecret: string);
 begin
-  NomeApi := 'TaskManagerAPI';
-  FBasePath := '/' + NomeApi + '/v1/';
-  FTitle := 'Task Manager API';
-  FDescription := 'Task Manager API';
-  FVersion := '1.0';
-  PathSwaggerHtml := '/' + NomeApi + '/swagger/index.html';
-  FPathSwaggerJson := '/' + NomeApi + '/swagger/index.json';
-  FAuthentication := scBasicAuthentication;
-  FAutenticaAd := True;
-  FLog := True;
-  inherited;
+  Swagger
+    .Info
+      .Title('Task Manager API')
+      .Description('Task Manager API')
+      .Version('1.0')
+    .&End
+    .AddProtocol(TGBSwaggerProtocol.gbHttp)
+    .BasePath(BASE_PATH);
+
+  // These callbacks run, in this order, before every endpoint that is not public.
+  Swagger.AddBearerSecurity
+    .Name('Authorization')
+    .AddCallback(RequireBearerHeader)
+    .AddCallback(JwtMiddleware(AJwtSecret));
 end;
 
-class procedure TTaskManagerRoute.SwaggerConfig;
+procedure ApplyServerLimits;
 begin
-  inherited;
-  TaskControl.Registrar;
+  // Horse hands this limit on to WebBroker, whose own default is 32.
+  THorse.MaxConnections := MAX_CONNECTIONS;
+  // The default queue of 15 can refuse connections in a burst that the limit above allows.
+  THorse.ListenQueue := MAX_CONNECTIONS;
+  THorse.ReadTimeout := READ_TIMEOUT_MS;
+end;
+
+procedure RegisterMiddlewares(const AAllowedOrigins: TArray<string>; const ALogDirectory: string);
+begin
+  // The order matters: CORS covers error answers, the logger must not copy a forged line or a body that is
+  // too large, and the error handler covers only what follows it.
+  THorse
+    .Use(CorsMiddleware(AAllowedOrigins))
+    .Use(RequireValidUrl)
+    .Use(BodyLimit(MAX_BODY_BYTES));
+  RegisterRequestLogger(ALogDirectory);
+  THorse
+    .Use(ErrorHandler)
+    .Use(HorseSwagger(SWAGGER_HTML_PATH, SWAGGER_JSON_PATH))
+    .Use(PreferGzip)
+    .Use(Compression())
+    .Use(JsonBodyParser);
+end;
+
+procedure RegisterApi(const AConfig: TAppConfig; const ALogDirectory: string);
+begin
+  if GRegistered then
+    Exit;
+
+  ApplyServerLimits;
+  ConfigureErrorLog(ALogDirectory);
+  ConfigureServices(AConfig);
+  ConfigureSwagger(AConfig.JwtSecret);
+  RegisterMiddlewares(AConfig.AllowedOrigins, ALogDirectory);
+
+  THorseGBSwaggerRegister.RegisterPath(THealthControl);
+  THorseGBSwaggerRegister.RegisterPath(TAuthControl);
+  THorseGBSwaggerRegister.RegisterPath(TTaskControl);
+  GRegistered := True;
+end;
+
+function IsApiRegistered: Boolean;
+begin
+  Result := GRegistered;
 end;
 
 end.

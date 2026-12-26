@@ -3,10 +3,46 @@
 A task manager with a REST API in Delphi and two clients that share its contract and design: a web app in Angular and an
 app in Delphi FMX for Windows and Android.
 
+![Task list on desktop](docs/images/web-list.png)
+
+| List on a phone | Editor on a phone |
+|---|---|
+| <img src="docs/images/web-phone-list.png" alt="Task list on a phone" width="300"> | <img src="docs/images/web-phone-editor.png" alt="Task editor on a phone" width="300"> |
+
+<details>
+<summary>More screens</summary>
+
+![Login](docs/images/web-login.png)
+
+![Task editor on desktop](docs/images/web-editor.png)
+
+</details>
+
+## Features
+
+- Login with a JWT that renews itself during an 8-hour session, and sign out that ends the session on the server.
+- Task list with search, filters by status and priority, sorting and paging.
+- Create, edit and delete tasks, and move them through To do, Doing and Done, one step at a time.
+- When two people move the same task at once, only one move is accepted and the other person is told.
+- The same screens on desktop and phone, usable by keyboard only.
+
+## Architecture
+
+```
+Angular client ---+
+                  +--- HTTP / JSON, JWT ---> Delphi API (Horse) ---> SQL Server
+FMX client -------+     (docs/api-contract.md)
+```
+
+The API is layered: routes, controllers, services (use cases), models (rules) and DAO (SQL). In the web client, components
+only show data, facades hold the screen logic and services call the API.
+
+## Status
+
 | Part | Status |
 |---|---|
 | `API/`: REST API (Delphi 13, Horse, FireDAC, SQL Server) | ready |
-| `FrontendWeb/`: Angular client | not started |
+| `FrontendWeb/`: Angular client | ready |
 | `FrontendFMX/`: FMX client for Windows and Android | not started |
 | `Frontend/`: first client, in VCL | kept as reference only; it does not work with the current API |
 
@@ -53,7 +89,7 @@ again without losing data.
 Open `API/TaskManagerAPI.dproj`, select the platform Windows 64-bit and build it. Copy `API/TaskManagerAPI.example.ini` to the
 folder of the executable (`API/Bin/Win64/Debug`) as `TaskManagerAPI.ini`, then fill in:
 
-- `[DATABASE]`: the server and the login. Leave `USER` empty for Windows authentication. For LocalDB, `SERVER` is the pipe
+- `[DATABASE]`: the server and the login. Leave `USER` empty for Windows authentication. For LocalDB, `SERVER` is the pipe (with its `np:`)
   that `sqllocaldb info <instance>` shows after `sqllocaldb start <instance>`, and `PORT` is empty. LocalDB stops when idle
   and gets a new pipe each time it starts: update `SERVER` when the API cannot reach the database.
 - `[JWT] SECRET`: random text of at least 32 characters. The API does not start without it.
@@ -65,6 +101,18 @@ Swagger is at `http://localhost:9000/TaskManagerAPI/swagger/index.html`.
 
 The first connections can be slow with the old "SQL Server" ODBC driver that comes with Windows. The current Microsoft ODBC
 Driver for SQL Server is recommended.
+
+## Running the web client
+
+With Node 24 and the API running:
+
+```powershell
+cd FrontendWeb
+npm ci
+npm start
+```
+
+Open `http://localhost:4200` and sign in with a development user. More in [FrontendWeb/README.md](FrontendWeb/README.md).
 
 ## Development users
 
@@ -83,3 +131,6 @@ In `API/Tests/`, all for Windows 64-bit:
 - `TaskManagerAPIIntegrationTests.dproj`: the real API over HTTP. Build `TaskManagerAPIHost.dproj` first, and set
   `TASKMANAGER_TEST_DB_SERVER` (for example `localhost,1433`, or the pipe of LocalDB). For a SQL Server login, also set `TASKMANAGER_TEST_DB_USER`
   and `TASKMANAGER_TEST_DB_PASS`.
+
+In `FrontendWeb/`: `npm run lint`, `npm test` and `npm run build`. With the API running, `npm run e2e` tests the screens in
+Microsoft Edge, in desktop and phone sizes.

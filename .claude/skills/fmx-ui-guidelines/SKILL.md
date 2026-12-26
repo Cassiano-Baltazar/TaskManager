@@ -1,0 +1,34 @@
+---
+name: fmx-ui-guidelines
+description: How to build the TaskManager FMX client in Delphi 13 for Windows and Android: MVC structure, threading, responsive layouts, styles, API service. Use when writing or reviewing FrontendFMX/.
+---
+
+# FMX guidelines
+
+## Structure (MVC)
+```
+FrontendFMX/
+  Source/
+    Views/        forms and frames (UI only)
+    Controllers/  one per screen: state, commands, validation for the screen
+    Services/     IAuthService, ITaskService (HTTP + JSON), ISettings (API base URL)
+    Models/       TTask, enums matching api-contract
+    UI/           UI.Theme.pas (design tokens), shared frames (task row, chips, dialogs)
+  Tests/          DUnitX tests of controllers and services (fake services)
+```
+- Views call controller methods and react to controller events / callbacks; they never call `THTTPClient` or parse
+  JSON. Controllers depend on service interfaces (injected), so they are testable.
+
+## Threads
+API calls never on the UI thread: `TTask.Run(procedure begin ... TThread.Queue(nil, procedure begin {update UI} end); end)`.
+Show a loading indicator, disable actions while running, show errors from the API's message.
+
+## Windows + Android
+- Layouts with `Align`, `TLayout`, `TGridPanelLayout`, `TFlowLayout`, `TScrollBox`; test widths of 1366 and 390.
+- Touch-friendly sizes (min ~44 px height), `TListView` or a list of frames for tasks, virtual keyboard aware
+  (`TVertScrollBox` + `OnVirtualKeyboardShown`).
+- No Windows-only units (`Winapi.*`, `Vcl.*`) in the client. API base URL from settings (the phone uses the PC's LAN IP).
+- Android permission `INTERNET`; HTTP to a LAN API needs cleartext allowed in debug (or HTTPS).
+
+## Memory
+Frames created at runtime have an owner or are freed; lists of objects use `TObjectList<T>`; JSON values freed.

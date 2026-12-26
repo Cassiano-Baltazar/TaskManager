@@ -29,7 +29,7 @@ Horse runs each request in its own thread: one FireDAC connection per request (o
 global connection or query. Parameters only, never concatenated SQL. Transactions for multi-step writes.
 
 ## Auth
-`POST /auth/login` → JWT (decision 0003). JWT middleware on every route except login, health and Swagger. Secret and
+`POST /auth/login` → JWT (decision 0003). JWT middleware on every route except login, refresh, logout, health and Swagger. Secret and
 expiry from configuration. Passwords hashed with salt (PBKDF2 / bcrypt), compared in constant time.
 
 ## Swagger

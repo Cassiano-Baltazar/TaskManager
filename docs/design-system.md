@@ -39,6 +39,15 @@ General rules for every call:
 - A 400 on the list: show the first `errors[].message`, or `message` when there is none.
 - If a page comes back empty and `pageIndex` is above 1, load page `max(totalPages, 1)`.
 - A late answer never overwrites a newer one (search, filters and paging).
+- A page change that fails keeps the loaded page: the next reload asks for that page, not for the one that failed.
+- After a status change, Move back or delete, the actions of that task stay disabled until the list reload ends, whatever
+  its result.
+- A double click or a held Enter on the status action counts once, because the button turns into the opposite action.
+- Keyboard focus is never lost: after a status change it stays on the status action of that task; after a delete, or when
+  the task left the list, it goes to **New task**; after a failed save, to the first invalid field, or to **Save** when no
+  field is to blame; **Previous** and **Next** keep it, also while disabled; after
+  **Clear filters** and **Try again** it goes to **New task**; closing a toast returns it to
+  where it was; after a failed sign-in, to **Password** when no field is to blame; after signing in, to **Search** on desktop (on phone nothing, so the keyboard does not open).
 - A renewal that fails by network or 500 is shown like any other failure of the call that needed it; the user stays signed
   in and can try again.
 - Tokens and password are never written to disk (decision 0003). Refreshing the web page (F5) or restarting the app
@@ -201,7 +210,8 @@ Height 44, radius-md, horizontal padding 16, `font-label` bold, one line.
 Loading: the button is disabled and its text changes (`Signing in...`, `Saving...`, `Deleting...`, `Moving back...`).
 
 Icon button: 44x44, icon 20 in `color-text-muted`, fill primary-subtle on hover / press. Always has a tooltip on desktop
-and an accessible name (`aria-label` / `Hint`): Edit, Delete, Sign out, Close, Back.
+and an accessible name (`aria-label` / `Hint`): Edit, Delete, Sign out, Close, Back. In Angular, the `aria-label` of Edit and
+Delete includes the task (`action.editTask`, `action.deleteTask`), so a screen reader tells the rows apart.
 
 ### 3.2 Input
 
@@ -271,7 +281,7 @@ Delete confirmation: title `delete.title`, text `delete.message` (wraps), button
 
 Toast: bottom center, 16 from the bottom (above the phone bottom bar), max width 480, radius-md, padding 12, icon + text
 on-primary (`font-label`, wraps). Success: fill success, 4 s. Error: fill danger, 6 s, with a close icon button. Only one
-at a time (a new one replaces it). No animation required. No shadow.
+at a time (a new one replaces it). It is always above an open dialog or editor, and its close button works there. No animation required. No shadow.
 
 Banner (login, editor): full width of its container, radius-sm, padding 12, icon + text `font-label`. Warning:
 warning-subtle / warning. Error: danger-subtle / danger.
@@ -401,7 +411,8 @@ Desktop: dialog 480                       Phone: full screen
 - States: opening an existing task loads it with `GET /tasks/{id}` (spinner), so an old list does not
   overwrite another user's change; saving shows
   `editor.saving` and disables the form; API field errors appear under their field, other errors in an error banner and
-  the typed data stays. Task not found: close, error toast `error.notFound`, reload.
+  the typed data stays. Task not found: close, error toast `error.notFound`, reload. If loading the task fails for another
+  reason: close, error toast with the API message or `error.network`, list unchanged.
 
 **Move back** (Doing > To do, `PATCH /tasks/{id}/status` with 0). Edit mode, Doing task, with unsaved edits:
 
@@ -494,15 +505,19 @@ as fallbacks.
 | action.reopen | Reopen |
 | action.edit | Edit |
 | action.delete | Delete |
+| action.editTask | Edit "{description}" |
+| action.deleteTask | Delete "{description}" |
 | action.close | Close |
 | action.back | Back |
 | paging.previous | Previous |
 | paging.next | Next |
 | paging.position | Page {page} of {total} |
+| paging.label | Pages |
 | card.created | Created {date} |
 | card.finished | Finished {date} |
 | editor.titleNew | New task |
 | editor.titleEdit | Edit task |
+| editor.loading | Loading task... |
 | editor.description | Description |
 | editor.priority | Priority |
 | editor.status | Status |
@@ -532,6 +547,7 @@ as fallbacks.
 | validation.password | Enter your password. |
 | validation.descriptionRequired | Description is required. |
 | validation.descriptionLength | Description must be at most 100 characters. |
+| validation.descriptionControl | Description must not contain control characters. |
 | validation.serverAddress | Enter a valid address, for example http://192.168.0.10:9000 |
 | error.network | Cannot reach the server. Check your connection and try again. |
 | error.notFound | This task no longer exists. |

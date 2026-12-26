@@ -1,0 +1,73 @@
+@use 'tokens' as *;
+
+:host {
+  display: none;
+  overflow-y: auto;
+  border: var(--elevation-flat);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+th,
+td {
+  padding: 0 0 0 var(--space-3);
+  border-bottom: var(--elevation-flat);
+  text-align: left;
+
+  &:first-child {
+    padding-left: var(--space-4);
+  }
+
+  &:last-child {
+    padding-right: var(--space-4);
+  }
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: var(--height-control);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+td {
+  height: var(--height-row);
+}
+
+// Column widths include the gap of 12 before each column.
+.chip-column {
+  width: calc(var(--width-column-chip) + var(--space-3));
+}
+
+.date-column {
+  width: calc(var(--width-column-date) + var(--space-3));
+}
+
+.actions-column {
+  width: calc(var(--width-column-actions) + var(--space-3) + var(--space-4));
+}
+
+.description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: $breakpoint-desktop) {
+  :host {
+    display: block;
+  }
+}

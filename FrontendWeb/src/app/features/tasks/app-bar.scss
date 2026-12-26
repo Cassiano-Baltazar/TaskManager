@@ -1,0 +1,34 @@
+@use 'tokens' as *;
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: var(--height-app-bar);
+  padding: 0 var(--space-4);
+  border-bottom: var(--elevation-flat);
+  background: var(--color-surface);
+
+  &__title {
+    margin-right: auto;
+    font-size: var(--font-title);
+  }
+
+  &__user,
+  &__sign-out {
+    display: none;
+  }
+}
+
+@media (min-width: $breakpoint-desktop) {
+  .bar {
+    &__user,
+    &__sign-out {
+      display: inline-flex;
+    }
+
+    &__sign-out-icon {
+      display: none;
+    }
+  }
+}

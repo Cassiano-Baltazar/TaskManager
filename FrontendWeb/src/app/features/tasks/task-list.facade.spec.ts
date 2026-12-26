@@ -1,0 +1,250 @@
+import { TestBed } from '@angular/core/testing';
+import { ToastService } from '../../shared/toast/toast.service';
+import { UI_TEXTS } from '../../shared/ui-texts';
+import { TaskStatus } from './task.model';
+import { TaskListFacade } from './task-list.facade';
+import { fail, page, setUpTaskFacades, task } from './testing';
+
+describe('TaskListFacade', () => {
+  let facade: TaskListFacade;
+  let toast: ToastService;
+  let api: ReturnType<typeof setUpTaskFacades>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    api = setUpTaskFacades();
+    facade = TestBed.inject(TaskListFacade);
+    toast = TestBed.inject(ToastService);
+  });
+
+  afterEach(() => {
+    api.http.verify();
+    vi.useRealTimers();
+  });
+
+  const answer = (result = page()) => api.listRequest().flush(result);
+  const params = () => {
+    const request = api.listRequest();
+    request.flush(page());
+    return request.request.params;
+  };
+
+  it('shows loading on the first load, then the list and its count', () => {
+    expect(facade.view()).toBe('loading');
+
+    answer();
+
+    expect(facade.view()).toBe('list');
+    expect(facade.countText()).toBe('1 task');
+    expect(facade.loading()).toBe(false);
+  });
+
+  it('tells an empty database from a search without matches', () => {
+    answer(page([]));
+    expect(facade.view()).toBe('empty');
+
+    facade.setStatus(TaskStatus.Done);
+    answer(page([]));
+    expect(facade.view()).toBe('noMatch');
+    expect(facade.countText()).toBe('0 tasks');
+  });
+
+  it('shows the load failure only while there is no list, and can try again', () => {
+    fail(api.listRequest(), 500, 'Database is down.');
+    expect(facade.view()).toBe('failed');
+    expect(facade.failure()).toBe('Database is down.');
+
+    facade.reload();
+    expect(facade.view()).toBe('loading');
+    answer();
+    expect(facade.view()).toBe('list');
+  });
+
+  it('keeps the list and raises a toast when a reload fails', () => {
+    answer();
+
+    facade.reload();
+    api.listRequest().error(new ProgressEvent('error'));
+
+    expect(facade.view()).toBe('list');
+    expect(toast.toast()).toMatchObject({ kind: 'error', text: UI_TEXTS['error.network'] });
+  });
+
+  it('shows the first field message of a 400', () => {
+    api.listRequest().flush(
+      {
+        message: 'Validation failed.',
+        errors: [{ field: 'search', message: 'Search must be at most 100 characters.' }],
+      },
+      { status: 400, statusText: 'x' },
+    );
+
+    expect(facade.failure()).toBe('Search must be at most 100 characters.');
+  });
+
+  it('searches 400 ms after the last key, on page 1', () => {
+    answer(page([task()], 1, 3));
+    facade.nextPage();
+    answer(page([task()], 2, 3));
+
+    facade.typeSearch('rea');
+    vi.advanceTimersByTime(399);
+    facade.typeSearch('  readme ');
+    vi.advanceTimersByTime(399);
+    expect(api.listRequests()).toHaveLength(0);
+    vi.advanceTimersByTime(1);
+
+    const sent = params();
+    expect([sent.get('search'), sent.get('pageIndex')]).toEqual(['readme', '1']);
+  });
+
+  it('searches at once on Enter and cancels the pending delay', () => {
+    answer();
+    facade.typeSearch('plan');
+
+    facade.searchNow();
+
+    expect(params().get('search')).toBe('plan');
+    vi.advanceTimersByTime(1000);
+    expect(api.listRequests()).toHaveLength(0);
+  });
+
+  it('cancels an older request, so a late answer never overwrites a newer one', () => {
+    const first = api.listRequest();
+    facade.setSort('oldest');
+
+    expect(first.cancelled).toBe(true);
+    answer();
+  });
+
+  it('clears search, status and priority but keeps the sort', () => {
+    answer();
+    facade.setSort('description');
+    answer();
+    facade.setStatus(TaskStatus.Doing);
+    answer();
+    facade.typeSearch('abc');
+    expect(facade.hasFilters()).toBe(true);
+
+    facade.clearFilters();
+
+    const sent = params();
+    expect([sent.get('search'), sent.get('status'), sent.get('sortBy')]).toEqual([
+      null,
+      null,
+      'description',
+    ]);
+    expect(facade.searchText()).toBe('');
+    expect(facade.hasFilters()).toBe(false);
+    vi.advanceTimersByTime(1000);
+  });
+
+  it('counts the active status and priority filters only', () => {
+    answer();
+    expect(facade.filtersLabel()).toBe('Filters');
+
+    facade.setStatus(TaskStatus.ToDo);
+    answer();
+    facade.typeSearch('x');
+
+    expect(facade.filtersLabel()).toBe('Filters (1)');
+    vi.advanceTimersByTime(400);
+    answer();
+  });
+
+  it('keeps the filters when paging and does not go past the ends', () => {
+    answer(page([task()], 1, 2));
+    facade.previousPage();
+    expect(api.listRequests()).toHaveLength(0);
+
+    facade.nextPage();
+    facade.nextPage();
+
+    answer(page([task()], 2, 2));
+    facade.nextPage();
+    expect(api.listRequests()).toHaveLength(0);
+    expect(facade.positionText()).toBe('Page 2 of 2');
+  });
+
+  it.each([
+    [3, 2, '2'],
+    [2, 0, '1'],
+  ])('loads the last page when page %i comes back empty', (from, totalPages, expected) => {
+    answer(page([task()], 1, 5));
+    for (let index = 1; index < from; index++) {
+      facade.nextPage();
+      if (index < from - 1) answer(page([task()], index + 1, 5));
+    }
+
+    api.listRequest().flush(page([], from, totalPages));
+
+    expect(params().get('pageIndex')).toBe(expected);
+  });
+
+  it('goes back to the loaded page when a page change fails', () => {
+    answer(page([task()], 1, 3));
+    facade.nextPage();
+
+    fail(api.listRequest(), 500);
+    facade.reload();
+
+    expect(params().get('pageIndex')).toBe('1');
+  });
+
+  it('stays on page 1 when a new filter fails while a later page is shown', () => {
+    answer(page([task()], 1, 3));
+    facade.nextPage();
+    answer(page([task()], 2, 3));
+
+    facade.setStatus(TaskStatus.Done);
+    fail(api.listRequest(), 500);
+    facade.reload();
+
+    expect(params().get('pageIndex')).toBe('1');
+  });
+
+  it.each(['clearFilters', 'retry'] as const)(
+    'asks to keep the focus after %s, whose button goes away',
+    (command) => {
+      answer();
+
+      facade[command]();
+      answer();
+
+      const first = facade.focusRequest();
+      expect(first).toEqual({ taskId: null, focus: 'keep' });
+
+      facade[command]();
+      answer();
+      // A signal set to the same object would not move the focus again.
+      expect(facade.focusRequest()).not.toBe(first);
+    },
+  );
+
+  it('asks to keep the focus after a page change, which can hide the pager', () => {
+    answer(page([task()], 1, 2));
+    facade.nextPage();
+    answer();
+
+    expect(facade.focusRequest()).toEqual({ taskId: null, focus: 'keep' });
+  });
+
+  it.each(['success', 'failure'])(
+    'locks a changed task until the reload ends with %s, then asks for the focus',
+    (result) => {
+      answer();
+
+      facade.reloadAfterChange({ taskId: 42, focus: 'status', lock: true });
+      expect(facade.isOutdated(42)).toBe(true);
+      expect(facade.focusRequest()).toBeNull();
+      if (result === 'success') answer();
+      else fail(api.listRequest(), 500);
+
+      expect(facade.isOutdated(42)).toBe(false);
+      expect(facade.focusRequest()).toEqual({ taskId: 42, focus: 'status' });
+      facade.reload();
+      expect(facade.isOutdated(42)).toBe(false);
+      answer();
+    },
+  );
+});

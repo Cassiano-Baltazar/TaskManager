@@ -1,0 +1,24 @@
+<table>
+  <thead>
+    <tr>
+      <th scope="col">{{ texts['list.columnDescription'] }}</th>
+      <th scope="col" class="chip-column">{{ texts['list.columnPriority'] }}</th>
+      <th scope="col" class="chip-column">{{ texts['list.columnStatus'] }}</th>
+      <th scope="col" class="date-column">{{ texts['list.columnCreated'] }}</th>
+      <th scope="col" class="date-column">{{ texts['list.columnFinished'] }}</th>
+      <th scope="col" class="actions-column">{{ texts['list.columnActions'] }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (task of list.tasks(); track task.id) {
+      <tr>
+        <td class="description" [title]="task.description">{{ task.description }}</td>
+        <td><app-priority-chip [priority]="task.priority" /></td>
+        <td><app-status-chip [status]="task.status" /></td>
+        <td class="muted">{{ task.created | listDate }}</td>
+        <td class="muted">{{ task.finished | listDate }}</td>
+        <td><app-task-buttons [task]="task" /></td>
+      </tr>
+    }
+  </tbody>
+</table>

@@ -1,0 +1,54 @@
+<main class="login">
+  <form class="login__card" [formGroup]="facade.form" (ngSubmit)="facade.submit()" novalidate>
+    <div>
+      <h1 class="login__title">{{ texts['app.title'] }}</h1>
+      <p class="muted">{{ texts['login.subtitle'] }}</p>
+    </div>
+
+    @if (facade.banner(); as banner) {
+      <app-banner [kind]="banner.kind" [text]="banner.text" />
+    }
+
+    <div class="field">
+      <label class="field__label" for="userName">{{ texts['login.username'] }}</label>
+      @let userNameError = facade.fieldError('userName');
+      <input
+        #userName
+        id="userName"
+        class="control"
+        formControlName="userName"
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+        [maxlength]="userNameMaxLength"
+        [class.control--invalid]="userNameError"
+        [attr.aria-invalid]="!!userNameError"
+        [attr.aria-describedby]="userNameError ? 'userName-error' : null"
+        (keydown.enter)="goToPassword($event)"
+      />
+      <app-field-error id="userName-error" [message]="userNameError" />
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="password">{{ texts['login.password'] }}</label>
+      @let passwordError = facade.fieldError('password');
+      <input
+        #password
+        id="password"
+        class="control"
+        type="password"
+        formControlName="password"
+        autocomplete="current-password"
+        [maxlength]="passwordMaxLength"
+        [class.control--invalid]="passwordError"
+        [attr.aria-invalid]="!!passwordError"
+        [attr.aria-describedby]="passwordError ? 'password-error' : null"
+      />
+      <app-field-error id="password-error" [message]="passwordError" />
+    </div>
+
+    <button type="submit" class="btn btn--primary" [disabled]="facade.loading()">
+      {{ facade.loading() ? texts['login.submitting'] : texts['login.submit'] }}
+    </button>
+  </form>
+</main>

@@ -1,0 +1,83 @@
+// Design tokens (docs/design-system.md, section 2).
+
+// Custom properties do not work in media queries.
+$breakpoint-desktop: 1024px;
+
+:root {
+  --color-primary: #1d4ed8;
+  --color-primary-hover: #1e40af;
+  --color-primary-subtle: #eff6ff;
+  --color-on-primary: #ffffff;
+  --color-background: #f3f4f6;
+  --color-surface: #ffffff;
+  --color-text: #111827;
+  --color-text-muted: #4b5563;
+  --color-border: #d1d5db;
+  --color-border-strong: #6b7280;
+  --color-success: #166534;
+  --color-warning: #92400e;
+  --color-warning-subtle: #fef3c7;
+  --color-danger: #b91c1c;
+  --color-danger-hover: #991b1b;
+  --color-danger-subtle: #fee2e2;
+  --color-status-todo: #374151;
+  --color-status-todo-bg: #e5e7eb;
+  --color-status-doing: #1e40af;
+  --color-status-doing-bg: #dbeafe;
+  --color-status-done: #166534;
+  --color-status-done-bg: #dcfce7;
+  --color-priority-low: #475569;
+  --color-priority-medium: #92400e;
+  --color-priority-high: #991b1b;
+  --color-scrim: #11182780;
+
+  --font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+  --font-display: 24px;
+  --font-title: 20px;
+  --font-body: 16px;
+  --font-label: 14px;
+  --font-caption: 12px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  --elevation-flat: 1px solid var(--color-border);
+  --elevation-overlay: var(--color-scrim);
+
+  --height-control: 44px;
+  --touch-target-min: 44px;
+  --height-chip: 24px;
+  --width-chip: 96px;
+  --height-app-bar: 56px;
+  --height-row: 56px;
+  --height-card: 180px;
+  --width-dialog: 480px;
+  --width-login: 360px;
+  --size-icon: 20px;
+  --width-content: 1200px;
+
+  // Sizes the design gives in the component and screen sections.
+  --size-icon-small: 14px;
+  --size-spinner: 20px;
+  --size-spinner-large: 32px;
+  --focus-width: 2px;
+  --opacity-disabled: 0.5;
+  --height-card-title: 48px;
+  --height-bottom-bar: 68px;
+  --width-select: 160px;
+  --width-sort: 220px;
+  --width-status-action: 96px;
+  --width-move-back: 128px;
+  --width-column-chip: 112px;
+  --width-column-date: 104px;
+  --width-column-actions: 200px;
+}

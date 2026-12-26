@@ -1,0 +1,95 @@
+@use 'tokens' as *;
+
+.toolbar {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'search search'
+    'toggle count'
+    'filters filters';
+  align-items: center;
+  gap: var(--space-3);
+
+  &__search {
+    grid-area: search;
+  }
+
+  &__toggle {
+    grid-area: toggle;
+  }
+
+  &__filters {
+    display: none;
+    grid-area: filters;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+
+    &--open {
+      display: flex;
+    }
+  }
+
+  &__count {
+    display: flex;
+    grid-area: count;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  &__new {
+    display: none;
+  }
+
+  &__clear {
+    align-self: flex-start;
+  }
+}
+
+@media (min-width: $breakpoint-desktop) {
+  .toolbar {
+    grid-template-columns: 1fr var(--width-select) var(--width-select) var(--width-sort) auto;
+    grid-template-areas:
+      'search status priority sort new'
+      'clear clear count count count';
+    align-items: end;
+    row-gap: var(--space-2);
+    column-gap: var(--space-4);
+
+    &__toggle {
+      display: none;
+    }
+
+    // The filters take their places in the grid of the toolbar.
+    &__filters {
+      display: contents;
+    }
+
+    &__status {
+      grid-area: status;
+    }
+
+    &__priority {
+      grid-area: priority;
+    }
+
+    &__sort {
+      grid-area: sort;
+    }
+
+    &__clear {
+      grid-area: clear;
+      justify-self: start;
+    }
+
+    &__new {
+      display: inline-flex;
+      grid-area: new;
+    }
+
+    &__count {
+      min-height: var(--touch-target-min);
+    }
+  }
+}

@@ -1,0 +1,38 @@
+@use 'tokens' as *;
+
+.login {
+  display: flex;
+  justify-content: center;
+  height: 100dvh;
+  overflow: auto;
+  padding: var(--space-5);
+  background: var(--color-surface);
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: 100%;
+    max-width: var(--width-login);
+    height: max-content;
+  }
+
+  &__title {
+    font-size: var(--font-display);
+  }
+}
+
+@media (min-width: $breakpoint-desktop) {
+  .login {
+    background: var(--color-background);
+
+    &__card {
+      margin-block: auto;
+      // The token is the width of the whole card, padding included.
+      padding: var(--space-6);
+      background: var(--color-surface);
+      border: var(--elevation-flat);
+      border-radius: var(--radius-lg);
+    }
+  }
+}

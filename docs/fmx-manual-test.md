@@ -1,0 +1,108 @@
+# FMX client: manual test
+
+About 15 minutes. Each step says what you should see. Setup and the development users are in the
+[README](../README.md#running-the-fmx-client).
+
+## Preparation
+
+1. Start the database and the API (README, "Running the API"). The API window shows it as started.
+2. For the paging step, add 25 tasks: run this on the `TaskManager` database (development database only).
+
+   ```sql
+   INSERT INTO dbo.TASK (DESCRIPTION, PRIORITY, STATUS, CREATED)
+   SELECT TOP (25) CONCAT('Paging sample ', ROW_NUMBER() OVER (ORDER BY (SELECT NULL))), 0, 0, GETUTCDATE()
+   FROM sys.all_objects;
+   ```
+
+3. Run the Windows app (README, "Running the FMX client"). The login screen opens: **TaskManager**, "Sign in to manage
+   your tasks".
+
+## Windows desktop
+
+Keep the window at least 1024 pixels wide.
+
+### Sign in
+
+1. Press **Sign in** with both fields empty. "Enter your username." and "Enter your password." appear.
+2. Enter `admin` and a wrong password, then press Enter. A banner says "Invalid username or password.", the password is
+   cleared and has the focus.
+3. Click **Server settings**. **Server address** appears with `http://localhost:9000` (or the address saved before).
+4. Enter the right password and press Enter. The list opens, with the user name and **Sign out** at the top and the focus
+   in **Search**.
+
+### Tasks
+
+1. Click **New task** and then **Save** with no description. "Description is required." appears.
+2. Type `Manual test` (the counter shows `11/100`), choose priority High and press Enter. The toast says "Task created."
+   and the task is first in the list: To do, High, no finished date (`-`).
+3. Click **Edit**, change the description to `Manual test edited` and click **Save**. Toast "Task updated.".
+4. Click **Start**. Toast "Task moved to Doing."; the button is now **Complete**.
+5. Click **Complete**. Toast "Task moved to Done."; **Finished** shows today's date.
+6. Click **Reopen**. Toast "Task moved to Doing."; **Finished** shows `-` again.
+7. Click **Edit**. **Move back** is next to the status. Change the description: the button is disabled and "Save your
+   changes before moving the task back." appears. Undo the change and click **Move back**. Toast "Task moved to To do.".
+8. Click the delete icon. "Delete task?" opens with the focus on **Cancel**. Click **Cancel**: the task stays.
+9. Click the delete icon again and then **Delete**. Toast "Task deleted."; the task is gone.
+
+### Search, filters, sorting and paging
+
+1. Note the task count. The list has pages: "Page 1 of 2" or more. **Previous** does nothing on page 1.
+2. Click **Next**, then **Previous**. The page number and the tasks change, then return.
+3. Type `sample 1` in **Search** and wait. The list shows only matching tasks and **Clear filters** appears.
+4. Type `zzzz`. "No tasks found" and "Try another search or clear the filters." appear. Click **Clear filters**.
+5. Set **Status** to Done, then **Priority** to Low. Only matching tasks show (or "No tasks found"). Click
+   **Clear filters**.
+6. Choose each option of **Sort by**: Newest first, Oldest first, Priority: high to low, Priority: low to high,
+   Description: A to Z. The order follows.
+
+### API stopped and retry
+
+1. Stop the API in its window. Change **Sort by**. A red toast says "Cannot reach the server. Check your connection and
+   try again." and the list stays.
+2. Click **New task**, type `Offline test` and click **Save**. The same message appears in the editor and the text stays.
+3. Start the API and click **Save** again. Toast "Task created.".
+
+### Keyboard only
+
+1. Without the mouse, use Tab and Shift+Tab. The focus ring moves through the toolbar, the task buttons and the paging.
+2. Tab to **New task** and press Enter. The editor opens. Press Escape: it closes without saving.
+3. Tab to a delete icon and press Enter. The dialog opens. Press Escape: it closes and the task stays.
+4. Open the editor again, type `Manual test keyboard` and press Enter. The task is created.
+
+### Sign out
+
+1. Click **Sign out**. The login screen opens with empty fields and no banner.
+2. Stop the API, sign in: a banner says the server cannot be reached. Start the API and press **Sign in** again: the list
+   opens.
+
+## Narrow window (Windows)
+
+1. Make the window narrower than 1024 pixels. The list becomes cards, **Sign out** becomes an icon, and **New task** moves
+   to a bar at the bottom.
+2. Click **Filters**, set **Status** to To do. The button reads "Filters (1)". Click **Filters** again to close the panel.
+3. Click **New task**, type some text, then widen and narrow the window. The editor changes between dialog and full screen
+   and keeps the text. Click **Cancel**.
+
+## Android
+
+1. Install the Debug app and run `adb reverse tcp:9000 tcp:9000` (README, "Android"). Open **TaskManager**: the login
+   screen is clear of the status and navigation bars.
+2. Sign in with `user1`. The card list opens and the keyboard stays closed. Scroll to the end: paging shows as two arrows.
+3. Tap **New task**, then the description. The keyboard opens and **Cancel** and **Save** stay above it.
+4. Press Back once: only the keyboard closes. Press Back again: the editor closes.
+5. Create the task `Manual test phone`, then tap **Start**, **Complete** and **Reopen** on it. Each shows its toast.
+6. Tap the delete icon and press Back: the dialog closes and the task stays. Delete it for real.
+7. Tap **Filters**, then press Back: the panel closes.
+8. Press Back on the list: the app goes to the background. Open it again: still signed in, same screen.
+9. Stop the API and tap **Next**: the red toast says the server cannot be reached and the list stays. Start the API and tap
+   **Next** again: the next page loads.
+10. Tap the sign out icon. The login screen opens with empty fields.
+
+## Cleanup
+
+Delete the sample tasks on the development database:
+
+```sql
+DELETE FROM dbo.TASK WHERE DESCRIPTION LIKE N'Paging sample %' OR DESCRIPTION LIKE N'Manual test%'
+  OR DESCRIPTION = N'Offline test';
+```

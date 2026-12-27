@@ -1,0 +1,172 @@
+unit CompositionTests;
+
+interface
+
+uses
+  DUnitX.TestFramework, System.SysUtils, System.SyncObjs, System.Diagnostics, App.Composition,
+  Controllers.Login, Controllers.App, Services.Http, Services.Session, Services.Background,
+  Models.ApiFailure, Models.Task, Controllers.TaskList, Controllers.TaskEditor,
+  Controllers.Messages, Fakes, AppControllerTests, TaskFakes;
+
+type
+  [TestFixture]
+  TAppCompositionTests = class
+  public
+    [Test]
+    procedure Destroy_EndsTheSessionAndCancelsBeforeWaiting;
+    [Test]
+    procedure Destroy_AnswersStillOnTheWay_ReachNoView;
+  end;
+
+implementation
+
+// A call that only ends when the transport is shut down, as a hung server would leave it.
+type
+  THungTransport = class(TInterfacedObject, IHttpTransport)
+  private
+    FCancelled: TEvent;
+    FStore: ISessionStore;
+  public
+    SessionOpenAtShutdown: Boolean;
+    CallEnded: Boolean;
+    constructor Create(const Store: ISessionStore);
+    destructor Destroy; override;
+    function Execute(const Request: THttpRequest): THttpResponse;
+    procedure Shutdown;
+  end;
+
+constructor THungTransport.Create(const Store: ISessionStore);
+begin
+  inherited Create;
+  FStore := Store;
+  FCancelled := TEvent.Create(nil, True, False, '');
+end;
+
+destructor THungTransport.Destroy;
+begin
+  FCancelled.Free;
+  inherited;
+end;
+
+function THungTransport.Execute(const Request: THttpRequest): THttpResponse;
+begin
+  FCancelled.WaitFor(5000);
+  // Ends a little after the cancel, so that closing has something to wait for.
+  Sleep(100);
+  CallEnded := True;
+  raise EApiFailure.Create(TApiFailure.Network);
+end;
+
+procedure THungTransport.Shutdown;
+begin
+  SessionOpenAtShutdown := FStore.Current.IsOpen;
+  FCancelled.SetEvent;
+end;
+
+procedure TAppCompositionTests.Destroy_EndsTheSessionAndCancelsBeforeWaiting;
+var
+  Store: ISessionStore;
+  Transport: THungTransport;
+  TransportReference: IHttpTransport;
+  AppView: IAppView;
+  View: TFakeLoginView;
+  LoginView: ILoginView;
+  Views: TAppViews;
+  Services: TAppServices;
+  Composition: TAppComposition;
+  Watch: TStopwatch;
+begin
+  Store := TSessionStore.Create;
+  Transport := THungTransport.Create(Store);
+  TransportReference := Transport;
+  AppView := TFakeAppView.Create;
+  View := TFakeLoginView.Create;
+  LoginView := View;
+  Views.App := AppView;
+  Views.Login := LoginView;
+  Views.TaskList := TFakeTaskListView.Create;
+  Views.DeleteQuestion := TFakeDeleteView.Create;
+  Views.Notifier := TFakeNotifier.Create;
+  Services.Transport := TransportReference;
+  Services.Settings := TFakeSettings.Create;
+  Services.Store := Store;
+  Services.Runner := TBackgroundRunner.Create;
+  Composition := TAppComposition.Create(Views, Services);
+  Composition.App.Start;
+  View.Inputs[lfUserName] := 'admin';
+  View.Inputs[lfPassword] := 'secret';
+  Composition.Login.Submit;
+  Store.Start('http://api.test:9000', 'admin', 'access-1', 'refresh-1');
+  Watch := TStopwatch.StartNew;
+  Composition.Free;
+  Assert.IsTrue(Transport.CallEnded, 'closing did not wait for the call');
+  Assert.IsTrue(Watch.ElapsedMilliseconds < 3000, Watch.ElapsedMilliseconds.ToString);
+  Assert.IsFalse(Store.Current.IsOpen);
+  Assert.IsFalse(Transport.SessionOpenAtShutdown);
+end;
+
+// A list load, a status change and a save are answered, well, while the app closes.
+procedure TAppCompositionTests.Destroy_AnswersStillOnTheWay_ReachNoView;
+var
+  Transport: TFakeTransport;
+  Views: TAppViews;
+  Services: TAppServices;
+  Composition: TAppComposition;
+  Runner: TFakeRunner;
+  List: TFakeTaskListView;
+  Editor: TFakeEditorView;
+  Notifier: TFakeNotifier;
+  NotifierReference: INotifier;
+  ListReference: ITaskListView;
+  EditorReference: ITaskEditorView;
+  Draft: TTaskDraft;
+begin
+  Transport := TFakeTransport.Create;
+  Transport.Handler :=
+    function(Request: THttpRequest): THttpResponse
+    begin
+      Result := Respond(200, '{"data":[{"id":5,"description":"Buy milk","priority":1,' +
+        '"status":0,"created":"2026-12-26T12:00:00.000Z","finished":null}],' +
+        '"pageIndex":1,"pageSize":20,"totalPages":1,"totalResults":1}');
+    end;
+  Runner := TFakeRunner.Create;
+  List := TFakeTaskListView.Create;
+  ListReference := List;
+  Editor := TFakeEditorView.Create;
+  EditorReference := Editor;
+  Notifier := TFakeNotifier.Create;
+  NotifierReference := Notifier;
+  Views.App := TFakeAppView.Create;
+  Views.Login := TFakeLoginView.Create;
+  Views.TaskList := ListReference;
+  Views.DeleteQuestion := TFakeDeleteView.Create;
+  Views.Editor := EditorReference;
+  Views.Notifier := NotifierReference;
+  Services.Transport := Transport;
+  Services.Settings := TFakeSettings.Create;
+  Services.Store := TSessionStore.Create;
+  Services.Runner := Runner;
+  Composition := TAppComposition.Create(Views, Services);
+  Services.Store.Start('http://api.test:9000', 'admin', 'access-1', 'refresh-1');
+  Runner.HoldAnswers := True;
+  Composition.TaskList.Open;
+  Composition.TaskActions.Advance(ATask(5));
+  Composition.TaskEditor.OpenNew;
+  Draft.Description := 'Call Ana';
+  Draft.Priority := tpLow;
+  Composition.TaskEditor.Change(Draft);
+  Composition.TaskEditor.Save;
+  List.Ids := '';
+  Editor.IsShown := True;
+  Runner.HoldAnswers := False;
+  Composition.Free;
+  Transport.Handler := nil;
+  Assert.AreEqual('', List.Ids, 'the list');
+  Assert.AreEqual('', Notifier.Messages, 'the notifier');
+  Assert.IsTrue(Editor.IsShown, 'the editor');
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAppCompositionTests);
+
+end.

@@ -15,6 +15,12 @@ cmd /c "`"$rs`" && msbuild FrontendFMX\TaskManagerFMX.dproj /t:Build /p:Config=D
 cmd /c "`"$rs`" && msbuild FrontendFMX\TaskManagerFMX.dproj /t:Build /p:Config=Debug /p:Platform=Android64 /v:minimal"
 ```
 
+- An installable Android package needs `/t:Build;Deploy` (the FMX client has its own `.deployproj`); the Debug
+  APK is in `FrontendFMX\Bin\Android64\Debug\TaskManagerFMX\bin`. A Release build gives an unsigned AAB,
+  which cannot be installed directly.
+- After the IDE saves a project, read the diff of its `.dproj`: it switches permissions on by itself (camera,
+  location, phone, storage). The FMX client keeps every `AUP_*` it does not need set to `false`; check that the
+  generated `Bin\Android64\Debug\AndroidManifest.xml` asks only for `android.permission.INTERNET`.
 - If the install path differs, find `rsvars.bat` under `Studio\37.0\bin` and say which path you used.
 - Android64 needs the Android SDK / NDK configured in the IDE (SDK Manager). If the build says the SDK is missing,
   report "Android64 NOT VERIFIED" and the message; don't try to install SDKs.

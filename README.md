@@ -3,11 +3,21 @@
 A task manager with a REST API in Delphi and two clients that share its contract and design: a web app in Angular and an
 app in Delphi FMX for Windows and Android.
 
+**Angular (web)**
+
 ![Task list on desktop](docs/images/web-list.png)
 
 | List on a phone | Editor on a phone |
 |---|---|
 | <img src="docs/images/web-phone-list.png" alt="Task list on a phone" width="300"> | <img src="docs/images/web-phone-editor.png" alt="Task editor on a phone" width="300"> |
+
+**Delphi FMX (Windows and Android)**
+
+![Task list of the Windows app](docs/images/fmx-list.png)
+
+| List on Android | Editor on Android |
+|---|---|
+| <img src="docs/images/fmx-android-list.png" alt="Task list of the Android app" width="300"> | <img src="docs/images/fmx-android-editor.png" alt="Task editor of the Android app" width="300"> |
 
 <details>
 <summary>More screens</summary>
@@ -15,6 +25,10 @@ app in Delphi FMX for Windows and Android.
 ![Login](docs/images/web-login.png)
 
 ![Task editor on desktop](docs/images/web-editor.png)
+
+![Login of the Windows app](docs/images/fmx-login.png)
+
+![Task editor of the Windows app](docs/images/fmx-editor.png)
 
 </details>
 
@@ -25,6 +39,8 @@ app in Delphi FMX for Windows and Android.
 - Create, edit and delete tasks, and move them through To do, Doing and Done, one step at a time.
 - When two people move the same task at once, only one move is accepted and the other person is told.
 - The same screens on desktop and phone, usable by keyboard only.
+- In the FMX client: one code base for Windows and Android, a server address that can be changed on the login screen, and
+  support for the Android Back button and soft keyboard.
 
 ## Architecture
 
@@ -35,7 +51,9 @@ FMX client -------+     (docs/api-contract.md)
 ```
 
 The API is layered: routes, controllers, services (use cases), models (rules) and DAO (SQL). In the web client, components
-only show data, facades hold the screen logic and services call the API.
+only show data, facades hold the screen logic and services call the API. The FMX client follows the same split: views (a
+form and frames in `.fmx` files) only show and forward, controllers hold the screen logic, and services call the API on
+background threads. Both depend on interfaces, so the controllers are tested without a server.
 
 ## Status
 
@@ -43,7 +61,7 @@ only show data, facades hold the screen logic and services call the API.
 |---|---|
 | `API/`: REST API (Delphi 13, Horse, FireDAC, SQL Server) | ready |
 | `FrontendWeb/`: Angular client | ready |
-| `FrontendFMX/`: FMX client for Windows and Android | not started |
+| `FrontendFMX/`: FMX client for Windows and Android | ready; on Android tried on emulators only, not on a real phone |
 | `Frontend/`: first client, in VCL | kept as reference only; it does not work with the current API |
 
 - [API contract](docs/api-contract.md)
@@ -114,6 +132,56 @@ npm start
 
 Open `http://localhost:4200` and sign in with a development user. More in [FrontendWeb/README.md](FrontendWeb/README.md).
 
+## Running the FMX client
+
+You need Delphi 13 and the API running. The client uses only the RTL and FMX, so it needs no third-party library. For
+Android, the Android SDK, NDK and JDK must be configured in the IDE.
+
+### Server address
+
+The default is `http://localhost:9000`. To change it, use **Server settings** on the login screen and fill in **Server
+address** as `http://host:port` or `https://host:port`, with no path. It is saved on the device when you sign in (on
+Windows, in `%APPDATA%\TaskManager\settings.ini`). Debug builds and the Windows app accept `http` and `https`. A Release
+build for Android accepts only `https`.
+
+### Windows
+
+Open `FrontendFMX/TaskManagerFMX.dproj`, select the platform Windows 64-bit and run it. Or build it from PowerShell, at
+the root of the repository:
+
+```powershell
+$rs = "C:\Program Files (x86)\Embarcadero\Studio\37.0\bin\rsvars.bat"
+cmd /c "`"$rs`" && msbuild FrontendFMX\TaskManagerFMX.dproj /t:Build /p:Config=Debug /p:Platform=Win64 /v:minimal"
+.\FrontendFMX\Bin\Win64\Debug\TaskManagerFMX.exe
+```
+
+Sign in with a development user. A window narrower than 1024 pixels shows the phone layout.
+
+### Android
+
+Select the platform Android 64-bit and the Debug configuration, then deploy from the IDE (Project > Deploy, or run on a
+device). From PowerShell, with `$rs` as above:
+
+```powershell
+cmd /c "`"$rs`" && msbuild FrontendFMX\TaskManagerFMX.dproj /t:Build;Deploy /p:Config=Debug /p:Platform=Android64 /v:minimal"
+```
+
+The APK is in `FrontendFMX\Bin\Android64\Debug\TaskManagerFMX\bin`. The app is 64-bit ARM; it was tried on Android 14
+and 16 emulators, with x86_64 Google APIs images, which also run ARM apps. With one emulator running, `adb` (in the
+`platform-tools` folder of the Android SDK) installs it and forwards the API port, so the default address works:
+
+```powershell
+adb install -r FrontendFMX\Bin\Android64\Debug\TaskManagerFMX\bin\TaskManagerFMX.apk
+adb reverse tcp:9000 tcp:9000
+```
+
+A real phone (not tried yet) needs the PC's address on the local network as the server address, for example
+`http://192.168.0.10:9000`, and the PC's firewall must allow incoming connections to the API port. Plain HTTP can be read
+on the network, so use it only on a network you trust.
+
+A Release build needs an API behind HTTPS (a TLS proxy, not part of this repository). Its output is an unsigned AAB,
+which cannot be installed directly.
+
 ## Development users
 
 The database script creates two users, for local development only. Never use them on a server that other people can reach.
@@ -131,6 +199,11 @@ In `API/Tests/`, all for Windows 64-bit:
 - `TaskManagerAPIIntegrationTests.dproj`: the real API over HTTP. Build `TaskManagerAPIHost.dproj` first, and set
   `TASKMANAGER_TEST_DB_SERVER` (for example `localhost,1433`, or the pipe of LocalDB). For a SQL Server login, also set `TASKMANAGER_TEST_DB_USER`
   and `TASKMANAGER_TEST_DB_PASS`.
+
+In `FrontendFMX/Tests/`, for Windows 64-bit: `TaskManagerFMXTests.dproj` has 340 DUnitX tests of the services, controllers
+and screens. 339 pass and 1 is ignored: a network test that only runs when `TASKMANAGER_TEST_LAN_NTLM=1`. A memory leak
+does not change the exit code, so also look for "unexpected memory leak" in the output. The
+[manual test script](docs/fmx-manual-test.md) covers the app by hand, on Windows and Android.
 
 In `FrontendWeb/`: `npm run lint`, `npm test` and `npm run build`. With the API running, `npm run e2e` tests the screens in
 Microsoft Edge, in desktop and phone sizes.

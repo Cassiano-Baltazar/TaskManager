@@ -1,0 +1,135 @@
+object HomeView: THomeView
+  Size.Width = 1366.000000000000000000
+  Size.Height = 768.000000000000000000
+  Size.PlatformDefault = False
+  object Background: TRectangle
+    Align = Contents
+    Fill.Color = xFFF3F4F6
+    Size.Width = 1366.000000000000000000
+    Size.Height = 768.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Kind = None
+  end
+  object AppBar: TRectangle
+    Align = Top
+    Fill.Color = claWhite
+    Padding.Left = 16.000000000000000000
+    Padding.Top = 6.000000000000000000
+    Padding.Right = 16.000000000000000000
+    Padding.Bottom = 6.000000000000000000
+    Sides = [Bottom]
+    Size.Width = 1366.000000000000000000
+    Size.Height = 56.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Color = xFFD1D5DB
+    object TitleText: TText
+      Align = Client
+      HitTest = False
+      Size.Width = 986.000000000000000000
+      Size.Height = 44.000000000000000000
+      Size.PlatformDefault = False
+      Text = 'TaskManager'
+      TextSettings.Font.Size = 20.000000000000000000
+      TextSettings.FontColor = xFF111827
+      TextSettings.WordWrap = False
+      TextSettings.HorzAlign = Leading
+    end
+    object UserNameText: TText
+      Align = Right
+      HitTest = False
+      Margins.Right = 12.000000000000000000
+      Position.X = 1002.000000000000000000
+      Position.Y = 6.000000000000000000
+      Size.Width = 240.000000000000000000
+      Size.Height = 44.000000000000000000
+      Size.PlatformDefault = False
+      Text = 'user'
+      TextSettings.Font.Size = 14.000000000000000000
+      TextSettings.FontColor = xFF4B5563
+      TextSettings.Trimming = Character
+      TextSettings.WordWrap = False
+      TextSettings.HorzAlign = Trailing
+    end
+    inline SignOutButton: TUIButton
+      Align = Right
+      Cursor = crHandPoint
+      Position.X = 1254.000000000000000000
+      Position.Y = 6.000000000000000000
+      Size.Width = 96.000000000000000000
+      Size.Height = 44.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 0
+      OnClick = SignOutClick
+      inherited Surface: TRectangle
+        Fill.Color = claWhite
+        Size.Width = 96.000000000000000000
+      end
+      inherited CaptionText: TText
+        Size.Width = 96.000000000000000000
+        Text = 'Sign out'
+        TextSettings.FontColor = xFF1D4ED8
+      end
+    end
+    inline SignOutIconButton: TUIButton
+      Align = Right
+      Cursor = crHandPoint
+      Position.X = 1306.000000000000000000
+      Size.Width = 44.000000000000000000
+      Size.Height = 44.000000000000000000
+      Size.PlatformDefault = False
+      Visible = False
+      TabOrder = 1
+      OnClick = SignOutClick
+      inherited Surface: TRectangle
+        Fill.Color = claWhite
+        Size.Width = 44.000000000000000000
+      end
+      inherited CaptionText: TText
+        Size.Width = 44.000000000000000000
+        Text = ''
+      end
+    end
+  end
+  inline TaskList: TTaskListView
+    Align = Client
+    Size.Width = 1366.000000000000000000
+    Size.Height = 712.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 1
+    inherited Scroll: TVertScrollBox
+      Viewport.Width = 1200.000000000000000000
+      Viewport.Height = 500.000000000000000000
+    end
+  end
+  inline Editor: TTaskEditorView
+    Align = Contents
+    Size.Width = 1366.000000000000000000
+    Size.Height = 768.000000000000000000
+    Size.PlatformDefault = False
+    Visible = False
+    TabOrder = 2
+    inherited Panel: TRectangle
+      inherited Scroll: TVertScrollBox
+        Viewport.Width = 440.000000000000000000
+        Viewport.Height = 270.000000000000000000
+      end
+    end
+  end
+  inline Dialog: TUIDeleteDialog
+    Align = Contents
+    Size.Width = 1366.000000000000000000
+    Size.Height = 768.000000000000000000
+    Size.PlatformDefault = False
+    Visible = False
+    TabOrder = 3
+  end
+  inline Toast: TUIToast
+    Position.X = 443.000000000000000000
+    Position.Y = 708.000000000000000000
+    Size.Width = 480.000000000000000000
+    Size.Height = 44.000000000000000000
+    Size.PlatformDefault = False
+    Visible = False
+    TabOrder = 4
+  end
+end

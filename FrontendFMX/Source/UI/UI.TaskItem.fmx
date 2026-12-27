@@ -1,0 +1,133 @@
+object UITaskItem: TUITaskItem
+  Size.Width = 1152.000000000000000000
+  Size.Height = 56.000000000000000000
+  Size.PlatformDefault = False
+  object Surface: TRectangle
+    Align = Contents
+    Fill.Color = claWhite
+    Sides = [Bottom]
+    Size.Width = 1152.000000000000000000
+    Size.Height = 56.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Color = xFFD1D5DB
+  end
+  object DescriptionText: TText
+    HitTest = False
+    Position.X = 16.000000000000000000
+    Position.Y = 18.000000000000000000
+    Size.Width = 416.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'user'
+    TextSettings.Font.Size = 14.000000000000000000
+    TextSettings.FontColor = xFF111827
+    TextSettings.Trimming = Character
+    TextSettings.WordWrap = False
+    TextSettings.HorzAlign = Leading
+  end
+  inline PriorityChip: TUIChip
+    Position.X = 444.000000000000000000
+    Position.Y = 16.000000000000000000
+    Size.Width = 96.000000000000000000
+    Size.Height = 24.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 0
+  end
+  inline StatusChip: TUIChip
+    Position.X = 568.000000000000000000
+    Position.Y = 16.000000000000000000
+    Size.Width = 96.000000000000000000
+    Size.Height = 24.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 1
+  end
+  object CreatedText: TText
+    HitTest = False
+    Position.X = 692.000000000000000000
+    Position.Y = 18.000000000000000000
+    Size.Width = 104.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Text = '-'
+    TextSettings.Font.Size = 14.000000000000000000
+    TextSettings.FontColor = xFF4B5563
+    TextSettings.WordWrap = False
+    TextSettings.HorzAlign = Leading
+  end
+  object FinishedText: TText
+    HitTest = False
+    Position.X = 808.000000000000000000
+    Position.Y = 18.000000000000000000
+    Size.Width = 104.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Text = '-'
+    TextSettings.Font.Size = 14.000000000000000000
+    TextSettings.FontColor = xFF4B5563
+    TextSettings.WordWrap = False
+    TextSettings.HorzAlign = Leading
+  end
+  inline ActionButton: TUIButton
+    Cursor = crHandPoint
+    Position.X = 924.000000000000000000
+    Position.Y = 6.000000000000000000
+    Size.Width = 96.000000000000000000
+    Size.Height = 44.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 2
+    OnClick = ActionClick
+    inherited Surface: TRectangle
+      Fill.Color = claWhite
+      Size.Width = 96.000000000000000000
+    end
+    inherited CaptionText: TText
+      Size.Width = 96.000000000000000000
+      Text = ''
+      TextSettings.FontColor = xFF1D4ED8
+    end
+  end
+  inline EditButton: TUIButton
+    Cursor = crHandPoint
+    Position.X = 1028.000000000000000000
+    Position.Y = 6.000000000000000000
+    Size.Width = 44.000000000000000000
+    Size.Height = 44.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 3
+    OnClick = EditClick
+    inherited Surface: TRectangle
+      Fill.Color = claWhite
+      Size.Width = 44.000000000000000000
+    end
+    inherited CaptionText: TText
+      Size.Width = 44.000000000000000000
+      Text = ''
+    end
+  end
+  inline DeleteButton: TUIButton
+    Cursor = crHandPoint
+    Position.X = 1080.000000000000000000
+    Position.Y = 6.000000000000000000
+    Size.Width = 44.000000000000000000
+    Size.Height = 44.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 4
+    OnClick = DeleteClick
+    inherited Surface: TRectangle
+      Fill.Color = claWhite
+      Size.Width = 44.000000000000000000
+    end
+    inherited CaptionText: TText
+      Size.Width = 44.000000000000000000
+      Text = ''
+    end
+  end
+  object BusyIndicator: TAniIndicator
+    Position.X = 962.000000000000000000
+    Position.Y = 18.000000000000000000
+    Size.Width = 20.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Visible = False
+  end
+end

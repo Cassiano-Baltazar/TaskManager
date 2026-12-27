@@ -16,4 +16,6 @@ description: How to write and run DUnitX tests for the TaskManager Delphi code (
 - Names describe behaviour: `ChangeStatus_ToDone_SetsFinishedDate`, `Login_WithWrongPassword_Returns401`.
 - Run: build the test project with `delphi-build`, then run the exe; it must exit with code 0. Show the summary
   (tests, passed, failed).
-- `ReportMemoryLeaksOnShutdown` on in the test projects: a leak fails the run.
+- `ReportMemoryLeaksOnShutdown` is on in the test projects, but a leak does **not** fail the run: the exit
+  code stays 0 and DUnitX counts 0 leaked. Search the run output for "unexpected memory leak" (ignoring case);
+  any hit means the run failed.

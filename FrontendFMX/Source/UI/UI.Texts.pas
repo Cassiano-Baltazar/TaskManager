@@ -1,0 +1,105 @@
+/// <summary> The texts of the design system, section 6. Key login.submit is STextLoginSubmit. </summary>
+unit UI.Texts;
+
+interface
+
+const
+  STextAppTitle = 'TaskManager';
+  STextLoginSubtitle = 'Sign in to manage your tasks';
+  STextLoginUsername = 'Username';
+  STextLoginPassword = 'Password';
+  STextLoginSubmit = 'Sign in';
+  STextLoginSubmitting = 'Signing in...';
+  STextLoginInvalid = 'Invalid username or password.';
+  STextLoginSessionExpired = 'Your session has expired. Please sign in again.';
+  STextLoginServerSettings = 'Server settings';
+  STextLoginServerAddress = 'Server address';
+  STextAppBarSignOut = 'Sign out';
+  STextListSearch = 'Search';
+  STextListSearchHint = 'Search by description';
+  STextListStatus = 'Status';
+  STextListPriority = 'Priority';
+  STextListSort = 'Sort by';
+  STextListAll = 'All';
+  STextListFilters = 'Filters';
+  STextListFiltersActive = 'Filters ({count})';
+  STextListClearFilters = 'Clear filters';
+  STextListNewTask = 'New task';
+  STextListCountOne = '1 task';
+  STextListCount = '{count} tasks';
+  STextListLoading = 'Loading tasks...';
+  STextListColumnDescription = 'Description';
+  STextListColumnPriority = 'Priority';
+  STextListColumnStatus = 'Status';
+  STextListColumnCreated = 'Created';
+  STextListColumnFinished = 'Finished';
+  STextListColumnActions = 'Actions';
+  STextListNoDate = '-';
+  STextSortNewest = 'Newest first';
+  STextSortOldest = 'Oldest first';
+  STextSortPriorityHigh = 'Priority: high to low';
+  STextSortPriorityLow = 'Priority: low to high';
+  STextSortDescription = 'Description: A to Z';
+  STextStatusTodo = 'To do';
+  STextStatusDoing = 'Doing';
+  STextStatusDone = 'Done';
+  STextPriorityLow = 'Low';
+  STextPriorityMedium = 'Medium';
+  STextPriorityHigh = 'High';
+  STextActionStart = 'Start';
+  STextActionComplete = 'Complete';
+  STextActionReopen = 'Reopen';
+  STextActionEdit = 'Edit';
+  STextActionDelete = 'Delete';
+  STextActionEditTask = 'Edit "{description}"';
+  STextActionDeleteTask = 'Delete "{description}"';
+  STextActionClose = 'Close';
+  STextActionBack = 'Back';
+  STextPagingPrevious = 'Previous';
+  STextPagingNext = 'Next';
+  STextPagingPosition = 'Page {page} of {total}';
+  STextPagingLabel = 'Pages';
+  STextCardCreated = 'Created {date}';
+  STextCardFinished = 'Finished {date}';
+  STextEditorTitleNew = 'New task';
+  STextEditorTitleEdit = 'Edit task';
+  STextEditorLoading = 'Loading task...';
+  STextEditorDescription = 'Description';
+  STextEditorPriority = 'Priority';
+  STextEditorStatus = 'Status';
+  STextEditorCounter = '{count}/100';
+  STextEditorSave = 'Save';
+  STextEditorSaving = 'Saving...';
+  STextEditorCancel = 'Cancel';
+  STextEditorMoveBack = 'Move back';
+  STextEditorMovingBack = 'Moving back...';
+  STextEditorMoveBackHint = 'Save your changes before moving the task back.';
+  STextDeleteTitle = 'Delete task?';
+  STextDeleteMessage = '"{description}" will be permanently deleted. This cannot be undone.';
+  STextDeleteConfirm = 'Delete';
+  STextDeleteDeleting = 'Deleting...';
+  STextDeleteCancel = 'Cancel';
+  STextEmptyTitle = 'No tasks yet';
+  STextEmptyMessage = 'Create your first task to get started.';
+  STextNoResultsTitle = 'No tasks found';
+  STextNoResultsMessage = 'Try another search or clear the filters.';
+  STextLoadErrorTitle = 'Could not load tasks';
+  STextLoadErrorRetry = 'Try again';
+  STextToastCreated = 'Task created.';
+  STextToastUpdated = 'Task updated.';
+  STextToastDeleted = 'Task deleted.';
+  STextToastStatus = 'Task moved to {status}.';
+  STextValidationUsername = 'Enter your username.';
+  STextValidationPassword = 'Enter your password.';
+  STextValidationDescriptionRequired = 'Description is required.';
+  STextValidationDescriptionLength = 'Description must be at most 100 characters.';
+  STextValidationDescriptionControl = 'Description must not contain control characters.';
+  STextValidationServerAddress = 'Enter a valid address, for example http://192.168.0.10:9000';
+  STextValidationServerAddressSecure = 'Enter a valid https address, for example https://tasks.example.com';
+  STextErrorNetwork = 'Cannot reach the server. Check your connection and try again.';
+  STextErrorNotFound = 'This task no longer exists.';
+  STextErrorGeneric = 'Something went wrong. Please try again.';
+
+implementation
+
+end.

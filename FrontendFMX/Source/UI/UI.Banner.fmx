@@ -1,0 +1,43 @@
+object UIBanner: TUIBanner
+  Size.Width = 296.000000000000000000
+  Size.Height = 44.000000000000000000
+  Size.PlatformDefault = False
+  object Surface: TRectangle
+    Align = Contents
+    Fill.Color = xFFFEE2E2
+    HitTest = False
+    Size.Width = 296.000000000000000000
+    Size.Height = 44.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Kind = None
+    XRadius = 4.000000000000000000
+    YRadius = 4.000000000000000000
+  end
+  object IconPath: TPath
+    Fill.Color = xFFB91C1C
+    HitTest = False
+    Position.X = 12.000000000000000000
+    Position.Y = 12.000000000000000000
+    Size.Width = 20.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Kind = None
+    WrapMode = Fit
+  end
+  object MessageText: TText
+    Align = Client
+    HitTest = False
+    Margins.Left = 40.000000000000000000
+    Margins.Top = 12.000000000000000000
+    Margins.Right = 12.000000000000000000
+    Margins.Bottom = 12.000000000000000000
+    Size.Width = 244.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'Invalid username or password.'
+    TextSettings.Font.Size = 14.000000000000000000
+    TextSettings.FontColor = xFFB91C1C
+    TextSettings.HorzAlign = Leading
+    TextSettings.VertAlign = Leading
+  end
+end

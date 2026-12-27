@@ -1,0 +1,262 @@
+object TaskEditorView: TTaskEditorView
+  Size.Width = 1366.000000000000000000
+  Size.Height = 768.000000000000000000
+  Size.PlatformDefault = False
+  Visible = False
+  object Scrim: TRectangle
+    Align = Contents
+    Fill.Color = x80111827
+    Size.Width = 1366.000000000000000000
+    Size.Height = 768.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Kind = None
+  end
+  object Panel: TRectangle
+    Fill.Color = claWhite
+    Position.X = 443.000000000000000000
+    Position.Y = 169.000000000000000000
+    Size.Width = 480.000000000000000000
+    Size.Height = 430.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Kind = None
+    XRadius = 12.000000000000000000
+    YRadius = 12.000000000000000000
+    object Header: TRectangle
+      Fill.Kind = None
+      Position.X = 24.000000000000000000
+      Position.Y = 24.000000000000000000
+      Sides = [Bottom]
+      Size.Width = 432.000000000000000000
+      Size.Height = 32.000000000000000000
+      Size.PlatformDefault = False
+      Stroke.Kind = None
+      inline BackButton: TUIButton
+        Cursor = crHandPoint
+        Position.X = 8.000000000000000000
+        Position.Y = 6.000000000000000000
+        Size.Width = 44.000000000000000000
+        Size.Height = 44.000000000000000000
+        Size.PlatformDefault = False
+        Visible = False
+        TabOrder = 0
+        OnClick = CancelClick
+        inherited Surface: TRectangle
+          Fill.Color = claWhite
+          Size.Width = 44.000000000000000000
+        end
+        inherited CaptionText: TText
+          Size.Width = 44.000000000000000000
+          Text = ''
+        end
+      end
+      object TitleText: TText
+        HitTest = False
+        Size.Width = 400.000000000000000000
+        Size.Height = 32.000000000000000000
+        Size.PlatformDefault = False
+        Text = 'New task'
+        TextSettings.Font.Size = 20.000000000000000000
+        TextSettings.FontColor = xFF111827
+        TextSettings.WordWrap = False
+        TextSettings.HorzAlign = Leading
+      end
+      object LoadingIndicator: TAniIndicator
+        Position.X = 412.000000000000000000
+        Position.Y = 6.000000000000000000
+        Size.Width = 20.000000000000000000
+        Size.Height = 20.000000000000000000
+        Size.PlatformDefault = False
+        Visible = False
+      end
+    end
+    object Scroll: TVertScrollBox
+      Position.X = 20.000000000000000000
+      Position.Y = 68.000000000000000000
+      Size.Width = 440.000000000000000000
+      Size.Height = 270.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 1
+      Viewport.Width = 424.000000000000000000
+      Viewport.Height = 270.000000000000000000
+      inline Banner: TUIBanner
+        Position.X = 4.000000000000000000
+        Position.Y = 4.000000000000000000
+        Size.Width = 432.000000000000000000
+        Size.Height = 44.000000000000000000
+        Size.PlatformDefault = False
+        Visible = False
+        TabOrder = 0
+        inherited Surface: TRectangle
+          Size.Width = 432.000000000000000000
+        end
+        inherited MessageText: TText
+          Size.Width = 380.000000000000000000
+        end
+      end
+      inline DescriptionInput: TUIInput
+        Position.X = 4.000000000000000000
+        Position.Y = 4.000000000000000000
+        Size.Width = 432.000000000000000000
+        Size.Height = 68.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 1
+        inherited CaptionText: TText
+          Size.Width = 432.000000000000000000
+        end
+        inherited Box: TRectangle
+          Size.Width = 432.000000000000000000
+          inherited Edit: TEdit
+            Size.Width = 408.000000000000000000
+          end
+        end
+      end
+      object CounterText: TText
+        HitTest = False
+        Position.X = 372.000000000000000000
+        Position.Y = 76.000000000000000000
+        Size.Width = 64.000000000000000000
+        Size.Height = 16.000000000000000000
+        Size.PlatformDefault = False
+        Text = '0/100'
+        TextSettings.FontColor = xFF4B5563
+        TextSettings.WordWrap = False
+        TextSettings.HorzAlign = Leading
+      end
+      inline PrioritySelect: TUISelect
+        Position.X = 4.000000000000000000
+        Position.Y = 108.000000000000000000
+        Size.Width = 432.000000000000000000
+        Size.Height = 68.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 2
+        inherited CaptionText: TText
+          Size.Width = 432.000000000000000000
+        end
+        inherited Box: TRectangle
+          Size.Width = 432.000000000000000000
+          inherited ValueText: TText
+            Size.Width = 356.000000000000000000
+          end
+          inherited Chevron: TPath
+            Position.X = 404.000000000000000000
+          end
+          inherited Combo: TComboBox
+            Size.Width = 432.000000000000000000
+          end
+        end
+      end
+      object StatusRow: TLayout
+        Position.X = 4.000000000000000000
+        Position.Y = 192.000000000000000000
+        Size.Width = 432.000000000000000000
+        Size.Height = 44.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 3
+        object StatusCaption: TText
+          HitTest = False
+          Position.Y = 10.000000000000000000
+          Size.Width = 48.000000000000000000
+          Size.Height = 24.000000000000000000
+          Size.PlatformDefault = False
+          Text = 'Status'
+          TextSettings.Font.Size = 14.000000000000000000
+          TextSettings.FontColor = xFF111827
+          TextSettings.WordWrap = False
+          TextSettings.HorzAlign = Leading
+        end
+        inline StatusChip: TUIChip
+          Position.X = 56.000000000000000000
+          Position.Y = 10.000000000000000000
+          Size.Width = 96.000000000000000000
+          Size.Height = 24.000000000000000000
+          Size.PlatformDefault = False
+          TabOrder = 0
+        end
+        inline MoveBackButton: TUIButton
+          Cursor = crHandPoint
+          Position.X = 160.000000000000000000
+          Size.Width = 128.000000000000000000
+          Size.Height = 44.000000000000000000
+          Size.PlatformDefault = False
+          TabOrder = 1
+          OnClick = MoveBackClick
+          inherited Surface: TRectangle
+            Fill.Color = claWhite
+            Size.Width = 128.000000000000000000
+          end
+          inherited CaptionText: TText
+            Size.Width = 128.000000000000000000
+            Text = 'Move back'
+            TextSettings.FontColor = xFF1D4ED8
+          end
+        end
+      end
+      object HintText: TText
+        HitTest = False
+        Position.X = 4.000000000000000000
+        Position.Y = 240.000000000000000000
+        Size.Width = 432.000000000000000000
+        Size.Height = 16.000000000000000000
+        Size.PlatformDefault = False
+        Text = 'Save your changes before moving the task back.'
+        TextSettings.FontColor = xFF4B5563
+        TextSettings.HorzAlign = Leading
+      end
+      object DatesText: TText
+        HitTest = False
+        Position.X = 4.000000000000000000
+        Position.Y = 272.000000000000000000
+        Size.Width = 432.000000000000000000
+        Size.Height = 16.000000000000000000
+        Size.PlatformDefault = False
+        Text = 'Created -'
+        TextSettings.FontColor = xFF4B5563
+        TextSettings.HorzAlign = Leading
+      end
+    end
+    object Footer: TRectangle
+      Fill.Kind = None
+      Position.X = 24.000000000000000000
+      Position.Y = 362.000000000000000000
+      Sides = [Top]
+      Size.Width = 432.000000000000000000
+      Size.Height = 44.000000000000000000
+      Size.PlatformDefault = False
+      Stroke.Kind = None
+      inline CancelButton: TUIButton
+        Cursor = crHandPoint
+        Position.X = 200.000000000000000000
+        Size.Width = 112.000000000000000000
+        Size.Height = 44.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 0
+        OnClick = CancelClick
+        inherited Surface: TRectangle
+          Fill.Color = claWhite
+          Size.Width = 112.000000000000000000
+        end
+        inherited CaptionText: TText
+          Size.Width = 112.000000000000000000
+          Text = 'Cancel'
+          TextSettings.FontColor = xFF1D4ED8
+        end
+      end
+      inline SaveButton: TUIButton
+        Cursor = crHandPoint
+        Position.X = 320.000000000000000000
+        Size.Width = 112.000000000000000000
+        Size.Height = 44.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 1
+        OnClick = SaveClick
+        inherited Surface: TRectangle
+          Size.Width = 112.000000000000000000
+        end
+        inherited CaptionText: TText
+          Size.Width = 112.000000000000000000
+          Text = 'Save'
+        end
+      end
+    end
+  end
+end

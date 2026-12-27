@@ -87,6 +87,7 @@ Naming: token `color-primary` is CSS `--color-primary` and Delphi `ColorPrimary`
 | color-priority-low | `--color-priority-low` | `ColorPriorityLow` | `#475569` | Low chip text, icon and border |
 | color-priority-medium | `--color-priority-medium` | `ColorPriorityMedium` | `#92400E` | Medium chip text, icon and border |
 | color-priority-high | `--color-priority-high` | `ColorPriorityHigh` | `#991B1B` | High chip text, icon and border |
+| color-selection | (browser default) | `ColorSelection` | `#DBEAFE` | Selected text in inputs, FMX on Android only |
 | color-scrim | `--color-scrim` | `ColorScrim` | `#111827` at 50% | Behind dialogs (`$80111827`) |
 
 ### 2.2 Contrast (WCAG 2.1)
@@ -98,6 +99,7 @@ Computed from the values above. Text needs at least 4.5:1; borders, focus ring a
 |---|---|---|---|---|
 | color-text | color-surface | 17.73:1 | 4.5:1 | Body text, inputs, table |
 | color-text | color-background | 16.11:1 | 4.5:1 | Text on the page |
+| color-text | color-selection | 14.54:1 | 4.5:1 | Selected text (FMX on Android) |
 | color-text-muted | color-surface | 7.55:1 | 4.5:1 | Headers, dates, username, icons |
 | color-text-muted | color-background | 6.86:1 | 4.5:1 | Task count, state messages |
 | color-text-muted | color-primary-subtle | 6.94:1 | 4.5:1 | Icon button hover |
@@ -439,7 +441,7 @@ Desktop                                   Phone
 ### 4.5 Delete confirmation and toasts
 
 Same dialog on desktop and phone (3.6, 3.7). On Android the back button closes, in order: dialog, editor, filter panel;
-on the list it keeps the system behaviour.
+on the list it sends the app to the background.
 
 ## 5. Status and priority values
 
@@ -549,6 +551,7 @@ as fallbacks.
 | validation.descriptionLength | Description must be at most 100 characters. |
 | validation.descriptionControl | Description must not contain control characters. |
 | validation.serverAddress | Enter a valid address, for example http://192.168.0.10:9000 |
+| validation.serverAddressSecure (FMX only) | Enter a valid https address, for example https://tasks.example.com |
 | error.network | Cannot reach the server. Check your connection and try again. |
 | error.notFound | This task no longer exists. |
 | error.generic | Something went wrong. Please try again. |

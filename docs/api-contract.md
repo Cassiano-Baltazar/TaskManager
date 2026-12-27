@@ -624,14 +624,15 @@ Checked on 2026-12-26 by reading the public source of each library at its latest
 | GBSwagger supports Bearer, `PATCH`, path parameters and public endpoints | `gbswagger` e7aa777 |
 | All the libraries above, at these commits, compile and link together in Delphi 13 for Win64 | built in a small console program with `dcc64` 37.0. The run-time tests of this table used Win64 too |
 | The Delphi 13 RTL has SHA-256 (`THashSHA2`) and Base64url (`TNetEncoding.Base64URL`), so refresh tokens need no library | RTL source in `Studio\37.0` |
-| `android:usesCleartextTraffic="%debuggable%"` becomes `true` in Debug and `false` in Release, and `INTERNET` is added only in Debug (section 2.8) | ran the manifest task of the Delphi 13 build with the template of a 37.0 sample, and read `CodeGear.Common.Targets`. No app was built |
+| `android:usesCleartextTraffic="%debuggable%"` becomes `true` in Debug and `false` in Release, and `INTERNET` is added only in Debug (section 2.8) | ran the manifest task of the Delphi 13 build with the template of a 37.0 sample, and read `CodeGear.Common.Targets` |
+| A Debug build of the FMX client reaches the API over `http://` | Android 14 and 16 emulators |
 | The Delphi 13 RTL has no PBKDF2, but has HMAC-SHA-256 and `DateToISO8601` in the format used here | RTL source in `Studio\37.0` |
 | The logs have no bodies, tokens or passwords; compressed responses are read by `THTTPClient`; 40 logins and 95 lists in parallel all succeed | integration tests and both reviews |
 | The test vector, and about 125 ms per hash on this PC | computed with Windows CNG and with Node.js: same result |
 
 | Assumed | Check when |
 |---|---|
-| Android blocks and allows cleartext as section 2.8 says, for the HTTP client of Delphi too (Android documentation; the Android platform is not installed in this Delphi 13) | first FMX build on a phone |
+| Android blocks cleartext in a Release build, for the HTTP client of Delphi too (Android documentation) | first Release build on a phone |
 
 New library: `horse-jwt` (with `delphi-jose-jwt`), for the token. `Horse.BasicAuthentication` is removed, and `horse-cors`
 is not added.

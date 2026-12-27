@@ -4,7 +4,8 @@ interface
 
 uses
   DUnitX.TestFramework, System.SysUtils, Models.ApiFailure, Models.Task, Models.TaskQuery,
-  Controllers.TaskList, Controllers.TaskActions, Fakes, TaskFakes;
+  Controllers.TaskList, Controllers.TaskActions, Controllers.TaskChanges,
+  Controllers.TaskFilters, Fakes, TaskFakes;
 
 type
   [TestFixture]
@@ -30,9 +31,11 @@ type
     [TearDown]
     procedure TearDown;
     [Test]
-    procedure Open_LoadsTheFirstPageNewestFirst;
+    procedure Show_LoadsTheFirstPageNewestFirst;
     [Test]
-    procedure Open_FirstLoadRunning_ShowsLoading;
+    procedure SettleSearch_OfAHiddenList_DoesNothing;
+    [Test]
+    procedure Show_FirstLoadRunning_ShowsLoading;
     [Test]
     procedure Load_NoTasksAtAll_IsEmpty;
     [Test]
@@ -133,7 +136,8 @@ begin
   FNotifierReference := FNotifier;
   FRunner := TFakeRunner.Create;
   FRunnerReference := FRunner;
-  FList := TTaskListController.Create(FService, FRunner, FNotifier);
+  FList := TTaskListController.Create(FService, FRunner, FNotifier, TTaskFilters.Create,
+    TSendingTasks.Create);
   FList.Attach(FView);
   FActions := TTaskActionsController.Create(FService, FRunner, FNotifier, FList);
   FActions.Attach(FDialog);
@@ -171,9 +175,9 @@ begin
     end;
 end;
 
-procedure TTaskControllerTests.Open_LoadsTheFirstPageNewestFirst;
+procedure TTaskControllerTests.Show_LoadsTheFirstPageNewestFirst;
 begin
-  FList.Open;
+  FList.Show;
   Assert.AreEqual('?sortBy=created&sortDirection=desc&pageIndex=1&pageSize=20',
     FService.Last.ToQueryString);
   Assert.IsTrue(FView.State = lsTasks);
@@ -183,10 +187,24 @@ begin
   Assert.IsFalse(FView.Reloading);
 end;
 
-procedure TTaskControllerTests.Open_FirstLoadRunning_ShowsLoading;
+procedure TTaskControllerTests.SettleSearch_OfAHiddenList_DoesNothing;
+var
+  Filters: ITaskFilters;
+  List: ITaskListController;
+begin
+  Filters := TTaskFilters.Create;
+  List := TTaskListController.Create(FService, FRunner, FNotifier, Filters, TSendingTasks.Create);
+  List.Attach(FView);
+  Filters.TypeSearch('milk');
+  List.SettleSearch;
+  Assert.IsTrue(Filters.HasPendingSearch);
+  List.Detach;
+end;
+
+procedure TTaskControllerTests.Show_FirstLoadRunning_ShowsLoading;
 begin
   FRunner.Deferred := True;
-  FList.Open;
+  FList.Show;
   Assert.IsTrue(FView.State = lsLoading);
   Assert.IsTrue(FView.Reloading);
 end;
@@ -198,14 +216,14 @@ begin
     begin
       Result := APage([], 1, 0, 0);
     end;
-  FList.Open;
+  FList.Show;
   Assert.IsTrue(FView.State = lsEmpty);
   Assert.AreEqual('0 tasks', FView.Count);
 end;
 
 procedure TTaskControllerTests.Load_NothingForTheFilters_IsNoMatch;
 begin
-  FList.Open;
+  FList.Show;
   FService.OnList :=
     function(Query: TTaskQuery): TTaskPage
     begin
@@ -218,7 +236,7 @@ end;
 procedure TTaskControllerTests.Load_FirstOneFails_ShowsTheMessageAndRetries;
 begin
   FailNextList(TApiFailure.Network);
-  FList.Open;
+  FList.Show;
   Assert.IsTrue(FView.State = lsFailed);
   Assert.AreEqual(STextErrorNetwork, FView.Message);
   AnswerPages(1);
@@ -228,7 +246,7 @@ end;
 
 procedure TTaskControllerTests.Load_ReloadFails_KeepsTheListAndTells;
 begin
-  FList.Open;
+  FList.Show;
   FailNextList(TApiFailure.Network);
   FList.Reload;
   Assert.IsTrue(FView.State = lsTasks);
@@ -244,13 +262,13 @@ begin
   Error.Field := 'search';
   Error.Message := 'Search must be at most 100 characters.';
   FailNextList(TApiFailure.Http(400, 'Validation failed.', [Error]));
-  FList.Open;
+  FList.Show;
   Assert.AreEqual(Error.Message, FView.Message);
 end;
 
 procedure TTaskControllerTests.Search_AppliesWhenSettledAndOnlyIfChanged;
 begin
-  FList.Open;
+  FList.Show;
   FList.TypeSearch('rea');
   FList.TypeSearch('readme');
   Assert.AreEqual(1, Integer(FService.Queries.Count));
@@ -264,7 +282,7 @@ end;
 
 procedure TTaskControllerTests.Search_Enter_AppliesTrimmedAtOnce;
 begin
-  FList.Open;
+  FList.Show;
   FList.TypeSearch('  a+b  ');
   FList.SearchNow;
   Assert.AreEqual('a+b', FService.Last.Search);
@@ -273,7 +291,7 @@ end;
 
 procedure TTaskControllerTests.Filters_CountAndClear_KeepTheSorting;
 begin
-  FList.Open;
+  FList.Show;
   FList.SetSort(soDescription);
   FList.SetStatusFilter(Ord(tsDoing));
   FList.SetPriorityFilter(Ord(tpHigh));
@@ -290,7 +308,7 @@ end;
 
 procedure TTaskControllerTests.Filters_SameValueAgain_DoesNotLoad;
 begin
-  FList.Open;
+  FList.Show;
   FList.SetStatusFilter(NoFilter);
   FList.SetPriorityFilter(NoFilter);
   FList.SetSort(soNewest);
@@ -300,7 +318,7 @@ end;
 procedure TTaskControllerTests.Paging_WalksAndScrollsToTheTop;
 begin
   AnswerPages(3);
-  FList.Open;
+  FList.Show;
   Assert.AreEqual('Page 1 of 3', FView.Position);
   Assert.IsFalse(FView.CanGoBack);
   FList.PreviousPage;
@@ -317,7 +335,7 @@ end;
 procedure TTaskControllerTests.Paging_WhileLoading_CountsOnce;
 begin
   AnswerPages(3);
-  FList.Open;
+  FList.Show;
   FRunner.Deferred := True;
   FList.NextPage;
   FList.NextPage;
@@ -328,7 +346,7 @@ end;
 procedure TTaskControllerTests.Paging_Failed_NextReloadAsksForThePageOnScreen;
 begin
   AnswerPages(3);
-  FList.Open;
+  FList.Show;
   FailNextList(TApiFailure.Network);
   FList.NextPage;
   AnswerPages(3);
@@ -339,7 +357,7 @@ end;
 procedure TTaskControllerTests.Load_EmptyPageBeyondTheLast_LoadsTheLast;
 begin
   AnswerPages(3);
-  FList.Open;
+  FList.Show;
   FList.NextPage;
   FService.OnList :=
     function(Query: TTaskQuery): TTaskPage
@@ -356,7 +374,7 @@ end;
 
 procedure TTaskControllerTests.Load_OlderAnswerLate_IsIgnored;
 begin
-  FList.Open;
+  FList.Show;
   FService.OnList :=
     function(Query: TTaskQuery): TTaskPage
     begin
@@ -377,7 +395,7 @@ end;
 procedure TTaskControllerTests.Load_AnswerAfterClose_IsIgnored;
 begin
   FRunner.Deferred := True;
-  FList.Open;
+  FList.Show;
   FList.Close;
   FRunner.Flush;
   Assert.AreEqual('', FView.Ids);
@@ -385,7 +403,7 @@ end;
 
 procedure TTaskControllerTests.Load_SessionEnded_SaysNothing;
 begin
-  FList.Open;
+  FList.Show;
   FailNextList(TApiFailure.SessionEnded);
   FList.Reload;
   Assert.AreEqual('', FNotifier.Messages);
@@ -393,7 +411,7 @@ end;
 
 procedure TTaskControllerTests.Advance_SendsTheNextStatusAndReloads(Status, Target: Integer);
 begin
-  FList.Open;
+  FList.Show;
   FActions.Advance(ATask(1, TTaskStatus(Status)));
   Assert.AreEqual(Format('status:1=%d ', [Target]), FService.Changes);
   Assert.AreEqual(2, Integer(FService.Queries.Count));
@@ -403,7 +421,7 @@ end;
 
 procedure TTaskControllerTests.Advance_Twice_CountsOnceUntilTheListIsUpToDate;
 begin
-  FList.Open;
+  FList.Show;
   FRunner.Deferred := True;
   FActions.Advance(ATask(1));
   FActions.Advance(ATask(1));
@@ -419,7 +437,7 @@ end;
 
 procedure TTaskControllerTests.Advance_Conflict_TellsAndReloads;
 begin
-  FList.Open;
+  FList.Show;
   FService.Failure := TApiFailure.Http(409, 'Task is already "Doing".', nil);
   FActions.Advance(ATask(1));
   Assert.AreEqual('error:Task is already "Doing". ', FNotifier.Messages);
@@ -428,7 +446,7 @@ end;
 
 procedure TTaskControllerTests.Advance_NetworkFailure_TellsAndFreesTheTask;
 begin
-  FList.Open;
+  FList.Show;
   FService.Failure := TApiFailure.Network;
   FActions.Advance(ATask(1));
   Assert.AreEqual('error:' + STextErrorNetwork + ' ', FNotifier.Messages);
@@ -438,7 +456,7 @@ end;
 
 procedure TTaskControllerTests.Advance_NotFound_SaysTheTaskIsGone;
 begin
-  FList.Open;
+  FList.Show;
   FService.Failure := TApiFailure.Http(404, 'Task not found.', nil);
   FActions.Advance(ATask(1));
   Assert.AreEqual('error:' + STextErrorNotFound + ' ', FNotifier.Messages);
@@ -447,7 +465,7 @@ end;
 
 procedure TTaskControllerTests.Delete_AsksAndRemovesOnConfirm;
 begin
-  FList.Open;
+  FList.Show;
   FActions.AskToDelete(ATask(2));
   Assert.AreEqual('"Task 2" will be permanently deleted. This cannot be undone.',
     FDialog.Question);
@@ -461,7 +479,7 @@ end;
 
 procedure TTaskControllerTests.Delete_ConfirmTwice_RemovesOnce;
 begin
-  FList.Open;
+  FList.Show;
   FRunner.Deferred := True;
   FActions.AskToDelete(ATask(2));
   FActions.ConfirmDelete;
@@ -472,7 +490,7 @@ end;
 
 procedure TTaskControllerTests.Delete_WhileDeleting_CannotBeCancelled;
 begin
-  FList.Open;
+  FList.Show;
   FRunner.Deferred := True;
   FActions.AskToDelete(ATask(2));
   FActions.ConfirmDelete;
@@ -483,7 +501,7 @@ end;
 
 procedure TTaskControllerTests.Delete_Cancelled_DoesNothing;
 begin
-  FList.Open;
+  FList.Show;
   FActions.AskToDelete(ATask(2));
   FActions.CancelDelete;
   FActions.ConfirmDelete;
@@ -493,7 +511,7 @@ end;
 
 procedure TTaskControllerTests.Delete_Failed_ClosesTheDialogAndTells;
 begin
-  FList.Open;
+  FList.Show;
   FService.Failure := TApiFailure.Network;
   FActions.AskToDelete(ATask(2));
   FActions.ConfirmDelete;
@@ -505,7 +523,7 @@ end;
 procedure TTaskControllerTests.Filter_OnAnotherPage_StartsAtTheFirst;
 begin
   AnswerPages(3);
-  FList.Open;
+  FList.Show;
   FList.NextPage;
   Assert.AreEqual(2, FService.Last.PageIndex);
   FList.SetStatusFilter(Ord(tsDone));
@@ -515,7 +533,7 @@ end;
 procedure TTaskControllerTests.Load_PageEmptied_LoadsTheLastThereIs;
 begin
   AnswerPages(4);
-  FList.Open;
+  FList.Show;
   FList.NextPage;
   FList.NextPage;
   FList.NextPage;
@@ -535,7 +553,7 @@ end;
 procedure TTaskControllerTests.Load_FailedFilterChange_IsRetriedFromItsFirstPage;
 begin
   AnswerPages(3);
-  FList.Open;
+  FList.Show;
   FList.NextPage;
   FailNextList(TApiFailure.Network);
   FList.SetStatusFilter(Ord(tsDone));
@@ -547,7 +565,7 @@ end;
 procedure TTaskControllerTests.Paging_Failed_TheNextLoadDoesNotScroll;
 begin
   AnswerPages(3);
-  FList.Open;
+  FList.Show;
   FailNextList(TApiFailure.Network);
   FList.NextPage;
   AnswerPages(3);
@@ -557,7 +575,7 @@ end;
 
 procedure TTaskControllerTests.Change_InFlight_StaysBusyAfterAnotherLoad;
 begin
-  FList.Open;
+  FList.Show;
   FList.BeginChange(1);
   FView.Busy.Clear;
   FList.Reload;
@@ -567,7 +585,7 @@ end;
 
 procedure TTaskControllerTests.Close_LeavesNoTasksOfTheLastUser;
 begin
-  FList.Open;
+  FList.Show;
   Assert.AreNotEqual('', FView.Ids);
   FList.Close;
   Assert.AreEqual('', FView.Ids);
@@ -575,7 +593,7 @@ end;
 
 procedure TTaskControllerTests.Close_DismissesTheQuestion;
 begin
-  FList.Open;
+  FList.Show;
   FActions.AskToDelete(ATask(1));
   FActions.Close;
   Assert.IsFalse(FDialog.IsShown);
@@ -583,7 +601,7 @@ end;
 
 procedure TTaskControllerTests.Change_SessionEnded_SaysNothing;
 begin
-  FList.Open;
+  FList.Show;
   FService.Failure := TApiFailure.SessionEnded;
   FActions.Advance(ATask(1));
   FActions.AskToDelete(ATask(2));
@@ -593,7 +611,7 @@ end;
 
 procedure TTaskControllerTests.Delete_SecondQuestionAndBusyTask_AreIgnored;
 begin
-  FList.Open;
+  FList.Show;
   FList.BeginChange(1);
   FActions.AskToDelete(ATask(1));
   Assert.AreEqual(0, FDialog.Questions);
@@ -604,7 +622,7 @@ end;
 
 procedure TTaskControllerTests.Delete_InFlight_MarksTheTaskBusy;
 begin
-  FList.Open;
+  FList.Show;
   FActions.AskToDelete(ATask(1));
   FRunner.Deferred := True;
   FActions.ConfirmDelete;
@@ -615,7 +633,7 @@ end;
 procedure TTaskControllerTests.Focus_IsAskedBackWhenTheListIsUpToDate;
 begin
   FRunner.Deferred := True;
-  FList.Open;
+  FList.Show;
   Assert.AreEqual(0, FView.FocusRestores);
   FRunner.Flush;
   Assert.AreEqual(1, FView.FocusRestores, 'loaded');
@@ -630,14 +648,14 @@ end;
 
 procedure TTaskControllerTests.Delete_LateAnswerOfAnEndedSession_LeavesTheNextQuestion;
 begin
-  FList.Open;
+  FList.Show;
   FActions.AskToDelete(ATask(1));
   FRunner.Deferred := True;
   FActions.ConfirmDelete;
   FActions.Close;
   FList.Close;
   // The next user signs in and asks about another task.
-  FList.Open;
+  FList.Show;
   FActions.Open;
   FActions.AskToDelete(ATask(2));
   FRunner.Flush;
@@ -647,12 +665,12 @@ end;
 
 procedure TTaskControllerTests.Change_LateAnswerOfAnEndedSession_SaysNothing;
 begin
-  FList.Open;
+  FList.Show;
   FRunner.Deferred := True;
   FActions.Advance(ATask(1));
   FActions.Close;
   FList.Close;
-  FList.Open;
+  FList.Show;
   FRunner.Flush;
   Assert.AreEqual('', FNotifier.Messages);
 end;

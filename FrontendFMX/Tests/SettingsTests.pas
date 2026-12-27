@@ -3,7 +3,7 @@ unit SettingsTests;
 interface
 
 uses
-  DUnitX.TestFramework, System.SysUtils, System.IOUtils, Models.ServerAddress, Services.Settings;
+  DUnitX.TestFramework, System.SysUtils, System.IOUtils, Models.ServerAddress, Services.Settings, Models.ViewMode;
 
 type
   [TestFixture]
@@ -48,6 +48,19 @@ type
     procedure SetServerAddress_Unchanged_WritesNothing;
     [Test]
     procedure SetServerAddress_FileCannotBeWritten_KeepsItWithoutFailing;
+    [Test]
+    procedure ViewMode_WithoutFile_IsTheList;
+    [Test]
+    [TestCase('board', 'board,1')]
+    [TestCase('any case', 'BOARD,1')]
+    [TestCase('list', 'list,0')]
+    [TestCase('unknown', 'kanban,0')]
+    [TestCase('empty', ',0')]
+    procedure ViewMode_OfTheFile_IsRead(const Text: string; Expected: Integer);
+    [Test]
+    procedure SetViewMode_IsReadByAnotherInstance_AndKeepsTheAddress;
+    [Test]
+    procedure SetViewMode_FileCannotBeWritten_KeepsItWithoutFailing;
   end;
 
 implementation
@@ -146,6 +159,48 @@ begin
   Settings := TIniSettings.Create(FileName);
   Settings.SetServerAddress('http://host:9000');
   Assert.AreEqual('http://host:9000', Settings.ServerAddress);
+end;
+
+procedure TSettingsTests.ViewMode_WithoutFile_IsTheList;
+var
+  Settings: ISettings;
+begin
+  Settings := TIniSettings.Create(FileName);
+  Assert.AreEqual(Ord(vmList), Ord(Settings.ViewMode));
+  Assert.IsFalse(TFile.Exists(FileName));
+end;
+
+procedure TSettingsTests.ViewMode_OfTheFile_IsRead(const Text: string; Expected: Integer);
+var
+  Settings: ISettings;
+begin
+  ForceDirectories(ExtractFilePath(FileName));
+  TFile.WriteAllText(FileName, '[View]' + sLineBreak + 'Mode=' + Text + sLineBreak,
+    TEncoding.UTF8);
+  Settings := TIniSettings.Create(FileName);
+  Assert.AreEqual(Expected, Integer(Ord(Settings.ViewMode)));
+end;
+
+procedure TSettingsTests.SetViewMode_IsReadByAnotherInstance_AndKeepsTheAddress;
+var
+  Settings: ISettings;
+begin
+  Settings := TIniSettings.Create(FileName);
+  Settings.SetServerAddress('http://host:9000');
+  Settings.SetViewMode(vmBoard);
+  Settings := TIniSettings.Create(FileName);
+  Assert.AreEqual(Ord(vmBoard), Ord(Settings.ViewMode));
+  Assert.AreEqual('http://host:9000', Settings.ServerAddress);
+end;
+
+procedure TSettingsTests.SetViewMode_FileCannotBeWritten_KeepsItWithoutFailing;
+var
+  Settings: ISettings;
+begin
+  TDirectory.CreateDirectory(FileName);
+  Settings := TIniSettings.Create(FileName);
+  Settings.SetViewMode(vmBoard);
+  Assert.AreEqual(Ord(vmBoard), Ord(Settings.ViewMode));
 end;
 
 initialization

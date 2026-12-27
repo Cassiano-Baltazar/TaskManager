@@ -605,7 +605,7 @@ screen the web starts a drag only after a press of 300 ms, so that swiping still
 
 | Moment | Behaviour |
 |---|---|
-| Start | Press on a card, outside its buttons, and move 5. Cursor grab / grabbing. A busy card cannot be dragged, and until a dragged move ends (answer and reload) no other card can. |
+| Start | Press on a card, outside its buttons, and move 5. Cursor grab / grabbing (FMX has neither: hand over a card that can be dragged, four arrows during the drag). A busy card cannot be dragged, and until a dragged move ends (answer and reload) no other card can. |
 | Lifted | A copy of the card follows the pointer: same size, 2 border primary, no shadow. Its place in the source column stays as an empty slot (1 dashed border-strong, radius-md). |
 | Allowed column | The next status, forward or back (contract 3.4). The whole panel, header included, gets a 2 dashed primary border; under the pointer also fill primary-subtle. |
 | Refused column | Two steps away (To do and Done, either way): no highlight, cursor not-allowed, and its header shows `board.dropRefused` (`font-label` muted) instead of the total, for the whole drag and not only while the pointer is over it. |
@@ -780,9 +780,9 @@ as fallbacks.
 | Table / cards | `<table>` / list of cards (media query) | `TVertScrollBox` with one frame per task (row frame and card frame) |
 | View switch | two buttons with `aria-pressed` in the app bar | two button frames; `TRectangle.Corners` for the joined look |
 | View choice | `localStorage` | `ISettings` (settings ini) |
-| Board columns | three `<section>` with `<h2>` and `<ul>`; tabs by media query | three panels, each a `TVertScrollBox`; one shown, with the tabs, below 1024 |
-| Board card | own component, same buttons and facades as the list | third layout of the task item frame |
-| Drag and drop | `@angular/cdk/drag-drop`: one `cdkDropList` per column, not connected, so the empty slot stays in the source (`cdkDropListSortingDisabled`, auto-scroll disabled); the target column is found by the pointer position, header included; `cdkDragStartDelay` for touch. Escape and blur are not built in: the drag is forgotten and released through `DragDropRegistry.pointerUp` (@docs-private: check on CDK upgrades) | RTL / FMX only: mouse capture on the card, a bitmap of the card as the copy, hit test of the column rectangles; `crNo`; Escape handled before what `Views.Main` closes |
+| Board columns | three `<section>` with `<h2>` and `<ul>`; tabs by media query | three panels, each a `TVertScrollBox`; below 1024 the content of the column of the tab moves into the page scroll (no nested scroll) |
+| Board card | own component, same buttons and facades as the list | own frame (`UI.BoardCard`): it shares no part with the row layout |
+| Drag and drop | `@angular/cdk/drag-drop`: one `cdkDropList` per column, not connected, so the empty slot stays in the source (`cdkDropListSortingDisabled`, auto-scroll disabled); the target column is found by the pointer position, header included; `cdkDragStartDelay` for touch. Escape and blur are not built in: the drag is forgotten and released through `DragDropRegistry.pointerUp` (@docs-private: check on CDK upgrades) | RTL / FMX only: mouse capture on the card, a bitmap of the card as the copy, hit test of the column rectangles; `crNo`; Escape handled before what `Views.Main` closes; any other mouse button cancels the drag; FMX turns a cancelled mouse mode (`WM_CANCELMODE`) into a left button up, so the card is dropped where it is: accepted, no Windows API in the client |
 | Text | CSS | `TText` (or `TLabel` with `StyledSettings` cleared); ellipsis with `Trimming` |
 | Dialog | native `<dialog>` + `showModal()`; `::backdrop` = scrim | overlay `TLayout`: scrim `TRectangle` + centered panel (not `TDialogService`) |
 | Phone editor | the same form component, full screen under 1024 | the same editor frame, aligned `Client` |

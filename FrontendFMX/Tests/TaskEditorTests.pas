@@ -207,7 +207,7 @@ begin
   Assert.AreEqual('add:Buy milk:2 ', FService.Changes);
   Assert.IsFalse(FView.IsShown);
   Assert.AreEqual('ok:' + STextToastCreated + ' ', FNotifier.Messages);
-  Assert.AreEqual('reload ', FList.Calls);
+  Assert.AreEqual('created ', FList.Calls);
 end;
 
 procedure TTaskEditorTests.Save_Twice_SendsOnce;

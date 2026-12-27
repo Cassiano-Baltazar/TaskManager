@@ -3,6 +3,7 @@ unit Fakes;
 interface
 
 uses
+  Models.ViewMode,
   System.SysUtils, System.Generics.Collections, Models.ApiFailure, Services.Http, Services.Settings,
   Services.Background, Services.Auth, Controllers.Login, Controllers.App;
 
@@ -25,9 +26,14 @@ type
   private
     FAddress: string;
   public
+    Mode: TTaskViewMode;
+    /// <summary> How often a view was chosen. </summary>
+    ModeWrites: Integer;
     constructor Create;
     function ServerAddress: string;
     procedure SetServerAddress(const Value: string);
+    function ViewMode: TTaskViewMode;
+    procedure SetViewMode(Value: TTaskViewMode);
   end;
 
   /// <summary> Runs the work on the calling thread; a deferred one holds it until Flush. </summary>
@@ -39,6 +45,9 @@ type
     /// <summary> The work is done at once; only its answer waits. </summary>
     HoldAnswers: Boolean;
     HoldPosts: Boolean;
+    /// <summary> Closing finds the calls ended with their answers still queued, as the app may.
+    /// </summary>
+    LeavesAnswersQueued: Boolean;
     constructor Create;
     destructor Destroy; override;
     procedure Run(const Work: TProc; const Completed: TProc<TApiFailure>);
@@ -208,6 +217,17 @@ begin
   FAddress := Value;
 end;
 
+function TFakeSettings.ViewMode: TTaskViewMode;
+begin
+  Result := Mode;
+end;
+
+procedure TFakeSettings.SetViewMode(Value: TTaskViewMode);
+begin
+  Mode := Value;
+  Inc(ModeWrites);
+end;
+
 { TFakeRunner }
 
 constructor TFakeRunner.Create;
@@ -233,7 +253,8 @@ begin
     FHeld.Add(
       procedure
       begin
-        Completed(Answer);
+        if Assigned(Completed) then
+          Completed(Answer);
       end);
     Exit;
   end;
@@ -262,7 +283,8 @@ end;
 
 procedure TFakeRunner.WaitUntilIdle;
 begin
-  Flush;
+  if not LeavesAnswersQueued then
+    Flush;
 end;
 
 procedure TFakeRunner.Discard;

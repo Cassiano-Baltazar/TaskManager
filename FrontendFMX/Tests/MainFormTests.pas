@@ -15,6 +15,7 @@ type
     class var Transport: IHttpTransport;
     class var KeyboardOpen: Boolean;
     class var Departures: Integer;
+    class var Runner: TFakeRunner;
   protected
     function CreateServices: TAppServices; override;
     function KeyboardIsVisible: Boolean; override;
@@ -162,12 +163,30 @@ type
     [TestCase('as signed in', 'False')]
     [TestCase('after a phone and back', 'True')]
     procedure TabKey_OnTheDesktop_WalksTheScreenFromTheTopDown(Resized: Boolean);
+    [Test]
+    procedure TabKey_InALowWindow_KeepsTheFocusedPartOfTheTableInView;
+    [Test]
+    procedure TabKey_InALowWindow_KeepsTheFocusedPartOfTheEditorInView;
+    [Test]
+    procedure FiltersButton_HasItsIcon_AndShowsItsWholeCaption;
   end;
+
+/// <summary> Presses Tab, or Shift+Tab, this many times: whatever takes the focus inside scroll
+/// boxes has to be in view, with its ring. Answers how often one of them had to scroll.
+/// </summary>
+function TabThroughInView(Form: TForm; Steps: Integer; Shift: TShiftState): Integer;
+/// <summary> The part with the focus has to be in view, with its ring, in every scroll box around
+/// it. </summary>
+procedure AssertFocusInView(Form: TForm; const Moment: string);
+/// <summary> A form that is never painted has not styled its scroll boxes, which do not move
+/// without it. </summary>
+procedure StyleScrollBoxes(Parent: TFmxObject);
 
 implementation
 
 uses
-  UI.Theme, UI.Texts, UI.ActivationKey, UI.Select, Views.Home, Services.Background;
+  System.Generics.Collections, FMX.Layouts, UI.Controls, UI.Theme, UI.Texts, UI.Button,
+  UI.ActivationKey, UI.Select, Views.Home, Services.Background;
 
 type
   TControlAccess = class(TControl);
@@ -195,7 +214,142 @@ begin
   Result.Transport := Transport;
   Result.Settings := TFakeSettings.Create;
   Result.Store := TSessionStore.Create;
-  Result.Runner := TFakeRunner.Create;
+  Runner := TFakeRunner.Create;
+  Result.Runner := Runner;
+end;
+
+procedure StyleScrollBoxes(Parent: TFmxObject);
+var
+  Index: Integer;
+begin
+  if Parent is TCustomScrollBox then
+  begin
+    TCustomScrollBox(Parent).ApplyStyleLookup;
+    TCustomScrollBox(Parent).RealignContent;
+  end;
+  for Index := 0 to Parent.ChildrenCount - 1 do
+    StyleScrollBoxes(Parent.Children[Index]);
+end;
+
+// The field of an input is seen with the whole of its frame.
+function FocusedPart(Form: TForm): TControl;
+begin
+  Assert.IsTrue(Form.Focused <> nil, 'nothing has the focus');
+  Result := TControl(Form.Focused.GetObject);
+  while not (Result is TFrame) do
+    Result := Result.ParentControl;
+end;
+
+procedure AssertFocusInView(Form: TForm; const Moment: string);
+const
+  Tolerance = 0.5;
+var
+  Part: TControl;
+  Ancestor: TFmxObject;
+  Ring, View: TRectF;
+begin
+  Part := FocusedPart(Form);
+  Ring := Part.AbsoluteRect;
+  Ring.Inflate(Space1, Space1);
+  Ancestor := Part.Parent;
+  while Ancestor <> nil do
+  begin
+    if Ancestor is TCustomScrollBox then
+    begin
+      View := TCustomScrollBox(Ancestor).AbsoluteRect;
+      Assert.IsTrue((Ring.Top >= View.Top - Tolerance) and
+        (Ring.Bottom <= View.Bottom + Tolerance),
+        Format('%s, %s: %g..%g outside %g..%g', [Moment, Part.Name, Ring.Top, Ring.Bottom,
+        View.Top, View.Bottom]));
+    end;
+    Ancestor := Ancestor.Parent;
+  end;
+end;
+
+function TabThroughInView(Form: TForm; Steps: Integer; Shift: TShiftState): Integer;
+const
+  FrameTime = 40;
+var
+  Step: Integer;
+  Key: Word;
+  KeyChar: WideChar;
+  Ancestor: TFmxObject;
+  Box: TCustomScrollBox;
+  Before: TDictionary<TCustomScrollBox, Single>;
+  Position: Single;
+begin
+  Result := 0;
+  StyleScrollBoxes(Form);
+  Before := TDictionary<TCustomScrollBox, Single>.Create;
+  try
+    for Step := 1 to Steps do
+    begin
+      // A scroll box moves its content at most once in a frame of its animation: nobody presses
+      // keys faster than that.
+      Sleep(FrameTime);
+      Key := vkTab;
+      KeyChar := #0;
+      Form.KeyDown(Key, KeyChar, Shift);
+      AssertFocusInView(Form, Format('step %d', [Step]));
+      Ancestor := FocusedPart(Form).Parent;
+      while Ancestor <> nil do
+      begin
+        if Ancestor is TCustomScrollBox then
+        begin
+          Box := TCustomScrollBox(Ancestor);
+          // A box starts at its top.
+          if not Before.TryGetValue(Box, Position) then
+            Position := 0;
+          if Position <> Box.ViewportPosition.Y then
+            Inc(Result);
+          Before.AddOrSetValue(Box, Box.ViewportPosition.Y);
+        end;
+        Ancestor := Ancestor.Parent;
+      end;
+    end;
+  finally
+    Before.Free;
+  end;
+end;
+
+procedure TMainFormTests.TabKey_InALowWindow_KeepsTheFocusedPartOfTheTableInView;
+var
+  Id: Int64;
+begin
+  FIds := [];
+  for Id := 1 to 12 do
+    FIds := FIds + [Id];
+  FPages := 3;
+  SignIn;
+  FForm.ClientHeight := 500;
+  FForm.HomeView.TaskList.Toolbar.SearchInput.FocusInput;
+  Assert.IsTrue(TabThroughInView(FForm, 45, []) > 0, 'forward');
+  Assert.IsTrue(TabThroughInView(FForm, 45, [ssShift]) > 0, 'backward');
+end;
+
+procedure TMainFormTests.TabKey_InALowWindow_KeepsTheFocusedPartOfTheEditorInView;
+begin
+  SignIn;
+  FForm.ClientHeight := 300;
+  Press(FForm.HomeView.TaskList.Toolbar.NewButton);
+  Assert.IsTrue(TabThroughInView(FForm, 12, []) > 0, 'forward');
+  Assert.IsTrue(TabThroughInView(FForm, 12, [ssShift]) > 0, 'backward');
+end;
+
+procedure TMainFormTests.FiltersButton_HasItsIcon_AndShowsItsWholeCaption;
+var
+  Button: TUIButton;
+begin
+  FForm.ClientWidth := 360;
+  SignIn;
+  Button := FForm.HomeView.TaskList.Toolbar.FiltersButton;
+  Assert.IsTrue(Button.IconPath.Visible);
+  Button.Text := STextListFilters + ' (1)';
+  Assert.IsTrue(Button.CaptionText.Width >= TextWidth(Button.CaptionText) - 0.5, 'cut');
+  Assert.IsTrue(Button.IconPath.Position.X >= 0, 'icon out');
+  Assert.IsTrue(Button.CaptionText.BoundsRect.Right <= Button.Width, 'caption out');
+  Assert.AreEqual(Single(Button.IconPath.Position.X),
+    Single(Button.Width - Button.CaptionText.BoundsRect.Right), 0.5, 'centered');
 end;
 
 procedure TMainFormTests.Setup;
@@ -1106,7 +1260,7 @@ begin
     ResizeToAPhoneAndBack;
   AssertFocused(FForm.HomeView.TaskList.Toolbar.SearchInput.Edit, 'start');
   Assert.AreEqual('StatusSelect PrioritySelect SortSelect NewButton ActionButton EditButton ' +
-    'DeleteButton SignOutButton SearchInput ', TabbedTo(9));
+    'DeleteButton ListSegment BoardSegment SignOutButton SearchInput ', TabbedTo(11));
 end;
 
 initialization

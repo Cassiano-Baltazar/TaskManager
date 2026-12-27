@@ -6,7 +6,7 @@ interface
 
 uses
   System.Classes, FMX.Types, FMX.Controls, FMX.Forms, FMX.Objects, FMX.StdCtrls, UI.Input,
-  UI.Select, UI.Button, Models.TaskQuery, Controllers.TaskList;
+  UI.Select, UI.Button, Models.TaskQuery, Controllers.TaskChanges;
 
 type
   TTaskToolbarView = class(TFrame)
@@ -25,7 +25,8 @@ type
     procedure ClearClick(Sender: TObject);
     procedure NewClick(Sender: TObject);
   private
-    FController: ITaskListController;
+    FController: ITaskViewController;
+    FHasStatusFilter: Boolean;
     FCanClear: Boolean;
     FFiltersOpen: Boolean;
     FIsDesktop: Boolean;
@@ -47,7 +48,10 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     function QueryInterface(const IID: TGUID; out Obj): HResult; override; stdcall;
-    procedure Attach(const Controller: ITaskListController);
+    procedure Attach(const Controller: ITaskViewController);
+    /// <summary> False on the board, whose columns are the statuses: Search takes its room.
+    /// </summary>
+    property HasStatusFilter: Boolean read FHasStatusFilter write FHasStatusFilter;
     /// <summary> Places the parts for this width and takes the height they need. </summary>
     procedure Arrange(AvailableWidth: Single; IsDesktop: Boolean);
     procedure ShowCount(const Text: string);
@@ -83,6 +87,7 @@ const
 constructor TTaskToolbarView.Create(AOwner: TComponent);
 begin
   inherited;
+  FHasStatusFilter := True;
   ApplyTheme;
   WireParts;
 end;
@@ -105,7 +110,7 @@ begin
   SortSelect.Setup(STextListSort, [SortCaption(soNewest), SortCaption(soOldest),
     SortCaption(soPriorityHigh), SortCaption(soPriorityLow), SortCaption(soDescription)]);
   ClearButton.Setup(btLink, STextListClearFilters);
-  FiltersButton.Setup(btSecondary, STextListFilters);
+  FiltersButton.SetupWithIcon(btSecondary, STextListFilters, IconFilterList);
   NewButton.SetupWithIcon(btPrimary, STextListNewTask, IconAdd);
   CountText.TextSettings.Font.Size := FontSizeLabel;
   CountText.TextSettings.FontColor := ColorTextMuted;
@@ -122,7 +127,7 @@ begin
   SortSelect.OnChanged := SortChanged;
 end;
 
-procedure TTaskToolbarView.Attach(const Controller: ITaskListController);
+procedure TTaskToolbarView.Attach(const Controller: ITaskViewController);
 begin
   FController := Controller;
 end;
@@ -153,12 +158,18 @@ var
 
 begin
   FiltersButton.Visible := False;
-  SearchWidth := AvailableWidth - 2 * WidthFilterSelect - WidthSortSelect - WidthNewButton -
-    4 * Space4;
+  SearchWidth := AvailableWidth - WidthFilterSelect - WidthSortSelect - WidthNewButton -
+    3 * Space4;
+  if FHasStatusFilter then
+    SearchWidth := SearchWidth - WidthFilterSelect - Space4;
   SearchInput.Arrange(SearchWidth);
   SearchInput.Position.Point := PointF(0, 0);
   Left := SearchWidth + Space4;
-  Place(StatusSelect, WidthFilterSelect, 0, SelectHeight);
+  // Not hidden and shown again, which would take the focus and close an open list.
+  if not FHasStatusFilter then
+    StatusSelect.Visible := False
+  else
+    Place(StatusSelect, WidthFilterSelect, 0, SelectHeight);
   Place(PrioritySelect, WidthFilterSelect, 0, SelectHeight);
   Place(SortSelect, WidthSortSelect, 0, SelectHeight);
   Place(NewButton, WidthNewButton, SelectHeight - HeightControl, HeightControl);
@@ -191,7 +202,7 @@ begin
   FiltersButton.SetBounds(0, Top, WidthFiltersButton, HeightControl);
   PlaceCount(Top + (HeightControl - LineHeightLabel) / 2, AvailableWidth);
   Top := Top + HeightControl + Space3;
-  Stack(StatusSelect, FFiltersOpen, SelectHeight);
+  Stack(StatusSelect, FFiltersOpen and FHasStatusFilter, SelectHeight);
   Stack(PrioritySelect, FFiltersOpen, SelectHeight);
   Stack(SortSelect, FFiltersOpen, SelectHeight);
   Stack(ClearButton, FFiltersOpen and FCanClear, HeightControl);

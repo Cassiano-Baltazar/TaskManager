@@ -19,3 +19,6 @@ description: How to write and run DUnitX tests for the TaskManager Delphi code (
 - `ReportMemoryLeaksOnShutdown` is on in the test projects, but a leak does **not** fail the run: the exit
   code stays 0 and DUnitX counts 0 leaked. Search the run output for "unexpected memory leak" (ignoring case);
   any hit means the run failed.
+- Known RTL leak: a report of only `TDeviceInfo` and `TDictionary<string,string>`, together with the line "known RTL
+  leak of TDeviceInfo", comes from `TDeviceInfo.SelectDevices` when the screen size changes during the FMX tests. Run
+  them again with the screen left alone.

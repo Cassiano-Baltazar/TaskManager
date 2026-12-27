@@ -1,30 +1,38 @@
-/// <summary> The signed-in screen: the app bar, design system section 3.10, the task list and what
-/// comes over it. The layout is in the .fmx; its colours and texts are samples: ApplyTheme gives
-/// the real ones. </summary>
+/// <summary> The signed-in screen: the app bar with the view switch, design system sections
+/// 3.10 and 3.11, the task list or the board, and what comes over them. The layout is in the
+/// .fmx; its colours and texts are samples: ApplyTheme gives the real ones. </summary>
 unit Views.Home;
 
 interface
 
 uses
   System.Classes, FMX.Types, FMX.Controls, FMX.Forms, FMX.Objects, UI.Button, UI.DeleteDialog,
-  UI.Toast, Views.TaskList, Views.TaskEditor, Controllers.TaskList, Controllers.TaskActions,
+  UI.Toast, Views.TaskList, Views.TaskBoard, Views.TaskEditor, Models.ViewMode,
+  Controllers.TaskList, Controllers.TaskBoard, Controllers.TaskScreen, Controllers.TaskActions,
   Controllers.TaskEditor, Controllers.Messages;
 
 type
-  THomeView = class(TFrame)
+  THomeView = class(TFrame, ITaskScreenView)
     Background: TRectangle;
     AppBar: TRectangle;
     TitleText: TText;
+    ListSegment: TUIButton;
+    BoardSegment: TUIButton;
     UserNameText: TText;
     SignOutButton: TUIButton;
     SignOutIconButton: TUIButton;
     TaskList: TTaskListView;
+    Board: TTaskBoardView;
     Editor: TTaskEditorView;
     Dialog: TUIDeleteDialog;
     Toast: TUIToast;
     procedure SignOutClick(Sender: TObject);
+    procedure SegmentClick(Sender: TObject);
   private
     FActions: ITaskActionsController;
+    FEditorController: ITaskEditorController;
+    FScreen: ITaskScreenController;
+    FViewMode: TTaskViewMode;
     FOnSignOut: TNotifyEvent;
     FKeyboardHeight: Single;
     procedure PlaceToast;
@@ -34,6 +42,10 @@ type
     procedure OverlayShownChanged(Sender: TObject);
     procedure ApplyTheme;
     procedure FollowWidth;
+    procedure PlaceSegments;
+    procedure RestoreViewFocus;
+    { ITaskScreenView }
+    procedure ShowViewMode(Mode: TTaskViewMode);
   protected
     procedure Resize; override;
   public
@@ -42,7 +54,12 @@ type
     procedure ShowUser(const UserName: string);
     procedure Attach(const List: ITaskListController; const Actions: ITaskActionsController;
       const EditorController: ITaskEditorController);
+    /// <summary> After Attach. </summary>
+    procedure AttachBoard(const Screen: ITaskScreenController;
+      const BoardController: ITaskBoardController);
     function ListView: ITaskListView;
+    function BoardView: ITaskBoardView;
+    function ScreenView: ITaskScreenView;
     function DeleteView: IDeleteView;
     function EditorView: ITaskEditorView;
     function Notifier: INotifier;
@@ -50,6 +67,8 @@ type
     /// <summary> The back button and Escape: closes what is on top of the list; false when
     /// there was nothing. </summary>
     function HandleBack: Boolean;
+    function IsDragging: Boolean;
+    procedure CancelDrag;
     property OnSignOut: TNotifyEvent read FOnSignOut write FOnSignOut;
   end;
 
@@ -92,6 +111,20 @@ begin
   UserNameText.TextSettings.FontColor := ColorTextMuted;
   SignOutButton.Setup(btSecondary, STextAppBarSignOut);
   SignOutIconButton.SetupIcon(IconLogout, STextAppBarSignOut);
+  ListSegment.SetupSegment(STextViewList, True);
+  BoardSegment.SetupSegment(STextViewBoard, False);
+  ListSegment.Selected := True;
+  PlaceSegments;
+end;
+
+// Right after the title, at the same place on every width.
+procedure THomeView.PlaceSegments;
+begin
+  TitleText.Width := TextWidth(TitleText);
+  ListSegment.SetBounds(AppBar.Padding.Left + TitleText.Width + Space2,
+    (HeightAppBar - HeightControl) / 2, WidthSegment, HeightControl);
+  BoardSegment.SetBounds(ListSegment.Position.X + WidthSegment, ListSegment.Position.Y,
+    WidthSegment, HeightControl);
 end;
 
 procedure THomeView.Resize;
@@ -124,19 +157,61 @@ begin
   // What was told to the last user is not for this one.
   Toast.Dismiss;
   TaskList.StartSession;
+  Board.StartSession;
 end;
 
 procedure THomeView.Attach(const List: ITaskListController;
   const Actions: ITaskActionsController; const EditorController: ITaskEditorController);
 begin
   FActions := Actions;
+  FEditorController := EditorController;
   TaskList.Attach(List, Actions, EditorController);
   Editor.Attach(EditorController);
+end;
+
+procedure THomeView.AttachBoard(const Screen: ITaskScreenController;
+  const BoardController: ITaskBoardController);
+begin
+  FScreen := Screen;
+  Board.Attach(BoardController, FActions, FEditorController);
 end;
 
 function THomeView.ListView: ITaskListView;
 begin
   Result := TaskList;
+end;
+
+function THomeView.BoardView: ITaskBoardView;
+begin
+  Result := Board;
+end;
+
+function THomeView.ScreenView: ITaskScreenView;
+begin
+  Result := Self;
+end;
+
+procedure THomeView.ShowViewMode(Mode: TTaskViewMode);
+begin
+  // The view left behind forgets its focus, so that it stays on the segment pressed.
+  if Mode <> FViewMode then
+    if Mode = vmBoard then
+      TaskList.Leave
+    else
+      Board.Leave;
+  FViewMode := Mode;
+  ListSegment.Selected := Mode = vmList;
+  BoardSegment.Selected := Mode = vmBoard;
+  TaskList.Visible := Mode = vmList;
+  Board.Visible := Mode = vmBoard;
+end;
+
+procedure THomeView.SegmentClick(Sender: TObject);
+begin
+  if Sender = BoardSegment then
+    FScreen.Select(vmBoard)
+  else
+    FScreen.Select(vmList);
 end;
 
 function THomeView.DeleteView: IDeleteView;
@@ -158,6 +233,7 @@ procedure THomeView.KeyboardChanged(KeyboardHeight: Single);
 begin
   FKeyboardHeight := KeyboardHeight;
   TaskList.KeyboardChanged(KeyboardHeight);
+  Board.KeyboardChanged(KeyboardHeight);
   Editor.KeyboardChanged(KeyboardHeight);
   PlaceToast;
 end;
@@ -188,7 +264,25 @@ begin
   if (Previous <> nil) and Previous.ParentedVisible and Previous.AbsoluteEnabled then
     Previous.SetFocus
   else
+    RestoreViewFocus;
+end;
+
+procedure THomeView.RestoreViewFocus;
+begin
+  if FViewMode = vmBoard then
+    Board.RestoreFocus
+  else
     TaskList.RestoreFocus;
+end;
+
+function THomeView.IsDragging: Boolean;
+begin
+  Result := Board.IsDragging;
+end;
+
+procedure THomeView.CancelDrag;
+begin
+  Board.CancelDrag;
 end;
 
 // The order of what lies on top: the dialog, the editor, the filter panel.
@@ -199,7 +293,12 @@ begin
     FActions.CancelDelete;
     Exit(True);
   end;
-  Result := Editor.HandleBack or TaskList.CloseFilters;
+  if Editor.HandleBack then
+    Exit(True);
+  if FViewMode = vmBoard then
+    Result := Board.CloseFilters
+  else
+    Result := TaskList.CloseFilters;
 end;
 
 procedure THomeView.CancelDeleteClick(Sender: TObject);
@@ -220,9 +319,10 @@ begin
   Covered := Dialog.Visible or Editor.Visible;
   AppBar.Enabled := not Covered;
   TaskList.Enabled := not Covered;
+  Board.Enabled := not Covered;
   PlaceToast;
   if not Covered then
-    TaskList.RestoreFocus;
+    RestoreViewFocus;
 end;
 
 procedure THomeView.SignOutClick(Sender: TObject);

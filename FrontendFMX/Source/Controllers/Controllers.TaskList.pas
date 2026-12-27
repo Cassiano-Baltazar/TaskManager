@@ -6,7 +6,7 @@ interface
 uses
   System.SysUtils, System.Generics.Collections, Models.ApiFailure, Models.Task,
   Models.TaskQuery, Services.Tasks, Services.Background, Controllers.Messages,
-  Controllers.Screens;
+  Controllers.TaskChanges, Controllers.TaskFilters;
 
 type
   TListState = (lsLoading, lsFailed, lsEmpty, lsNoMatch, lsTasks);
@@ -30,50 +30,35 @@ type
     procedure RestoreFocus;
   end;
 
-  ITaskListController = interface(ISignedInScreen)
+  ITaskListController = interface(ITaskViewController)
     ['{41E6B9C2-7A35-4D18-B0F9-5C82E3A1D764}']
     procedure Attach(const View: ITaskListView);
     procedure Detach;
-    /// <summary> Each key: the search itself waits for SettleSearch or SearchNow. </summary>
-    procedure TypeSearch(const Text: string);
-    procedure SettleSearch;
-    procedure SearchNow;
-    procedure SetStatusFilter(Value: Integer);
-    procedure SetPriorityFilter(Value: Integer);
-    procedure SetSort(Value: TSortOption);
-    procedure ClearFilters;
     procedure PreviousPage;
     procedure NextPage;
-    procedure Reload;
-    /// <summary> True while a change of the task is sent, or the list is behind it. </summary>
-    function IsBusy(Id: Int64): Boolean;
-    procedure BeginChange(Id: Int64);
-    /// <summary> The change did not happen. </summary>
-    procedure EndChange(Id: Int64);
-    /// <summary> The task stays busy until the list is up to date. </summary>
-    procedure ReloadAfterChange(Id: Int64);
   end;
 
-  TTaskListController = class(TInterfacedObject, ITaskListController, ISignedInScreen)
+  TTaskListController = class(TInterfacedObject, ITaskListController, ITaskViewController,
+    ITaskChanges)
   private
     FService: ITaskService;
     FRunner: IBackgroundRunner;
     FNotifier: INotifier;
     FView: ITaskListView;
-    FInFlight: TList<Int64>;
+    FFilters: ITaskFilters;
+    FSending: ISendingTasks;
     FOutdated: TList<Int64>;
     FQuery: TTaskQuery;
     FShownQuery: TTaskQuery;
     FPage: TTaskPage;
     FHasPage: Boolean;
-    FSearchText: string;
     FIsOpen: Boolean;
     FLoading: Boolean;
     FScrollPending: Boolean;
     /// <summary> Number of the newest load: answers to older ones are ignored. </summary>
     FRequest: Integer;
-    procedure Reset;
-    procedure Apply(const Query: TTaskQuery);
+    procedure Forget;
+    procedure Apply;
     procedure Load;
     procedure Loaded(const Query: TTaskQuery; const Page: TTaskPage);
     procedure LoadFailed(const Query: TTaskQuery; const Failure: TApiFailure);
@@ -84,12 +69,14 @@ type
     procedure ShowBusy(Id: Int64);
     procedure GoToPage(PageIndex: Integer);
   public
+    /// <summary> Filters and sending are those shared with the board. </summary>
     constructor Create(const Service: ITaskService; const Runner: IBackgroundRunner;
-      const Notifier: INotifier);
+      const Notifier: INotifier; const Filters: ITaskFilters; const Sending: ISendingTasks);
     destructor Destroy; override;
     procedure Attach(const View: ITaskListView);
     procedure Detach;
-    procedure Open;
+    procedure Show;
+    procedure Hide;
     procedure Close;
     procedure TypeSearch(const Text: string);
     procedure SettleSearch;
@@ -105,6 +92,8 @@ type
     procedure BeginChange(Id: Int64);
     procedure EndChange(Id: Int64);
     procedure ReloadAfterChange(Id: Int64);
+    procedure ReloadAfterConflict(Id: Int64);
+    procedure ReloadAfterCreate;
   end;
 
 implementation
@@ -112,38 +101,23 @@ implementation
 uses
   System.Math, UI.Texts;
 
-function CountCaption(Total: Integer): string;
-begin
-  if Total = 1 then
-    Result := STextListCountOne
-  else
-    Result := STextListCount.Replace('{count}', Total.ToString);
-end;
-
-function FiltersCaption(Count: Integer): string;
-begin
-  if Count = 0 then
-    Result := STextListFilters
-  else
-    Result := STextListFiltersActive.Replace('{count}', Count.ToString);
-end;
-
 constructor TTaskListController.Create(const Service: ITaskService;
-  const Runner: IBackgroundRunner; const Notifier: INotifier);
+  const Runner: IBackgroundRunner; const Notifier: INotifier; const Filters: ITaskFilters;
+  const Sending: ISendingTasks);
 begin
   inherited Create;
   FService := Service;
   FRunner := Runner;
   FNotifier := Notifier;
-  FInFlight := TList<Int64>.Create;
+  FFilters := Filters;
+  FSending := Sending;
   FOutdated := TList<Int64>.Create;
-  Reset;
+  Forget;
 end;
 
 destructor TTaskListController.Destroy;
 begin
   FOutdated.Free;
-  FInFlight.Free;
   inherited;
 end;
 
@@ -159,23 +133,23 @@ begin
   FNotifier := nil;
 end;
 
-procedure TTaskListController.Reset;
+// What this view loaded; the filters and what is being sent are shared.
+procedure TTaskListController.Forget;
 begin
   Inc(FRequest);
   FQuery := TTaskQuery.Initial;
   FShownQuery := FQuery;
   FPage := Default(TTaskPage);
   FHasPage := False;
-  FSearchText := '';
   FLoading := False;
   FScrollPending := False;
-  FInFlight.Clear;
   FOutdated.Clear;
 end;
 
-procedure TTaskListController.Open;
+procedure TTaskListController.Show;
 begin
-  Reset;
+  Forget;
+  FQuery := FFilters.Query;
   FIsOpen := True;
   FView.ShowTasks(nil);
   FView.ShowCount('');
@@ -185,88 +159,69 @@ begin
 end;
 
 // The tasks of one user are not left on screen for the next.
-procedure TTaskListController.Close;
+procedure TTaskListController.Hide;
 begin
   FIsOpen := False;
-  Reset;
+  Forget;
   if FView <> nil then
     FView.ShowTasks(nil);
 end;
 
+procedure TTaskListController.Close;
+begin
+  Hide;
+  FFilters.Reset;
+  FSending.Clear;
+end;
+
 procedure TTaskListController.TypeSearch(const Text: string);
 begin
-  if Text = FSearchText then
-    Exit;
-  FSearchText := Text;
-  ShowQuery;
+  if FFilters.TypeSearch(Text) then
+    ShowQuery;
 end;
 
 procedure TTaskListController.SettleSearch;
 begin
-  if FSearchText.Trim <> FQuery.Search then
+  if FIsOpen and FFilters.HasPendingSearch then
     SearchNow;
 end;
 
 procedure TTaskListController.SearchNow;
-var
-  Query: TTaskQuery;
 begin
-  Query := FQuery;
-  Query.Search := FSearchText.Trim;
-  Apply(Query);
+  FFilters.ApplySearch;
+  Apply;
 end;
 
 procedure TTaskListController.SetStatusFilter(Value: Integer);
-var
-  Query: TTaskQuery;
 begin
-  if Value = FQuery.Status then
-    Exit;
-  Query := FQuery;
-  Query.Status := Value;
-  Apply(Query);
+  if FFilters.SetStatus(Value) then
+    Apply;
 end;
 
 procedure TTaskListController.SetPriorityFilter(Value: Integer);
-var
-  Query: TTaskQuery;
 begin
-  if Value = FQuery.Priority then
-    Exit;
-  Query := FQuery;
-  Query.Priority := Value;
-  Apply(Query);
+  if FFilters.SetPriority(Value) then
+    Apply;
 end;
 
 procedure TTaskListController.SetSort(Value: TSortOption);
-var
-  Query: TTaskQuery;
 begin
-  if Value = FQuery.Sort then
-    Exit;
-  Query := FQuery;
-  Query.Sort := Value;
-  Apply(Query);
+  if FFilters.SetSort(Value) then
+    Apply;
 end;
 
-// The sorting is not a filter, so it stays.
 procedure TTaskListController.ClearFilters;
-var
-  Query: TTaskQuery;
 begin
-  FSearchText := '';
-  Query := TTaskQuery.Initial;
-  Query.Sort := FQuery.Sort;
-  Apply(Query);
+  FFilters.Clear;
+  Apply;
 end;
 
 // A new selection starts at its first page.
-procedure TTaskListController.Apply(const Query: TTaskQuery);
+procedure TTaskListController.Apply;
 begin
   if not FIsOpen then
     Exit;
-  FQuery := Query;
-  FQuery.PageIndex := 1;
+  FQuery := FFilters.Query;
   ShowQuery;
   Load;
 end;
@@ -395,7 +350,7 @@ begin
     FView.ShowState(lsEmpty, '');
   FView.ShowTasks(FPage.Items);
   FView.ShowCount(CountCaption(FPage.TotalResults));
-  for Id in FInFlight do
+  for Id in FSending.ToArray do
     ShowBusy(Id);
 end;
 
@@ -412,13 +367,12 @@ end;
 
 procedure TTaskListController.ShowQuery;
 begin
-  FView.ShowQuery(FSearchText, FQuery, FiltersCaption(FQuery.ActiveFilterCount),
-    (FSearchText <> '') or FQuery.IsFiltered);
+  FView.ShowQuery(FFilters.SearchText, FQuery, FFilters.Caption, FFilters.CanClear);
 end;
 
 function TTaskListController.IsBusy(Id: Int64): Boolean;
 begin
-  Result := FInFlight.Contains(Id) or FOutdated.Contains(Id);
+  Result := FSending.Contains(Id) or FOutdated.Contains(Id);
 end;
 
 procedure TTaskListController.ShowBusy(Id: Int64);
@@ -428,13 +382,13 @@ end;
 
 procedure TTaskListController.BeginChange(Id: Int64);
 begin
-  FInFlight.Add(Id);
+  FSending.Add(Id);
   ShowBusy(Id);
 end;
 
 procedure TTaskListController.EndChange(Id: Int64);
 begin
-  if FInFlight.Remove(Id) < 0 then
+  if not FSending.Remove(Id) then
     Exit;
   ShowBusy(Id);
   FView.RestoreFocus;
@@ -444,10 +398,20 @@ procedure TTaskListController.ReloadAfterChange(Id: Int64);
 begin
   if not FIsOpen then
     Exit;
-  FInFlight.Remove(Id);
+  FSending.Remove(Id);
   FOutdated.Add(Id);
   ShowBusy(Id);
   Load;
+end;
+
+procedure TTaskListController.ReloadAfterConflict(Id: Int64);
+begin
+  ReloadAfterChange(Id);
+end;
+
+procedure TTaskListController.ReloadAfterCreate;
+begin
+  Reload;
 end;
 
 end.

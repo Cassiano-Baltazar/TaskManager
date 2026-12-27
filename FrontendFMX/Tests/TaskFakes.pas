@@ -6,7 +6,8 @@ interface
 uses
   System.SysUtils, System.Generics.Collections, Models.ApiFailure, Models.Task,
   Models.TaskQuery, Services.Tasks, Controllers.TaskList, Controllers.TaskActions,
-  Controllers.Messages, Controllers.Screens, Controllers.TaskEditor;
+  Controllers.Messages, Controllers.Screens, Controllers.TaskEditor, Controllers.TaskChanges,
+  Controllers.TaskFilters;
 
 type
   TFakeTaskService = class(TInterfacedObject, ITaskService)
@@ -119,13 +120,15 @@ type
   end;
 
   /// <summary> Records what a screen asks of the list. </summary>
-  TFakeListController = class(TInterfacedObject, ITaskListController, ISignedInScreen)
+  TFakeListController = class(TInterfacedObject, ITaskListController, ITaskViewController,
+    ITaskChanges)
   private
     procedure Note(const Call: string);
   public
     Calls: string;
     Busy: Boolean;
-    procedure Open;
+    procedure Show;
+    procedure Hide;
     procedure Close;
     procedure Attach(const View: ITaskListView);
     procedure Detach;
@@ -143,6 +146,8 @@ type
     procedure BeginChange(Id: Int64);
     procedure EndChange(Id: Int64);
     procedure ReloadAfterChange(Id: Int64);
+    procedure ReloadAfterConflict(Id: Int64);
+    procedure ReloadAfterCreate;
   end;
 
   TFakeActionsController = class(TInterfacedObject, ITaskActionsController, ISignedInScreen)
@@ -155,6 +160,7 @@ type
     procedure Attach(const View: IDeleteView);
     procedure Detach;
     procedure Advance(const Task: TTaskItem);
+    procedure ChangeStatus(const Task: TTaskItem; Target: TTaskStatus);
     procedure AskToDelete(const Task: TTaskItem);
     procedure ConfirmDelete;
     procedure CancelDelete;
@@ -170,9 +176,24 @@ begin
   Calls := Calls + Call + ' ';
 end;
 
-procedure TFakeListController.Open;
+procedure TFakeListController.Show;
 begin
-  Note('open');
+  Note('show');
+end;
+
+procedure TFakeListController.Hide;
+begin
+  Note('hide');
+end;
+
+procedure TFakeListController.ReloadAfterConflict(Id: Int64);
+begin
+  ReloadAfterChange(Id);
+end;
+
+procedure TFakeListController.ReloadAfterCreate;
+begin
+  Note('created');
 end;
 
 procedure TFakeListController.Close;
@@ -288,6 +309,11 @@ end;
 procedure TFakeActionsController.Advance(const Task: TTaskItem);
 begin
   Note('advance:' + Task.Id.ToString);
+end;
+
+procedure TFakeActionsController.ChangeStatus(const Task: TTaskItem; Target: TTaskStatus);
+begin
+  Note(Format('status:%d=%d', [Task.Id, Ord(Target)]));
 end;
 
 procedure TFakeActionsController.AskToDelete(const Task: TTaskItem);

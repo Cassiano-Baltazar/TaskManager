@@ -39,6 +39,10 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    procedure KeyDown(var Key: Word; var KeyChar: WideChar; Shift: TShiftState); override;
+    /// <summary> Another button lets the capture go, so a drag cannot go on. </summary>
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; AFormX, AFormY: Single;
+      DoClick: Boolean = True); override;
   end;
 
 var
@@ -49,7 +53,8 @@ implementation
 {$R *.fmx}
 
 uses
-  FMX.Platform, FMX.VirtualKeyboard, UI.Theme, UI.Texts, UI.SystemBars, UI.ActivationKey;
+  FMX.Platform, FMX.VirtualKeyboard, UI.Theme, UI.Texts, UI.SystemBars, UI.ActivationKey,
+  UI.Controls;
 
 constructor TMainForm.Create(AOwner: TComponent);
 var
@@ -61,12 +66,15 @@ begin
   Views.App := Self;
   Views.Login := LoginView;
   Views.TaskList := HomeView.ListView;
+  Views.Board := HomeView.BoardView;
+  Views.TaskScreen := HomeView.ScreenView;
   Views.DeleteQuestion := HomeView.DeleteView;
   Views.Editor := HomeView.EditorView;
   Views.Notifier := HomeView.Notifier;
   FApp := TAppComposition.Create(Views, CreateServices);
   LoginView.Attach(FApp.Login);
   HomeView.Attach(FApp.TaskList, FApp.TaskActions, FApp.TaskEditor);
+  HomeView.AttachBoard(FApp.TaskScreen, FApp.Board);
 end;
 
 function TMainForm.CreateServices: TAppServices;
@@ -138,6 +146,34 @@ begin
   MoveToBackground;
 end;
 
+procedure TMainForm.MouseUp(Button: TMouseButton; Shift: TShiftState; AFormX,
+  AFormY: Single; DoClick: Boolean);
+begin
+  inherited;
+  if Button <> TMouseButton.mbLeft then
+    HomeView.CancelDrag;
+end;
+
+// While a card is dragged, Escape returns it before it means anything else, and no other key
+// reaches the controls under it.
+procedure TMainForm.KeyDown(var Key: Word; var KeyChar: WideChar; Shift: TShiftState);
+var
+  IsTab: Boolean;
+begin
+  if not HomeView.IsDragging then
+  begin
+    IsTab := Key = vkTab;
+    inherited;
+    if IsTab and (Focused <> nil) then
+      ScrollIntoView(TControl(Focused.GetObject));
+    Exit;
+  end;
+  if Key = vkEscape then
+    HomeView.CancelDrag;
+  Key := 0;
+  KeyChar := #0;
+end;
+
 // Heard only when no control used the key: an open list closes on Escape and keeps it.
 procedure TMainForm.KeyPressed(Sender: TObject; var Key: Word; var KeyChar: WideChar;
   Shift: TShiftState);
@@ -151,6 +187,7 @@ procedure TMainForm.FormDeactivated(Sender: TObject);
 begin
   TActivationKey.Release;
   FEscapePressed := False;
+  HomeView.CancelDrag;
 end;
 
 // The back button of Android, and Escape, close what is on top. With nothing there, back leaves

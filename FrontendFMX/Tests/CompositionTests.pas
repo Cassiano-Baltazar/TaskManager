@@ -6,7 +6,8 @@ uses
   DUnitX.TestFramework, System.SysUtils, System.SyncObjs, System.Diagnostics, App.Composition,
   Controllers.Login, Controllers.App, Services.Http, Services.Session, Services.Background,
   Models.ApiFailure, Models.Task, Controllers.TaskList, Controllers.TaskEditor,
-  Controllers.Messages, Fakes, AppControllerTests, TaskFakes;
+  Controllers.Messages, Controllers.TaskBoard, Controllers.TaskScreen, Models.ViewMode, Fakes,
+  AppControllerTests, TaskFakes, TaskBoardTests;
 
 type
   [TestFixture]
@@ -16,6 +17,8 @@ type
     procedure Destroy_EndsTheSessionAndCancelsBeforeWaiting;
     [Test]
     procedure Destroy_AnswersStillOnTheWay_ReachNoView;
+    [Test]
+    procedure Destroy_DraggedMovePending_HoldsNoBoardView;
   end;
 
 implementation
@@ -139,6 +142,8 @@ begin
   Views.App := TFakeAppView.Create;
   Views.Login := TFakeLoginView.Create;
   Views.TaskList := ListReference;
+  Views.Board := TFakeBoardView.Create;
+  Views.TaskScreen := TFakeScreenView.Create;
   Views.DeleteQuestion := TFakeDeleteView.Create;
   Views.Editor := EditorReference;
   Views.Notifier := NotifierReference;
@@ -149,7 +154,7 @@ begin
   Composition := TAppComposition.Create(Views, Services);
   Services.Store.Start('http://api.test:9000', 'admin', 'access-1', 'refresh-1');
   Runner.HoldAnswers := True;
-  Composition.TaskList.Open;
+  Composition.TaskScreen.Open;
   Composition.TaskActions.Advance(ATask(5));
   Composition.TaskEditor.OpenNew;
   Draft.Description := 'Call Ana';
@@ -164,6 +169,64 @@ begin
   Assert.AreEqual('', List.Ids, 'the list');
   Assert.AreEqual('', Notifier.Messages, 'the notifier');
   Assert.IsTrue(Editor.IsShown, 'the editor');
+end;
+
+// The pending answer is let go on a background thread, after the form and its frames are gone:
+// nothing it holds may be a view.
+procedure TAppCompositionTests.Destroy_DraggedMovePending_HoldsNoBoardView;
+var
+  Transport: TFakeTransport;
+  Views: TAppViews;
+  Services: TAppServices;
+  Composition: TAppComposition;
+  Runner: TFakeRunner;
+  Board: TFakeBoardView;
+  BoardReference: ITaskBoardView;
+begin
+  Transport := TFakeTransport.Create;
+  Transport.Handler :=
+    function(Request: THttpRequest): THttpResponse
+    begin
+      if Request.Method = 'PATCH' then
+        Exit(Respond(500, '{"success":false,"message":"Broken."}'));
+      if Request.Url.Contains('status=0') then
+        Result := Respond(200, '{"data":[{"id":5,"description":"Buy milk","priority":1,' +
+          '"status":0,"created":"2026-12-26T12:00:00.000Z","finished":null}],' +
+          '"pageIndex":1,"pageSize":20,"totalPages":1,"totalResults":1}')
+      else
+        Result := Respond(200,
+          '{"data":[],"pageIndex":1,"pageSize":20,"totalPages":0,"totalResults":0}');
+    end;
+  Runner := TFakeRunner.Create;
+  Board := TFakeBoardView.Create;
+  BoardReference := Board;
+  Views.App := TFakeAppView.Create;
+  Views.Login := TFakeLoginView.Create;
+  Views.TaskList := TFakeTaskListView.Create;
+  Views.Board := BoardReference;
+  Views.TaskScreen := TFakeScreenView.Create;
+  Views.DeleteQuestion := TFakeDeleteView.Create;
+  Views.Editor := TFakeEditorView.Create;
+  Views.Notifier := TFakeNotifier.Create;
+  Services.Transport := Transport;
+  Services.Settings := TFakeSettings.Create;
+  Services.Store := TSessionStore.Create;
+  Services.Runner := Runner;
+  Composition := TAppComposition.Create(Views, Services);
+  Services.Store.Start('http://api.test:9000', 'admin', 'access-1', 'refresh-1');
+  Composition.TaskScreen.Open;
+  Composition.TaskScreen.Select(vmBoard);
+  Runner.HoldAnswers := True;
+  Runner.LeavesAnswersQueued := True;
+  Assert.IsTrue(Composition.Board.StartDrag(5));
+  Assert.IsTrue(Composition.Board.EndDrag(True, tsDoing));
+  Composition.Free;
+  Views.Board := nil;
+  Assert.AreEqual(1, Board.RefCount, 'only the test holds the view');
+  Board.Log := '';
+  Runner.Flush;
+  Assert.AreEqual('', Board.Log);
+  Transport.Handler := nil;
 end;
 
 initialization

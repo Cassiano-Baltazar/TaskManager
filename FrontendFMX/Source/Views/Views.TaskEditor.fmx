@@ -213,6 +213,14 @@ object TaskEditorView: TTaskEditorView
         TextSettings.FontColor = xFF4B5563
         TextSettings.HorzAlign = Leading
       end
+      object PageEnd: TLayout
+        Position.X = 4.000000000000000000
+        Position.Y = 288.000000000000000000
+        Size.Width = 432.000000000000000000
+        Size.Height = 4.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 10
+      end
     end
     object Footer: TRectangle
       Fill.Kind = None

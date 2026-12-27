@@ -120,8 +120,8 @@ type
     [Test]
     procedure Focusable_Parts_AreInTheTabLists;
     [Test]
-    [TestCase('desktop', '1366,SignOutButton SearchInput StatusSelect PrioritySelect SortSelect NewButton,')]
-    [TestCase('phone', '390,SignOutIconButton SearchInput FiltersButton,NewBarButton ')]
+    [TestCase('desktop', '1366,ListSegment BoardSegment SignOutButton SearchInput StatusSelect PrioritySelect SortSelect NewButton,')]
+    [TestCase('phone', '390,ListSegment BoardSegment SignOutIconButton SearchInput FiltersButton,NewBarButton ')]
     procedure TabKey_WalksTheScreenFromTheTopDown(Width: Integer; const Top, Bottom: string);
   end;
 

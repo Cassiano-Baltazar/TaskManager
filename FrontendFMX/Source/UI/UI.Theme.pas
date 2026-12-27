@@ -63,6 +63,8 @@ const
 
   BorderWidth = 1;
   FocusWidth = 2;
+  // How far a focus ring stands out of its control.
+  FocusRingRoom = Space1;
   DisabledOpacity = 0.5;
 
   HeightControl = 44;
@@ -77,6 +79,11 @@ const
   WidthMoveBack = 128;
   HeightRow = 56;
   HeightCard = 180;
+  /// <summary> Each half of the view switch. </summary>
+  WidthSegment = 64;
+  HeightColumnHeader = HeightControl;
+  /// <summary> How far the pointer goes with a card pressed before it is a drag. </summary>
+  DragThreshold = 5;
   WidthDialog = 480;
   WidthLogin = 360;
   SizeIcon = 20;

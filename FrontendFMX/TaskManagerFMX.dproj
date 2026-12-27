@@ -124,6 +124,29 @@
             <FormType>fmx</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
+        <DCCReference Include="Source\Controllers\Controllers.TaskChanges.pas"/>
+        <DCCReference Include="Source\Controllers\Controllers.TaskFilters.pas"/>
+        <DCCReference Include="Source\Controllers\Controllers.BoardColumn.pas"/>
+        <DCCReference Include="Source\Controllers\Controllers.TaskBoard.pas"/>
+        <DCCReference Include="Source\Controllers\Controllers.TaskScreen.pas"/>
+        <DCCReference Include="Source\Models\Models.ViewMode.pas"/>
+        <DCCReference Include="Source\UI\UI.BoardCard.pas">
+            <Form>UIBoardCard</Form>
+            <FormType>fmx</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="Source\Views\Views.BoardColumn.pas">
+            <Form>BoardColumnView</Form>
+            <FormType>fmx</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="Source\Views\Views.TaskBoardFocus.pas"/>
+        <DCCReference Include="Source\Views\Views.TaskBoardDrag.pas"/>
+        <DCCReference Include="Source\Views\Views.TaskBoard.pas">
+            <Form>TaskBoardView</Form>
+            <FormType>fmx</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="Source\UI\UI.TaskItem.pas">
             <Form>UITaskItem</Form>
             <FormType>fmx</FormType>

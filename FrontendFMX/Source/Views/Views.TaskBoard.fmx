@@ -1,0 +1,183 @@
+object TaskBoardView: TTaskBoardView
+  Size.Width = 1366.000000000000000000
+  Size.Height = 712.000000000000000000
+  Size.PlatformDefault = False
+  object Scroll: TVertScrollBox
+    Size.Width = 1366.000000000000000000
+    Size.Height = 712.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 0
+    Viewport.Width = 1366.000000000000000000
+    Viewport.Height = 712.000000000000000000
+    inline Toolbar: TTaskToolbarView
+      Position.X = 83.000000000000000000
+      Position.Y = 24.000000000000000000
+      Size.Width = 1200.000000000000000000
+      Size.Height = 116.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 0
+    end
+    inline TodoTab: TUIButton
+      Cursor = crHandPoint
+      Position.X = 16.000000000000000000
+      Position.Y = 160.000000000000000000
+      Size.Width = 119.000000000000000000
+      Size.Height = 44.000000000000000000
+      Size.PlatformDefault = False
+      Visible = False
+      TabOrder = 1
+      OnClick = TabClick
+      inherited Surface: TRectangle
+        Fill.Color = claWhite
+        Size.Width = 119.000000000000000000
+      end
+      inherited CaptionText: TText
+        Size.Width = 119.000000000000000000
+        Text = 'To do'
+        TextSettings.FontColor = xFF111827
+      end
+    end
+    inline DoingTab: TUIButton
+      Cursor = crHandPoint
+      Position.X = 135.000000000000000000
+      Position.Y = 160.000000000000000000
+      Size.Width = 119.000000000000000000
+      Size.Height = 44.000000000000000000
+      Size.PlatformDefault = False
+      Visible = False
+      TabOrder = 2
+      OnClick = TabClick
+      inherited Surface: TRectangle
+        Fill.Color = claWhite
+        Size.Width = 119.000000000000000000
+      end
+      inherited CaptionText: TText
+        Size.Width = 119.000000000000000000
+        Text = 'Doing'
+        TextSettings.FontColor = xFF111827
+      end
+    end
+    inline DoneTab: TUIButton
+      Cursor = crHandPoint
+      Position.X = 254.000000000000000000
+      Position.Y = 160.000000000000000000
+      Size.Width = 119.000000000000000000
+      Size.Height = 44.000000000000000000
+      Size.PlatformDefault = False
+      Visible = False
+      TabOrder = 3
+      OnClick = TabClick
+      inherited Surface: TRectangle
+        Fill.Color = claWhite
+        Size.Width = 119.000000000000000000
+      end
+      inherited CaptionText: TText
+        Size.Width = 119.000000000000000000
+        Text = 'Done'
+        TextSettings.FontColor = xFF111827
+      end
+    end
+    inline TodoColumn: TBoardColumnView
+      Position.X = 83.000000000000000000
+      Position.Y = 156.000000000000000000
+      Size.Width = 389.000000000000000000
+      Size.Height = 532.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 4
+      inherited Surface: TRectangle
+        Size.Height = 532.000000000000000000
+      end
+      inherited Body: TVertScrollBox
+        Viewport.Width = 384.000000000000000000
+        Viewport.Height = 492.000000000000000000
+      end
+    end
+    inline DoingColumn: TBoardColumnView
+      Position.X = 488.000000000000000000
+      Position.Y = 156.000000000000000000
+      Size.Width = 389.000000000000000000
+      Size.Height = 532.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 5
+      inherited Surface: TRectangle
+        Size.Height = 532.000000000000000000
+      end
+      inherited Body: TVertScrollBox
+        Viewport.Width = 384.000000000000000000
+        Viewport.Height = 492.000000000000000000
+      end
+    end
+    inline DoneColumn: TBoardColumnView
+      Position.X = 894.000000000000000000
+      Position.Y = 156.000000000000000000
+      Size.Width = 389.000000000000000000
+      Size.Height = 532.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 6
+      inherited Surface: TRectangle
+        Size.Height = 532.000000000000000000
+      end
+      inherited Body: TVertScrollBox
+        Viewport.Width = 384.000000000000000000
+        Viewport.Height = 492.000000000000000000
+      end
+    end
+    object PageEnd: TLayout
+      Position.X = 83.000000000000000000
+      Position.Y = 688.000000000000000000
+      Size.Width = 1200.000000000000000000
+      Size.Height = 24.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 7
+    end
+  end
+  object BottomBar: TRectangle
+    Fill.Color = claWhite
+    Position.Y = 644.000000000000000000
+    Sides = [Top]
+    Size.Width = 1366.000000000000000000
+    Size.Height = 68.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Color = xFFD1D5DB
+    Visible = False
+    inline NewBarButton: TUIButton
+      Cursor = crHandPoint
+      Position.X = 16.000000000000000000
+      Position.Y = 12.000000000000000000
+      Size.Width = 358.000000000000000000
+      Size.Height = 44.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 0
+      OnClick = NewClick
+      inherited Surface: TRectangle
+        Size.Width = 358.000000000000000000
+      end
+      inherited CaptionText: TText
+        Size.Width = 358.000000000000000000
+        Text = 'New task'
+      end
+    end
+  end
+  object GhostImage: TImage
+    MultiResBitmap = <
+      item
+      end>
+    HitTest = False
+    Size.Width = 298.000000000000000000
+    Size.Height = 180.000000000000000000
+    Size.PlatformDefault = False
+    Visible = False
+  end
+  object GhostBorder: TRectangle
+    Fill.Kind = None
+    HitTest = False
+    Size.Width = 298.000000000000000000
+    Size.Height = 180.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Color = xFF1D4ED8
+    Stroke.Thickness = 2.000000000000000000
+    Visible = False
+    XRadius = 8.000000000000000000
+    YRadius = 8.000000000000000000
+  end
+end

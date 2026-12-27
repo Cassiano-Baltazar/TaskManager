@@ -5,6 +5,9 @@ program TaskManagerFMXTests;
 
 uses
   System.SysUtils,
+  System.Types,
+  System.Devices,
+  FMX.Forms,
   DUnitX.TestFramework,
   DUnitX.Loggers.Console,
   Fakes in 'Fakes.pas',
@@ -35,9 +38,22 @@ uses
   TaskFakes in 'TaskFakes.pas',
   TaskServiceTests in 'TaskServiceTests.pas',
   TaskControllerTests in 'TaskControllerTests.pas',
+  TaskBoardTests in 'TaskBoardTests.pas',
+  BoardViewTests in 'BoardViewTests.pas',
+  Models.ViewMode in '..\Source\Models\Models.ViewMode.pas',
+  Controllers.TaskChanges in '..\Source\Controllers\Controllers.TaskChanges.pas',
+  Controllers.TaskFilters in '..\Source\Controllers\Controllers.TaskFilters.pas',
+  Controllers.BoardColumn in '..\Source\Controllers\Controllers.BoardColumn.pas',
+  Controllers.TaskBoard in '..\Source\Controllers\Controllers.TaskBoard.pas',
+  Controllers.TaskScreen in '..\Source\Controllers\Controllers.TaskScreen.pas',
   UI.Chip in '..\Source\UI\UI.Chip.pas' {UIChip: TFrame},
   UI.Select in '..\Source\UI\UI.Select.pas' {UISelect: TFrame},
   UI.StateBlock in '..\Source\UI\UI.StateBlock.pas' {UIStateBlock: TFrame},
+  UI.BoardCard in '..\Source\UI\UI.BoardCard.pas' {UIBoardCard: TFrame},
+  Views.BoardColumn in '..\Source\Views\Views.BoardColumn.pas' {BoardColumnView: TFrame},
+  Views.TaskBoardFocus in '..\Source\Views\Views.TaskBoardFocus.pas',
+  Views.TaskBoardDrag in '..\Source\Views\Views.TaskBoardDrag.pas',
+  Views.TaskBoard in '..\Source\Views\Views.TaskBoard.pas' {TaskBoardView: TFrame},
   UI.TaskItem in '..\Source\UI\UI.TaskItem.pas' {UITaskItem: TFrame},
   UI.DeleteDialog in '..\Source\UI\UI.DeleteDialog.pas' {UIDeleteDialog: TFrame},
   UI.Toast in '..\Source\UI\UI.Toast.pas' {UIToast: TFrame},
@@ -76,8 +92,21 @@ uses
 var
   Runner: ITestRunner;
   Results: IRunResults;
+  ScreenAtStart: TSizeF;
+
+// TDeviceInfo.SelectDevices of the RTL leaks when the screen size changes while the process
+// creates several forms, which only the tests do. The leak report is left as it is.
+procedure ExplainKnownLeak;
+begin
+  // It is nil until the first form is loaded.
+  if (TDeviceInfo.ThisDevice <> nil) and (TDeviceInfo.ThisDevice.ID = '') then
+    Writeln(Format('known RTL leak of TDeviceInfo: screen %gx%g at the start, %gx%g at the end',
+      [ScreenAtStart.cx, ScreenAtStart.cy, Screen.Size.cx, Screen.Size.cy]));
+end;
+
 begin
   ReportMemoryLeaksOnShutdown := True;
+  ScreenAtStart := Screen.Size;
   try
     TDUnitX.CheckCommandLine;
     Runner := TDUnitX.CreateRunner;
@@ -85,6 +114,7 @@ begin
     Runner.FailsOnNoAsserts := True;
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Results := Runner.Execute;
+    ExplainKnownLeak;
     if not Results.AllPassed then
       ExitCode := EXIT_ERRORS;
   except

@@ -55,6 +55,23 @@ Keep the window at least 1024 pixels wide.
 6. Choose each option of **Sort by**: Newest first, Oldest first, Priority: high to low, Priority: low to high,
    Description: A to Z. The order follows.
 
+### Board
+
+1. Click **Board** in the app bar. Three columns, **To do**, **Doing** and **Done**, each with its number of tasks. The
+   search, **Priority** and **Sort by** of the list apply; there is no **Status** filter. An empty column says
+   "No tasks".
+2. Drag a To do card, by a place outside its buttons, to **Doing**. A copy follows the pointer, an empty slot stays
+   behind and **Done** says "Move to Doing first.". Drop it: toast "Task moved to Doing.".
+3. Drag a To do card to **Done** and drop it. The pointer shows that it cannot, and the card returns.
+4. Drag a card and press Escape, then drag again and press the right mouse button. Both times the card returns and
+   nothing changes.
+5. Move tasks with the buttons of the cards: **Start**, **Complete**, **Reopen** and **Move back**. Each shows its
+   toast and the focus stays with the task.
+6. With more than 20 tasks in one status, click **Load more** at the end of the column. The button reads "Loading..."
+   and the next tasks are added.
+7. Click **List**: the list opens. Close the app, open it and sign in again: the view chosen last
+   is shown.
+
 ### API stopped and retry
 
 1. Stop the API in its window. Change **Sort by**. A red toast says "Cannot reach the server. Check your connection and
@@ -97,6 +114,14 @@ Keep the window at least 1024 pixels wide.
 9. Stop the API and tap **Next**: the red toast says the server cannot be reached and the list stays. Start the API and tap
    **Next** again: the next page loads.
 10. Tap the sign out icon. The login screen opens with empty fields.
+
+### Board on the phone
+
+1. Sign in and tap **Board** in the app bar. One column shows under the tabs "To do (n)", "Doing (n)" and "Done (n)",
+   and **New task** is in the bar at the bottom.
+2. Change tabs, tap **Start** on a To do card and **Move back** on it in **Doing**. Each shows its toast.
+3. Where a tab has more than 20 tasks, scroll to its end and tap **Load more**.
+4. Press on a card and move the finger: the page only scrolls. There is no drag on Android.
 
 ## Cleanup
 

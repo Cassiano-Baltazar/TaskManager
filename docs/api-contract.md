@@ -616,7 +616,7 @@ Checked on 2026-12-26 by reading the public source of each library at its latest
 | A preflight on a route without an `OPTIONS` handler reaches the middleware and answers 204 | run-time test |
 | An expired or tampered token, algorithm `none`, and a missing `exp` or `sub` all give 401. A token in the query string is accepted without the guard of section 2.2, and refused with it | run-time test |
 | Malformed JSON without a token gives 400. Another content type, an array and `null` reach the handler (section 5) | run-time test |
-| The CORS middleware of section 2.7 works as described | run-time test |
+| The CORS middleware of section 2.7 works as described | run-time test, and the Angular client in Edge |
 | `horse-jwt` accepts a custom error response; `exp` and `sub` are only required if configured; it skips the key length check, so the API must check the secret itself; it falls back to a cookie and the query string (section 2.2) | `horse-jwt` ae5bcbb |
 | The `none` algorithm is refused and there is no clock tolerance by default | `delphi-jose-jwt` 14b1fe8 |
 | `horse-cors` answers `null` to unlisted, `null` and missing origins, sends no `Vary` and adds `Access-Control-Expose-Headers: *`, so it is not used (section 2.7) | `horse-cors` fec4ba9 and run-time test |
@@ -631,7 +631,6 @@ Checked on 2026-12-26 by reading the public source of each library at its latest
 
 | Assumed | Check when |
 |---|---|
-| A real browser accepts the CORS answers | first run of the Angular client |
 | Android blocks and allows cleartext as section 2.8 says, for the HTTP client of Delphi too (Android documentation; the Android platform is not installed in this Delphi 13) | first FMX build on a phone |
 
 New library: `horse-jwt` (with `delphi-jose-jwt`), for the token. `Horse.BasicAuthentication` is removed, and `horse-cors`

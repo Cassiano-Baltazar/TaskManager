@@ -1,0 +1,25 @@
+@if (list.totalPages() > 1) {
+  <nav class="pager" [attr.aria-label]="texts['paging.label']">
+    <button
+      type="button"
+      class="btn btn--secondary pager__button"
+      [attr.aria-disabled]="list.loading() || list.pageIndex() <= 1"
+      [attr.aria-label]="texts['paging.previous']"
+      (click)="list.previousPage()"
+    >
+      <app-icon name="chevronLeft" />
+      <span class="pager__text">{{ texts['paging.previous'] }}</span>
+    </button>
+    <span>{{ list.positionText() }}</span>
+    <button
+      type="button"
+      class="btn btn--secondary pager__button"
+      [attr.aria-disabled]="list.loading() || list.pageIndex() >= list.totalPages()"
+      [attr.aria-label]="texts['paging.next']"
+      (click)="list.nextPage()"
+    >
+      <app-icon name="chevronRight" />
+      <span class="pager__text">{{ texts['paging.next'] }}</span>
+    </button>
+  </nav>
+}

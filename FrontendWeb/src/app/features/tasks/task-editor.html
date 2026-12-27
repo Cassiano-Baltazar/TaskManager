@@ -1,0 +1,107 @@
+<app-modal
+  labelledBy="editor-title"
+  [sheet]="true"
+  [locked]="editor.locked()"
+  (dismissed)="editor.close()"
+>
+  <header class="header">
+    <button
+      type="button"
+      class="icon-btn header__back"
+      [title]="texts['action.back']"
+      [attr.aria-label]="texts['action.back']"
+      [disabled]="editor.locked()"
+      (click)="editor.close()"
+    >
+      <app-icon name="arrowBack" />
+    </button>
+    <h2 id="editor-title" class="modal__title">{{ editor.title() }}</h2>
+    @if (editor.loading()) {
+      <span role="status">
+        <span class="spinner"></span>
+        <span class="visually-hidden">{{ texts['editor.loading'] }}</span>
+      </span>
+    }
+  </header>
+
+  <form class="form" [formGroup]="editor.form" (ngSubmit)="editor.save()" novalidate>
+    <div class="form__body">
+      @if (editor.banner(); as banner) {
+        <app-banner kind="error" [text]="banner" />
+      }
+
+      <div class="field">
+        <label class="field__label" for="description">{{ texts['editor.description'] }}</label>
+        @let descriptionError = editor.descriptionMessage();
+        <input
+          #description
+          id="description"
+          class="control"
+          formControlName="description"
+          autocomplete="off"
+          [maxlength]="maxLength"
+          [class.control--invalid]="descriptionError"
+          [attr.aria-invalid]="!!descriptionError"
+          [attr.aria-describedby]="descriptionError ? 'description-error' : null"
+        />
+        <div class="form__below">
+          <app-field-error id="description-error" [message]="descriptionError" />
+          <span class="form__counter muted">{{ editor.counter() }}</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="task-priority">{{ texts['editor.priority'] }}</label>
+        <select
+          id="task-priority"
+          class="control"
+          formControlName="priority"
+          (keydown.enter)="editor.save()"
+        >
+          @for (option of priorities; track option.value) {
+            <option [ngValue]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+
+      @if (editor.task(); as task) {
+        <div class="status">
+          <span>{{ texts['editor.status'] }}</span>
+          <app-status-chip [status]="task.status" />
+          @if (editor.canMoveBackBeShown()) {
+            <button
+              #moveBackButton
+              type="button"
+              class="btn btn--secondary status__move-back"
+              [disabled]="!editor.canSave() || editor.hasUnsavedChanges()"
+              (click)="editor.moveBack()"
+            >
+              {{ editor.movingBack() ? texts['editor.movingBack'] : texts['editor.moveBack'] }}
+            </button>
+          }
+        </div>
+        @if (editor.canMoveBackBeShown() && editor.hasUnsavedChanges()) {
+          <p class="caption muted">{{ texts['editor.moveBackHint'] }}</p>
+        }
+        <p class="caption muted dates">
+          <span>{{ format(texts['card.created'], { date: task.created | editorDate }) }}</span>
+          <span>{{ format(texts['card.finished'], { date: task.finished | editorDate }) }}</span>
+        </p>
+      }
+    </div>
+
+    <div class="modal__actions form__actions">
+      <button
+        type="button"
+        class="btn btn--secondary"
+        [disabled]="editor.locked()"
+        (click)="editor.close()"
+      >
+        {{ texts['editor.cancel'] }}
+      </button>
+      <button #saveButton type="submit" class="btn btn--primary" [disabled]="!editor.canSave()">
+        {{ editor.saving() ? texts['editor.saving'] : texts['editor.save'] }}
+      </button>
+    </div>
+  </form>
+</app-modal>

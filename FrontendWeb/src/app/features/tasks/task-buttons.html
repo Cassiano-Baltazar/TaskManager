@@ -1,0 +1,36 @@
+@let busy = actions.isBusy(task().id);
+<button
+  type="button"
+  data-status-action
+  class="btn btn--secondary status-action"
+  [attr.aria-disabled]="busy"
+  [attr.aria-label]="statusAction().label"
+  (click)="advance($event)"
+  (keydown.enter)="ignoreRepeat($event)"
+>
+  @if (busy) {
+    <span class="spinner"></span>
+  } @else {
+    {{ statusAction().label }}
+  }
+</button>
+<button
+  type="button"
+  class="icon-btn"
+  [attr.aria-disabled]="busy"
+  [title]="texts['action.edit']"
+  [attr.aria-label]="editLabel()"
+  (click)="edit()"
+>
+  <app-icon name="edit" />
+</button>
+<button
+  type="button"
+  class="icon-btn"
+  [attr.aria-disabled]="busy"
+  [title]="texts['action.delete']"
+  [attr.aria-label]="deleteLabel()"
+  (click)="actions.askToDelete(task())"
+>
+  <app-icon name="delete" />
+</button>

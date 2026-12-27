@@ -1,0 +1,21 @@
+<!-- The live region stays in the page, so that screen readers announce what appears in it. -->
+<div class="region" aria-live="polite">
+  @if (service.toast(); as toast) {
+    <div class="toast toast--{{ toast.kind }}">
+      <app-icon [name]="toast.kind === 'success' ? 'check' : 'error'" />
+      <span class="toast__text">{{ toast.text }}</span>
+      @if (toast.kind === 'error') {
+        <button
+          type="button"
+          class="toast__close"
+          [title]="texts['action.close']"
+          [attr.aria-label]="texts['action.close']"
+          (focus)="rememberFocus($event)"
+          (click)="close()"
+        >
+          <app-icon name="close" />
+        </button>
+      }
+    </div>
+  }
+</div>

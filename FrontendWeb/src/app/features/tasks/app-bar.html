@@ -1,0 +1,16 @@
+<header class="bar">
+  <h1 class="bar__title">{{ texts['app.title'] }}</h1>
+  <span class="bar__user muted">{{ userName() }}</span>
+  <button type="button" class="btn btn--secondary bar__sign-out" (click)="auth.signOut()">
+    {{ texts['appBar.signOut'] }}
+  </button>
+  <button
+    type="button"
+    class="icon-btn bar__sign-out-icon"
+    [title]="texts['appBar.signOut']"
+    [attr.aria-label]="texts['appBar.signOut']"
+    (click)="auth.signOut()"
+  >
+    <app-icon name="logout" />
+  </button>
+</header>

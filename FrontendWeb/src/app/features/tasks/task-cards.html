@@ -1,0 +1,13 @@
+<ul class="cards">
+  @for (task of list.tasks(); track task.id) {
+    <li class="card">
+      <p class="card__description">{{ task.description }}</p>
+      <div class="card__chips">
+        <app-status-chip [status]="task.status" />
+        <app-priority-chip [priority]="task.priority" />
+      </div>
+      <p class="card__dates muted">{{ dates(task) }}</p>
+      <app-task-buttons [task]="task" />
+    </li>
+  }
+</ul>

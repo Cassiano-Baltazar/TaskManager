@@ -1,0 +1,62 @@
+@use 'tokens' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4);
+
+  > * {
+    flex-shrink: 0;
+  }
+
+  &__loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-6);
+  }
+}
+
+.bottom-bar {
+  display: flex;
+  align-items: center;
+  height: var(--height-bottom-bar);
+  padding: 0 var(--space-4);
+  border-top: var(--elevation-flat);
+  background: var(--color-surface);
+
+  &__button {
+    width: 100%;
+  }
+}
+
+@media (min-width: $breakpoint-desktop) {
+  .page {
+    width: 100%;
+    max-width: var(--width-content);
+    margin: 0 auto;
+    overflow: hidden;
+    padding: var(--space-5);
+
+    // Only the table gives up height, and scrolls.
+    app-task-table {
+      flex-shrink: 1;
+      min-height: 0;
+    }
+  }
+
+  .bottom-bar {
+    display: none;
+  }
+}

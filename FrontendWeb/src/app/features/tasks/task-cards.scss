@@ -1,0 +1,49 @@
+@use 'tokens' as *;
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: var(--height-card);
+  padding: var(--space-3);
+  border: var(--elevation-flat);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+
+  &__description {
+    display: -webkit-box;
+    height: var(--height-card-title);
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-size: var(--font-body);
+    line-height: calc(var(--height-card-title) / 2);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  &__chips {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  &__dates {
+    font-size: var(--font-caption);
+    white-space: pre-wrap;
+  }
+}
+
+@media (min-width: $breakpoint-desktop) {
+  .cards {
+    display: none;
+  }
+}

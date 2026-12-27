@@ -1,0 +1,33 @@
+@use 'tokens' as *;
+
+.pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-4);
+
+  &__button {
+    min-width: var(--touch-target-min);
+    padding: 0 var(--space-3);
+  }
+
+  &__text {
+    display: none;
+  }
+}
+
+@media (min-width: $breakpoint-desktop) {
+  .pager {
+    &__button {
+      padding: 0 var(--space-4);
+
+      app-icon {
+        display: none;
+      }
+    }
+
+    &__text {
+      display: inline;
+    }
+  }
+}

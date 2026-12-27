@@ -23,9 +23,11 @@ object HomeView: THomeView
     Size.PlatformDefault = False
     Stroke.Color = xFFD1D5DB
     object TitleText: TText
-      Align = Client
+      Align = Left
       HitTest = False
-      Size.Width = 986.000000000000000000
+      Position.X = 16.000000000000000000
+      Position.Y = 6.000000000000000000
+      Size.Width = 126.000000000000000000
       Size.Height = 44.000000000000000000
       Size.PlatformDefault = False
       Text = 'TaskManager'
@@ -33,6 +35,44 @@ object HomeView: THomeView
       TextSettings.FontColor = xFF111827
       TextSettings.WordWrap = False
       TextSettings.HorzAlign = Leading
+    end
+    inline ListSegment: TUIButton
+      Cursor = crHandPoint
+      Position.X = 150.000000000000000000
+      Position.Y = 6.000000000000000000
+      Size.Width = 64.000000000000000000
+      Size.Height = 44.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 0
+      OnClick = SegmentClick
+      inherited Surface: TRectangle
+        Fill.Color = claWhite
+        Size.Width = 64.000000000000000000
+      end
+      inherited CaptionText: TText
+        Size.Width = 64.000000000000000000
+        Text = 'List'
+        TextSettings.FontColor = xFF111827
+      end
+    end
+    inline BoardSegment: TUIButton
+      Cursor = crHandPoint
+      Position.X = 214.000000000000000000
+      Position.Y = 6.000000000000000000
+      Size.Width = 64.000000000000000000
+      Size.Height = 44.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 1
+      OnClick = SegmentClick
+      inherited Surface: TRectangle
+        Fill.Color = claWhite
+        Size.Width = 64.000000000000000000
+      end
+      inherited CaptionText: TText
+        Size.Width = 64.000000000000000000
+        Text = 'Board'
+        TextSettings.FontColor = xFF111827
+      end
     end
     object UserNameText: TText
       Align = Right
@@ -58,7 +98,7 @@ object HomeView: THomeView
       Size.Width = 96.000000000000000000
       Size.Height = 44.000000000000000000
       Size.PlatformDefault = False
-      TabOrder = 0
+      TabOrder = 2
       OnClick = SignOutClick
       inherited Surface: TRectangle
         Fill.Color = claWhite
@@ -78,7 +118,7 @@ object HomeView: THomeView
       Size.Height = 44.000000000000000000
       Size.PlatformDefault = False
       Visible = False
-      TabOrder = 1
+      TabOrder = 3
       OnClick = SignOutClick
       inherited Surface: TRectangle
         Fill.Color = claWhite
@@ -101,13 +141,43 @@ object HomeView: THomeView
       Viewport.Height = 500.000000000000000000
     end
   end
+  inline Board: TTaskBoardView
+    Align = Client
+    Size.Width = 1366.000000000000000000
+    Size.Height = 712.000000000000000000
+    Size.PlatformDefault = False
+    Visible = False
+    TabOrder = 2
+    inherited Scroll: TVertScrollBox
+      Viewport.Width = 1366.000000000000000000
+      Viewport.Height = 712.000000000000000000
+      inherited TodoColumn: TBoardColumnView
+        inherited Body: TVertScrollBox
+          Viewport.Width = 384.000000000000000000
+          Viewport.Height = 464.000000000000000000
+        end
+      end
+      inherited DoingColumn: TBoardColumnView
+        inherited Body: TVertScrollBox
+          Viewport.Width = 384.000000000000000000
+          Viewport.Height = 464.000000000000000000
+        end
+      end
+      inherited DoneColumn: TBoardColumnView
+        inherited Body: TVertScrollBox
+          Viewport.Width = 384.000000000000000000
+          Viewport.Height = 464.000000000000000000
+        end
+      end
+    end
+  end
   inline Editor: TTaskEditorView
     Align = Contents
     Size.Width = 1366.000000000000000000
     Size.Height = 768.000000000000000000
     Size.PlatformDefault = False
     Visible = False
-    TabOrder = 2
+    TabOrder = 3
     inherited Panel: TRectangle
       inherited Scroll: TVertScrollBox
         Viewport.Width = 440.000000000000000000
@@ -121,7 +191,7 @@ object HomeView: THomeView
     Size.Height = 768.000000000000000000
     Size.PlatformDefault = False
     Visible = False
-    TabOrder = 3
+    TabOrder = 4
   end
   inline Toast: TUIToast
     Position.X = 443.000000000000000000
@@ -130,6 +200,6 @@ object HomeView: THomeView
     Size.Height = 44.000000000000000000
     Size.PlatformDefault = False
     Visible = False
-    TabOrder = 4
+    TabOrder = 5
   end
 end

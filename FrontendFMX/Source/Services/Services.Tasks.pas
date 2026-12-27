@@ -106,14 +106,14 @@ begin
   Result.Finished := DateMember(Source, 'finished');
 end;
 
-function ParsePage(Source: TJSONObject): TTaskPage;
+function ParsePage(Source: TJSONObject; MaxItems: Integer): TTaskPage;
 var
   Data: TJSONArray;
   Item: TJSONValue;
 begin
   // More than was asked for would hold the screen while it is laid out.
   if (Source = nil) or not Source.TryGetValue<TJSONArray>('data', Data) or
-    (Data.Count > PageSize) then
+    (Data.Count > MaxItems) then
     RefuseAnswer;
   Result.Items := nil;
   for Item in Data do
@@ -135,7 +135,7 @@ var
 begin
   Answer := ParseJsonObject(FApi.Execute('GET', TasksPath + Query.ToQueryString, ''));
   try
-    Result := ParsePage(Answer);
+    Result := ParsePage(Answer, Query.PageSize);
   finally
     Answer.Free;
   end;

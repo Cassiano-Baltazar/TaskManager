@@ -6,7 +6,8 @@ interface
 const
   /// <summary> Value of a filter that lets every task through. </summary>
   NoFilter = -1;
-  PageSize = 20;
+  DefaultPageSize = 20;
+  MaxPageSize = 100;
   SearchMaxLength = 100;
 
 type
@@ -20,6 +21,9 @@ type
     Priority: Integer;
     Sort: TSortOption;
     PageIndex: Integer;
+    /// <summary> DefaultPageSize, or up to MaxPageSize when a column of the board reloads all
+    /// it has loaded. </summary>
+    PageSize: Integer;
     class function Initial: TTaskQuery; static;
     function IsFiltered: Boolean;
     function ActiveFilterCount: Integer;
@@ -40,6 +44,7 @@ begin
   Result.Priority := NoFilter;
   Result.Sort := soNewest;
   Result.PageIndex := 1;
+  Result.PageSize := DefaultPageSize;
 end;
 
 function TTaskQuery.IsFiltered: Boolean;

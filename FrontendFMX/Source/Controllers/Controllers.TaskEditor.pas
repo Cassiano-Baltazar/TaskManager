@@ -5,7 +5,7 @@ interface
 
 uses
   System.SysUtils, Models.ApiFailure, Models.Task, Models.TaskRules, Services.Tasks,
-  Services.Background, Controllers.Messages, Controllers.TaskList, Controllers.Screens;
+  Services.Background, Controllers.Messages, Controllers.TaskChanges, Controllers.Screens;
 
 type
   TEditorActivity = (eaIdle, eaLoading, eaSaving, eaMovingBack);
@@ -50,7 +50,7 @@ type
     FService: ITaskService;
     FRunner: IBackgroundRunner;
     FNotifier: INotifier;
-    FList: ITaskListController;
+    FChanges: ITaskChanges;
     FView: ITaskEditorView;
     FTask: TTaskItem;
     FDraft: TTaskDraft;
@@ -80,7 +80,7 @@ type
     procedure ShowMoveBack;
   public
     constructor Create(const Service: ITaskService; const Runner: IBackgroundRunner;
-      const Notifier: INotifier; const List: ITaskListController);
+      const Notifier: INotifier; const Changes: ITaskChanges);
     procedure Attach(const View: ITaskEditorView);
     procedure Detach;
     procedure Open;
@@ -109,13 +109,13 @@ begin
 end;
 
 constructor TTaskEditorController.Create(const Service: ITaskService;
-  const Runner: IBackgroundRunner; const Notifier: INotifier; const List: ITaskListController);
+  const Runner: IBackgroundRunner; const Notifier: INotifier; const Changes: ITaskChanges);
 begin
   inherited Create;
   FService := Service;
   FRunner := Runner;
   FNotifier := Notifier;
-  FList := List;
+  FChanges := Changes;
 end;
 
 procedure TTaskEditorController.Attach(const View: ITaskEditorView);
@@ -187,7 +187,7 @@ var
   Id: Int64;
   Answer: TTaskItem;
 begin
-  if FIsOpen or FList.IsBusy(Task.Id) then
+  if FIsOpen or FChanges.IsBusy(Task.Id) then
     Exit;
   FIsExisting := True;
   Present(STextEditorTitleEdit);
@@ -306,10 +306,15 @@ begin
   begin
     Dismiss;
     if FIsExisting then
-      FNotifier.Success(STextToastUpdated)
+    begin
+      FNotifier.Success(STextToastUpdated);
+      FChanges.Reload;
+    end
     else
+    begin
       FNotifier.Success(STextToastCreated);
-    FList.Reload;
+      FChanges.ReloadAfterCreate;
+    end;
     Exit;
   end;
   if FIsExisting and (Failure.Status = HttpNotFound) then
@@ -372,7 +377,7 @@ begin
   begin
     Dismiss;
     FNotifier.Success(STextToastStatus.Replace('{status}', StatusLook(tsTodo).Caption));
-    FList.ReloadAfterChange(FTask.Id);
+    FChanges.ReloadAfterChange(FTask.Id);
     Exit;
   end;
   if IsOutdatedTask(Failure) then
@@ -390,7 +395,7 @@ begin
   Dismiss;
   FNotifier.Error(TaskFailureText(Failure));
   if IsOutdatedTask(Failure) then
-    FList.ReloadAfterChange(Id);
+    FChanges.ReloadAfterConflict(Id);
 end;
 
 procedure TTaskEditorController.ShowForm;

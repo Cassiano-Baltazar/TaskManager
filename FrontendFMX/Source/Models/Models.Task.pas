@@ -35,6 +35,8 @@ type
 
 /// <summary> The one step offered on a task in the list (contract 3.4). </summary>
 function NextStatus(Status: TTaskStatus): TTaskStatus;
+/// <summary> A task moves one step at a time, forward or back (contract 3.4). </summary>
+function CanStep(Current, Target: TTaskStatus): Boolean;
 
 implementation
 
@@ -48,6 +50,11 @@ const
   Next: array[TTaskStatus] of TTaskStatus = (tsDoing, tsDone, tsDoing);
 begin
   Result := Next[Status];
+end;
+
+function CanStep(Current, Target: TTaskStatus): Boolean;
+begin
+  Result := Abs(Ord(Target) - Ord(Current)) = 1;
 end;
 
 end.

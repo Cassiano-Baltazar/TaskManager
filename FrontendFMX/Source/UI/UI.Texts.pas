@@ -99,6 +99,13 @@ const
   STextErrorNetwork = 'Cannot reach the server. Check your connection and try again.';
   STextErrorNotFound = 'This task no longer exists.';
   STextErrorGeneric = 'Something went wrong. Please try again.';
+  STextViewList = 'List';
+  STextViewBoard = 'Board';
+  STextBoardTab = '{status} ({count})';
+  STextBoardLoadMore = 'Load more';
+  STextBoardLoadingMore = 'Loading...';
+  STextBoardEmptyColumn = 'No tasks';
+  STextBoardDropRefused = 'Move to Doing first.';
 
 implementation
 

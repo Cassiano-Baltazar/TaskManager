@@ -51,7 +51,6 @@ type
     procedure ApplyBreakpoint(IsDesktop: Boolean);
     procedure Arrange;
     procedure ArrangeToolbar(AvailableWidth: Single);
-    function TakeFocusFromToolbar: TControl;
     procedure ArrangeTable(Left, AvailableWidth: Single);
     procedure ArrangeContent(Left, Top, AvailableWidth: Single);
     function ArrangeList(Left, Top, AvailableWidth: Single): Single;
@@ -86,6 +85,9 @@ type
     /// <summary> A new user: nothing left of the last one, and the search ready to be typed in
     /// on the desktop. </summary>
     procedure StartSession;
+    /// <summary> Another view takes its place: nothing is left to be given back the focus, and
+    /// it opens at the top, with the filter panel closed. </summary>
+    procedure Leave;
     /// <summary> Gives the focus back when a change of the screen took it. </summary>
     procedure RestoreFocus;
     /// <summary> Keeps the end of the list above the virtual keyboard; 0 when it is hidden.
@@ -261,7 +263,7 @@ begin
   if FToolbarScrolls = FIsDesktop then
   begin
     FToolbarScrolls := not FIsDesktop;
-    Focused := TakeFocusFromToolbar;
+    Focused := TakeFocusFrom(Root, Toolbar);
     if FToolbarScrolls then
       Toolbar.Parent := Scroll
     else
@@ -274,24 +276,6 @@ begin
     Toolbar.Position.Point := PointF((Width - AvailableWidth) / 2, Space5);
   if (Focused <> nil) and Focused.ParentedVisible and Focused.AbsoluteEnabled then
     Focused.SetFocus;
-end;
-
-// A new parent drops the focus without the exit event, which would leave the ring behind: it is
-// taken from the toolbar before. Answers what had it.
-function TTaskListView.TakeFocusFromToolbar: TControl;
-var
-  Ancestor: TFmxObject;
-begin
-  Result := nil;
-  if (Root = nil) or (Root.Focused = nil) then
-    Exit;
-  Ancestor := Root.Focused.GetObject;
-  while (Ancestor <> nil) and (Ancestor <> Toolbar) do
-    Ancestor := Ancestor.Parent;
-  if Ancestor = nil then
-    Exit;
-  Result := TControl(Root.Focused.GetObject);
-  Root.SetFocused(nil);
 end;
 
 procedure TTaskListView.ArrangeTable(Left, AvailableWidth: Single);
@@ -372,7 +356,8 @@ begin
   ButtonWidth := TouchTargetMin;
   if FIsDesktop then
     ButtonWidth := WidthPagingButton;
-  Paging.SetBounds(Left, Top + Space4, AvailableWidth, HeightControl);
+  // Room under the buttons for their focus ring, where the list can be scrolled to.
+  Paging.SetBounds(Left, Top + Space4, AvailableWidth, HeightControl + FocusRingRoom);
   Start := (AvailableWidth - 2 * ButtonWidth - WidthPagingText - 2 * Space3) / 2;
   PreviousButton.SetBounds(Start, 0, ButtonWidth, HeightControl);
   PageText.SetBounds(Start + ButtonWidth + Space3, 0, WidthPagingText, HeightControl);
@@ -386,9 +371,7 @@ begin
   BottomBar.Visible := not FIsDesktop;
   if FIsDesktop then
     Exit;
-  BottomBar.SetBounds(0, Height - HeightBottomBar, Width, HeightBottomBar);
-  NewBarButton.SetBounds(Space4, (HeightBottomBar - HeightControl) / 2, Width - 2 * Space4,
-    HeightControl);
+  PlaceBottomBar(BottomBar, NewBarButton, Width, Height);
 end;
 
 procedure TTaskListView.ShowState(State: TListState; const Message: string);
@@ -503,8 +486,15 @@ begin
   CloseFilters;
   // What the last user searched for is not to be undone back.
   Toolbar.SearchInput.Clear;
-  if FIsDesktop then
+  if FIsDesktop and ParentedVisible then
     Toolbar.SearchInput.FocusInput;
+end;
+
+procedure TTaskListView.Leave;
+begin
+  FFocus.Forget;
+  CloseFilters;
+  ScrollToTop;
 end;
 
 procedure TTaskListView.RestoreFocus;

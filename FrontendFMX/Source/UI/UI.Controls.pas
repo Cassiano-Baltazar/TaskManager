@@ -8,6 +8,15 @@ uses
 
 procedure SetIcon(Icon: TPath; const PathData: string; Color: TAlphaColor);
 procedure SetBold(Text: TText);
+/// <summary> Takes the focus from what is under this part, before it changes parent: a new
+/// parent drops the focus without the exit event, which would leave the ring behind. Answers what
+/// had it, nil when the focus was elsewhere. </summary>
+function TakeFocusFrom(const Root: IRoot; Part: TFmxObject): TControl;
+/// <summary> Scrolls the boxes around a control as far as it takes to see the whole of its part,
+/// with the focus ring. Nothing moves when it is in view already. </summary>
+procedure ScrollIntoView(Control: TControl);
+/// <summary> The bar of the phone that keeps New task at hand. </summary>
+procedure PlaceBottomBar(Bar, Button: TControl; ScreenWidth, ScreenHeight: Single);
 /// <summary> Width of a text on one line, as this control writes it. </summary>
 function TextWidth(Text: TText): Single;
 /// <summary> The text as it is, when it takes no more than these lines at this width; if not, its
@@ -24,13 +33,96 @@ function QueryFrameAsControl(Frame: TControl; const IID: TGUID; out Obj): Boolea
 implementation
 
 uses
-  System.SysUtils, System.Character, System.StrUtils, System.Math, FMX.TextLayout;
+  System.SysUtils, System.Character, System.StrUtils, System.Math, FMX.TextLayout, FMX.Forms,
+  FMX.Layouts, UI.Theme;
+
+type
+  TScrollBoxAccess = class(TCustomScrollBox);
 
 const
   // Invisible moves to two corners, so that the path keeps the 24 x 24 grid when it is scaled.
   IconGrid = 'M0,0 M24,24 ';
   UnlimitedSize = 10000;
   Ellipsis = #$2026;
+
+function TakeFocusFrom(const Root: IRoot; Part: TFmxObject): TControl;
+var
+  Ancestor: TFmxObject;
+begin
+  Result := nil;
+  if (Root = nil) or (Root.Focused = nil) then
+    Exit;
+  Ancestor := Root.Focused.GetObject;
+  while (Ancestor <> nil) and (Ancestor <> Part) do
+    Ancestor := Ancestor.Parent;
+  if Ancestor = nil then
+    Exit;
+  Result := TControl(Root.Focused.GetObject);
+  Root.SetFocused(nil);
+end;
+
+// The focus may be on the inside of a part that is seen as a whole, as a field with its label.
+function PartOf(Control: TControl): TControl;
+begin
+  Result := Control;
+  while (Result.ParentControl <> nil) and not (Result is TFrame) do
+    Result := Result.ParentControl;
+end;
+
+// How far the content has yet to move: a box answers its new position at once, but moves what is
+// inside only once in a frame.
+function PendingScroll(Box: TCustomScrollBox): Single;
+begin
+  Result := TScrollBoxAccess(Box).Content.AbsoluteRect.Top - Box.AbsoluteRect.Top +
+    Box.ViewportPosition.Y;
+end;
+
+// Takes and answers the area where it is once the boxes have moved. Of one taller than the box,
+// the top is what is seen.
+function ScrollBoxTo(Box: TCustomScrollBox; const Area: TRectF): TRectF;
+var
+  View: TRectF;
+  Position, Distance: Single;
+begin
+  Result := Area;
+  Result.Offset(0, -PendingScroll(Box));
+  View := Box.AbsoluteRect;
+  if Result.Top < View.Top then
+    Distance := Result.Top - View.Top
+  else if Result.Bottom > View.Bottom then
+    Distance := Min(Result.Bottom - View.Bottom, Result.Top - View.Top)
+  else
+    Exit;
+  Position := Box.ViewportPosition.Y;
+  Box.ViewportPosition := PointF(Box.ViewportPosition.X, Position + Distance);
+  // The box stops at its ends.
+  Result.Offset(0, Position - Box.ViewportPosition.Y);
+end;
+
+procedure ScrollIntoView(Control: TControl);
+var
+  Part: TControl;
+  Area: TRectF;
+  Ancestor: TFmxObject;
+begin
+  Part := PartOf(Control);
+  Area := Part.AbsoluteRect;
+  Area.Inflate(FocusRingRoom, FocusRingRoom);
+  Ancestor := Part.Parent;
+  while Ancestor <> nil do
+  begin
+    if Ancestor is TCustomScrollBox then
+      Area := ScrollBoxTo(TCustomScrollBox(Ancestor), Area);
+    Ancestor := Ancestor.Parent;
+  end;
+end;
+
+procedure PlaceBottomBar(Bar, Button: TControl; ScreenWidth, ScreenHeight: Single);
+begin
+  Bar.SetBounds(0, ScreenHeight - HeightBottomBar, ScreenWidth, HeightBottomBar);
+  Button.SetBounds(Space4, (HeightBottomBar - HeightControl) / 2, ScreenWidth - 2 * Space4,
+    HeightControl);
+end;
 
 procedure SetIcon(Icon: TPath; const PathData: string; Color: TAlphaColor);
 begin

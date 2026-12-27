@@ -5,8 +5,8 @@ interface
 
 uses
   Controllers.App, Controllers.Login, Controllers.TaskList, Controllers.TaskActions,
-  Controllers.TaskEditor, Controllers.Messages, Services.Api, Services.Background, Services.Http, Services.Session,
-  Services.Settings;
+  Controllers.TaskEditor, Controllers.TaskBoard, Controllers.TaskScreen, Controllers.Messages,
+  Services.Api, Services.Background, Services.Http, Services.Session, Services.Settings;
 
 type
   /// <summary> The screens the controllers drive. </summary>
@@ -14,6 +14,8 @@ type
     App: IAppView;
     Login: ILoginView;
     TaskList: ITaskListView;
+    Board: ITaskBoardView;
+    TaskScreen: ITaskScreenView;
     DeleteQuestion: IDeleteView;
     Editor: ITaskEditorView;
     Notifier: INotifier;
@@ -36,15 +38,20 @@ type
     FTransport: IHttpTransport;
     FStore: ISessionStore;
     FTaskList: ITaskListController;
+    FBoard: ITaskBoardController;
+    FTaskScreen: ITaskScreenController;
     FTaskActions: ITaskActionsController;
     FTaskEditor: ITaskEditorController;
-    procedure ComposeTasks(const Api: IApiClient; const Views: TAppViews);
+    procedure ComposeTasks(const Api: IApiClient; const Views: TAppViews;
+      const Settings: ISettings);
   public
     constructor Create(const Views: TAppViews; const Services: TAppServices);
     destructor Destroy; override;
     property Login: ILoginController read FLogin;
     property App: IAppController read FApp;
     property TaskList: ITaskListController read FTaskList;
+    property Board: ITaskBoardController read FBoard;
+    property TaskScreen: ITaskScreenController read FTaskScreen;
     property TaskActions: ITaskActionsController read FTaskActions;
     property TaskEditor: ITaskEditorController read FTaskEditor;
   end;
@@ -52,7 +59,8 @@ type
 implementation
 
 uses
-  Services.Http.Net, Services.Auth, Services.Tasks;
+  Services.Http.Net, Services.Auth, Services.Tasks, Controllers.Screens, Controllers.TaskChanges,
+  Controllers.TaskFilters;
 
 const
   // Android blocks plain HTTP in a Release build (contract 2.8).
@@ -81,21 +89,33 @@ begin
   FLogin.Attach(Views.Login);
   FApp := TAppController.Create(FStore, Auth, FRunner, FLogin);
   FApp.Attach(Views.App);
-  ComposeTasks(Api, Views);
+  ComposeTasks(Api, Views, Services.Settings);
 end;
 
-procedure TAppComposition.ComposeTasks(const Api: IApiClient; const Views: TAppViews);
+// The list and the board share the filters and what is being sent; a change of a task goes
+// through the screen, to the view on it.
+procedure TAppComposition.ComposeTasks(const Api: IApiClient; const Views: TAppViews;
+  const Settings: ISettings);
 var
   Service: ITaskService;
+  Filters: ITaskFilters;
+  Sending: ISendingTasks;
 begin
   Service := TTaskService.Create(Api);
-  FTaskList := TTaskListController.Create(Service, FRunner, Views.Notifier);
+  Filters := TTaskFilters.Create;
+  Sending := TSendingTasks.Create;
+  FTaskList := TTaskListController.Create(Service, FRunner, Views.Notifier, Filters, Sending);
   FTaskList.Attach(Views.TaskList);
-  FTaskActions := TTaskActionsController.Create(Service, FRunner, Views.Notifier, FTaskList);
+  FBoard := TTaskBoardController.Create(Service, FRunner, Views.Notifier, Filters, Sending);
+  FBoard.Attach(Views.Board);
+  FTaskScreen := TTaskScreenController.Create(FTaskList, FBoard, Filters, Sending, Settings);
+  FTaskScreen.Attach(Views.TaskScreen);
+  FTaskActions := TTaskActionsController.Create(Service, FRunner, Views.Notifier, FTaskScreen);
   FTaskActions.Attach(Views.DeleteQuestion);
-  FTaskEditor := TTaskEditorController.Create(Service, FRunner, Views.Notifier, FTaskList);
+  FBoard.SendThrough(FTaskActions as ITaskMover);
+  FTaskEditor := TTaskEditorController.Create(Service, FRunner, Views.Notifier, FTaskScreen);
   FTaskEditor.Attach(Views.Editor);
-  FApp.Follow(FTaskList);
+  FApp.Follow(FTaskScreen as ISignedInScreen);
   FApp.Follow(FTaskActions);
   FApp.Follow(FTaskEditor);
 end;
@@ -109,6 +129,8 @@ begin
   FApp.Detach;
   FTaskEditor.Detach;
   FTaskActions.Detach;
+  FTaskScreen.Detach;
+  FBoard.Detach;
   FTaskList.Detach;
   FStore.Finish(FStore.Current.Id, seSignedOut);
   FTransport.Shutdown;

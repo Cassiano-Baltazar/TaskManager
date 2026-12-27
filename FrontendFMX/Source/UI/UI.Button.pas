@@ -8,7 +8,9 @@ uses
   System.Classes, System.UITypes, FMX.Types, FMX.Controls, FMX.Forms, FMX.Objects;
 
 type
-  TButtonKind = (btPrimary, btSecondary, btLink, btIcon, btDanger);
+  /// <summary> A segment is half of the view switch and a tab one of the column tabs: both can
+  /// be the selected one. </summary>
+  TButtonKind = (btPrimary, btSecondary, btLink, btIcon, btDanger, btSegment, btTab);
 
   TUIButton = class(TFrame)
     Surface: TRectangle;
@@ -23,7 +25,11 @@ type
     FAvailable: Boolean;
     FFocusedBefore: TControl;
     FHasLeadingIcon: Boolean;
+    FSelected: Boolean;
     procedure SetAvailable(Value: Boolean);
+    procedure SetSelected(Value: Boolean);
+    procedure ApplySegmentLook;
+    procedure ApplyTabLook;
     procedure ArrangeLeadingIcon;
     procedure ApplyTheme;
     procedure ApplyLook;
@@ -45,8 +51,13 @@ type
     function QueryInterface(const IID: TGUID; out Obj): HResult; override; stdcall;
     procedure Setup(Kind: TButtonKind; const Text: string);
     procedure SetupIcon(const PathData, AccessibleName: string);
+    /// <summary> One half of a pair joined in the middle: rounded on the outer side only.
+    /// </summary>
+    procedure SetupSegment(const Text: string; IsFirst: Boolean);
     /// <summary> A caption with an icon before it, the two centered. </summary>
     procedure SetupWithIcon(Kind: TButtonKind; const Text, PathData: string);
+    /// <summary> Of a segment or a tab. </summary>
+    property Selected: Boolean read FSelected write SetSelected;
     /// <summary> False looks disabled and does nothing, but keeps the focus. </summary>
     property Available: Boolean read FAvailable write SetAvailable;
     /// <summary> What had the focus before a press of the pointer gave it to this button.
@@ -98,9 +109,21 @@ const
     (ColorSurface, ColorPrimarySubtle),
     (TAlphaColors.Null, ColorPrimarySubtle),
     (TAlphaColors.Null, ColorPrimarySubtle),
-    (ColorDanger, ColorDangerHover));
+    (ColorDanger, ColorDangerHover),
+    (ColorSurface, ColorPrimarySubtle),
+    (TAlphaColors.Null, ColorPrimarySubtle));
 begin
   Surface.Fill.Color := Fills[FKind, FHovered or Pressed];
+  if FKind = btSegment then
+  begin
+    ApplySegmentLook;
+    Exit;
+  end;
+  if FKind = btTab then
+  begin
+    ApplyTabLook;
+    Exit;
+  end;
   if FKind = btSecondary then
   begin
     Surface.Stroke.Kind := TBrushKind.Solid;
@@ -111,6 +134,61 @@ begin
     Surface.Stroke.Kind := TBrushKind.None;
   if FKind in [btPrimary, btDanger] then
     CaptionText.TextSettings.FontColor := ColorOnPrimary;
+end;
+
+procedure TUIButton.ApplySegmentLook;
+begin
+  Surface.Stroke.Kind := TBrushKind.Solid;
+  Surface.Stroke.Color := ColorBorderStrong;
+  Surface.Stroke.Thickness := BorderWidth;
+  if FSelected then
+  begin
+    Surface.Fill.Color := ColorPrimary;
+    CaptionText.TextSettings.FontColor := ColorOnPrimary;
+  end
+  else
+    CaptionText.TextSettings.FontColor := ColorText;
+end;
+
+// Only the line under it: thicker and in the primary colour when selected.
+procedure TUIButton.ApplyTabLook;
+begin
+  // Inside the tab: the last one reaches the scroll bar of the page, which would cover the ring.
+  FocusRing.Margins.Rect := TRectF.Empty;
+  Surface.Sides := [TSide.Bottom];
+  Surface.XRadius := 0;
+  Surface.YRadius := 0;
+  Surface.Stroke.Kind := TBrushKind.Solid;
+  if FSelected then
+  begin
+    Surface.Stroke.Color := ColorPrimary;
+    Surface.Stroke.Thickness := FocusWidth;
+    CaptionText.TextSettings.FontColor := ColorText;
+  end
+  else
+  begin
+    Surface.Stroke.Color := ColorBorder;
+    Surface.Stroke.Thickness := BorderWidth;
+    CaptionText.TextSettings.FontColor := ColorTextMuted;
+  end;
+end;
+
+procedure TUIButton.SetupSegment(const Text: string; IsFirst: Boolean);
+begin
+  Setup(btSegment, Text);
+  if IsFirst then
+    Surface.Corners := [TCorner.TopLeft, TCorner.BottomLeft]
+  else
+  begin
+    Surface.Corners := [TCorner.TopRight, TCorner.BottomRight];
+    Surface.Sides := [TSide.Top, TSide.Right, TSide.Bottom];
+  end;
+end;
+
+procedure TUIButton.SetSelected(Value: Boolean);
+begin
+  FSelected := Value;
+  ApplyLook;
 end;
 
 procedure TUIButton.Setup(Kind: TButtonKind; const Text: string);
@@ -169,6 +247,8 @@ end;
 procedure TUIButton.SetText(const Value: string);
 begin
   CaptionText.Text := Value;
+  if FHasLeadingIcon then
+    ArrangeLeadingIcon;
 end;
 
 procedure TUIButton.KeyDown(var Key: Word; var KeyChar: WideChar; Shift: TShiftState);

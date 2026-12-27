@@ -1,0 +1,88 @@
+object BoardColumnView: TBoardColumnView
+  Size.Width = 389.000000000000000000
+  Size.Height = 560.000000000000000000
+  Size.PlatformDefault = False
+  object Surface: TRectangle
+    Align = Contents
+    Fill.Kind = None
+    HitTest = False
+    Size.Width = 389.000000000000000000
+    Size.Height = 560.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Color = xFFD1D5DB
+    XRadius = 8.000000000000000000
+    YRadius = 8.000000000000000000
+  end
+  inline StatusChip: TUIChip
+    Position.X = 8.000000000000000000
+    Position.Y = 18.000000000000000000
+    Size.Width = 96.000000000000000000
+    Size.Height = 24.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 0
+  end
+  object TotalText: TText
+    HitTest = False
+    Position.X = 112.000000000000000000
+    Position.Y = 8.000000000000000000
+    Size.Width = 269.000000000000000000
+    Size.Height = 44.000000000000000000
+    Size.PlatformDefault = False
+    Text = '-'
+    TextSettings.Font.Size = 14.000000000000000000
+    TextSettings.FontColor = xFF4B5563
+    TextSettings.WordWrap = False
+    TextSettings.HorzAlign = Leading
+  end
+  object Body: TVertScrollBox
+    Position.X = 4.000000000000000000
+    Position.Y = 60.000000000000000000
+    Size.Width = 384.000000000000000000
+    Size.Height = 492.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 1
+    Viewport.Width = 384.000000000000000000
+    Viewport.Height = 492.000000000000000000
+    object Content: TLayout
+      Position.X = 4.000000000000000000
+      Size.Width = 365.000000000000000000
+      Size.Height = 240.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 0
+      inline StateBlock: TUIStateBlock
+        Size.Width = 365.000000000000000000
+        Size.Height = 116.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 0
+      end
+      object EmptyText: TText
+        HitTest = False
+        Size.Width = 365.000000000000000000
+        Size.Height = 68.000000000000000000
+        Size.PlatformDefault = False
+        Text = 'No tasks'
+        TextSettings.Font.Size = 14.000000000000000000
+        TextSettings.FontColor = xFF4B5563
+        Visible = False
+      end
+      inline MoreButton: TUIButton
+        Cursor = crHandPoint
+        Position.Y = 196.000000000000000000
+        Size.Width = 365.000000000000000000
+        Size.Height = 44.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 1
+        OnClick = MoreClick
+        inherited Surface: TRectangle
+          Fill.Color = claWhite
+          Size.Width = 365.000000000000000000
+        end
+        inherited CaptionText: TText
+          Size.Width = 365.000000000000000000
+          Text = 'Load more'
+          TextSettings.FontColor = xFF1D4ED8
+        end
+      end
+    end
+  end
+end

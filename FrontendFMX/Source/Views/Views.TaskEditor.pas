@@ -29,6 +29,7 @@ type
     MoveBackButton: TUIButton;
     HintText: TText;
     DatesText: TText;
+    PageEnd: TLayout;
     Footer: TRectangle;
     CancelButton: TUIButton;
     SaveButton: TUIButton;
@@ -89,8 +90,6 @@ uses
 const
   WidthDialogButton = 112;
   WidthCounter = 56;
-  // Room for the focus ring inside the scroll box.
-  FocusRingRoom = Space1;
 
 constructor TTaskEditorView.Create(AOwner: TComponent);
 begin
@@ -277,6 +276,8 @@ begin
   DatesText.Visible := FHasTask;
   if FHasTask then
     Result := ArrangeStatus(Left, Result + Space4, AvailableWidth);
+  // Room under the last field for its focus ring, where the body can be scrolled to.
+  PageEnd.SetBounds(Left, Result, AvailableWidth, FocusRingRoom);
 end;
 
 function TTaskEditorView.ArrangeStatus(Left, Top, AvailableWidth: Single): Single;

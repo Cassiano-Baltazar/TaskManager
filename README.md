@@ -1,5 +1,7 @@
 # TaskManager
 
+[![Web client](https://github.com/Cassiano-Baltazar/TaskManager/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/Cassiano-Baltazar/TaskManager/actions/workflows/web.yml)
+
 A task manager with a REST API in Delphi and two clients that share its contract and design: a web app in Angular and an
 app in Delphi FMX for Windows and Android.
 
@@ -213,3 +215,7 @@ does not change the exit code, so also look for "unexpected memory leak" in the 
 
 In `FrontendWeb/`: `npm run lint`, `npm test` and `npm run build`. With the API running, `npm run e2e` tests the screens in
 Microsoft Edge, in desktop and phone sizes.
+
+GitHub Actions runs the lint, the unit tests and the build of the web client on every pull request and on every push to
+`main`. The Delphi tests and the `e2e` tests run locally only
+([decision 0009](docs/decisions/0009-automatic-checks-web-only.md)).

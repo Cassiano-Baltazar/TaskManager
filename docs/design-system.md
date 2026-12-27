@@ -1,6 +1,7 @@
 # TaskManager design system
 
-**Status: Accepted** by the user on 2026-12-26
+**Status: Accepted** by the user on 2026-12-26. The Kanban board additions of 2026-12-27 (mainly sections 3.11 to 3.14 and
+4.6 to 4.9) follow decision 0008: scope by the user, screen details by ui-designer.
 
 Single visual reference for the two clients: Angular (web) and Delphi 13 FMX (Windows + Android). Both have the same
 features, layouts, tokens and texts. Light theme only. API behaviour is defined in `docs/api-contract.md`; where a screen
@@ -26,6 +27,12 @@ Rule: a screen never hard-codes a color, size or text. It uses a token (section 
 | Reopen | **Reopen** on a Done task | Done > Doing (contract 3.4). Same feedback as **Change status**; the API clears `finished`. |
 | Move back | **Edit** on a Doing task > **Move back** in the editor | Doing > To do. No confirmation. Editor closes, toast `toast.status`, current page reloads. |
 | Delete | **Delete** on a task > confirmation dialog > **Delete** | Toast `toast.deleted`, page reloads. |
+| Switch view | **List** / **Board** in the app bar | The task screen changes between the list and the board (3.11). The choice is remembered on the device. |
+| Move on the board | **Start**, **Complete**, **Reopen** or **Move back** on the card | Same as **Change status**; the task goes to the column of its new status. |
+| Drag (desktop) | Drag a card to the next column, forward or back | The card moves at once; toast `toast.status`, or it returns with an error toast (4.8). |
+| More tasks | **Load more** at the end of a column | The next 20 tasks of that status are added to the column. |
+
+On the board, "the list" and "page" in this section mean its three columns and what each has loaded (4.9).
 
 General rules for every call:
 
@@ -33,7 +40,7 @@ General rules for every call:
 - A status change answered with 409 (another user changed the task first): error toast with the API message, list reloads.
 - A 404 on edit, status change or delete: error toast `error.notFound`, list reloads.
 - A status change that fails with 500 or a network error: error toast with the API message or `error.network`, list
-  unchanged. **Move back** uses the editor banner instead (4.4).
+  unchanged. **Move back** in the editor uses the editor banner instead (4.4).
 - A reload that fails while a list is on screen: keep the list and show an error toast. The "Load failed" block is only
   for when there is no list to show.
 - A 400 on the list: show the first `errors[].message`, or `message` when there is none.
@@ -123,7 +130,7 @@ Computed from the values above. Text needs at least 4.5:1; borders, focus ring a
 | color-priority-high | color-surface | 8.31:1 | 4.5:1 | High chip (text and border) |
 | color-border-strong | color-surface | 4.83:1 | 3:1 | Control border (non-text) |
 | color-border-strong | color-background | 4.39:1 | 3:1 | Control border on the page (non-text) |
-| color-primary | color-background | 6.08:1 | 3:1 | Focus ring (non-text) |
+| color-primary | color-background | 6.08:1 | 3:1 | Focus ring, drop target outline (non-text) |
 
 ### 2.3 Typography
 
@@ -161,9 +168,10 @@ The CSS variable holds the size only; weight is set by the component.
 | touch-target-min | `--touch-target-min` | `TouchTargetMin` | 44 x 44 |
 | height-chip | `--height-chip` | `HeightChip` | 24 |
 | width-chip | `--width-chip` | `WidthChip` | 96 |
+| width-segment | `--width-segment` | `WidthSegment` | 64 (each half of the view switch) |
 | height-app-bar | `--height-app-bar` | `HeightAppBar` | 56 |
 | height-row | `--height-row` | `HeightRow` | 56 (desktop table row) |
-| height-card | `--height-card` | `HeightCard` | 180 (phone task card) |
+| height-card | `--height-card` | `HeightCard` | 180 (phone task card, board card) |
 | width-dialog | `--width-dialog` | `WidthDialog` | 480 (maximum) |
 | width-login | `--width-login` | `WidthLogin` | 360 (maximum) |
 | size-icon | `--size-icon` | `SizeIcon` | 20 (14 inside chips) |
@@ -206,7 +214,7 @@ Height 44, radius-md, horizontal padding 16, `font-label` bold, one line.
 | Variant | Normal | Hover / pressed | Use |
 |---|---|---|---|
 | Primary | fill primary, text on-primary | fill primary-hover | Sign in, New task, Save, Try again |
-| Secondary | fill surface, border border-strong, text primary (padding 12 in the task status action, so "Complete" fits in 96) | fill primary-subtle | Cancel, Filters, paging, Start / Complete / Reopen, Move back |
+| Secondary | fill surface, border border-strong, text primary (padding 12 in the task status action, so "Complete" fits in 96) | fill primary-subtle | Cancel, Filters, paging, Start / Complete / Reopen, Move back, Load more |
 | Danger | fill danger, text on-primary | fill danger-hover | Confirm delete only |
 
 Loading: the button is disabled and its text changes (`Signing in...`, `Saving...`, `Deleting...`, `Moving back...`).
@@ -246,8 +254,8 @@ Android. Every chip has icon and text, so color is never the only information. T
 
 ### 3.5 Task row (desktop) and task card (phone)
 
-Status action by status: To do = **Start**, Doing = **Complete**, Done = **Reopen**. Doing > To do is rarer, so its
-button, **Move back**, is only in the task editor (4.4).
+Status action by status: To do = **Start**, Doing = **Complete**, Done = **Reopen**. Doing > To do is rarer, so in the
+list its button, **Move back**, is only in the task editor (4.4). The board card also has it (3.13).
 
 Row: height 56, divider color-border, padding 16, column gap 12. No row hover and no row click: actions are explicit.
 
@@ -300,12 +308,14 @@ State block: centered in the list area, padding 32, title `font-body` bold, mess
 | First load | 32 spinner + `list.loading` | none |
 
 Reload (search, filter, page, after a change): keep the current list, show a 20 spinner beside the task count and disable
-paging. Spinner: CSS ring / `TAniIndicator`, in `color-primary` where the platform allows.
+paging. Spinner: CSS ring / `TAniIndicator`, in `color-primary` where the platform allows. The board shows these states
+per column (3.12).
 
 ### 3.9 Paging
 
-Row under the list, centered: **Previous**, `paging.position`, **Next** (secondary; on phone icon buttons with the
-chevrons). Disabled at the first / last page. Hidden when there is one page or none. Page size: 20, the contract default (no selector).
+List only (the board uses **Load more**). Row under the list, centered: **Previous**, `paging.position`, **Next**
+(secondary; on phone icon buttons with the chevrons). Disabled at the first / last page. Hidden when there is one page or
+none. Page size: 20, the contract default (no selector).
 The total (`list.count`) is shown above the list.
 
 ### 3.10 App bar
@@ -313,6 +323,95 @@ The total (`list.count`) is shown above the list.
 Height 56, surface, bottom border color-border, padding 16. Left: `app.title` in `font-title`. Right: `user.userName`
 from the login response (desktop only, muted) and **Sign out** (desktop: secondary button; phone: icon button). On the phone editor:
 back icon button and the editor title.
+On the task screen, the view switch (3.11) stands space-2 to the right of `app.title`.
+
+### 3.11 View switch (List / Board)
+
+In the app bar, on the task screen only (not on the login, nor in the phone editor, whose app bar shows back and title).
+Same place on desktop and phone, and it does not scroll away. It fits at 360 wide.
+
+- Two joined segments, `view.list` then `view.board`, each `width-segment` x 44, `font-label` bold. 1 border
+  border-strong around the pair, radius-md on the outer corners only.
+- Selected: fill primary, text on-primary. Not selected: fill surface, text primary, fill primary-subtle on hover / press.
+- Keyboard: each segment is a Tab stop, Enter / Space presses it (order: **List**, **Board**, **Sign out**). Pressing the
+  selected one does nothing. Focus as in the introduction of this section.
+- Web: a `role="group"` with `aria-label` `view.label`; each button has `aria-pressed`.
+- Default **List**. The choice is remembered on the device (web: `localStorage` key `taskmanager.view`, `list` or `board`;
+  FMX: `[View] Mode` in the settings ini), so it survives reload, sign out, session expiry and restart. It is not per user.
+  It is written only when a segment is pressed. A missing, unknown or unreadable value means **List**.
+
+On switching:
+
+| Item | Behaviour |
+|---|---|
+| Search, Priority, Sort by | Kept. |
+| Status filter | The board has none (the columns are the statuses). Opening the board sets it to `list.all`, and it is still All back in the list. So **Clear filters** and `Filters (n)` count only what is on screen. |
+| Tasks | The view opened loads anew, scrolled to the top: list at page 1; board with the first 20 of each column, on the phone tab To do. |
+| Focus | Stays on the segment pressed. |
+| A change still being sent | Not cancelled: its toast appears and the view on screen reloads. |
+
+### 3.12 Board column (desktop)
+
+Panel with 1 border color-border, radius-md, padding 8, no fill of its own (the page background shows). One per status, in
+the order To do, Doing, Done.
+
+- Header, height 44: status chip (3.4), 8, total of the column (`font-label`, muted), which is `totalResults` of its call.
+  No total before the first answer. The header is a heading whose accessible name is `board.columnLabel`, for example
+  `To do: 12 tasks`.
+- Body: the cards (3.13), gap 8, in a list named by the heading; **Load more** after the last one. The body scrolls; the
+  header stays.
+
+| State | Body |
+|---|---|
+| First load | 32 spinner and `list.loading`, centered. |
+| Reload | Keeps its cards; the spinner is the one beside the task count (3.8). |
+| Empty | `board.emptyColumn`, or `noResults.title` when search or priority is active: `font-label` muted, centered, padding 24. No button (**New task** and **Clear filters** are in the toolbar). |
+| Load failed, no cards | State block (3.8): `loadError.title`, API message or `error.network`, **Try again**, which reloads all three columns. |
+| Reload failed, has cards | Keeps them; error toast (section 1). |
+
+The columns load and fail independently.
+
+**Load more** (secondary, full width of the body): shown while the column has fewer tasks than its total. It asks for the
+next page of that status (20, same search, priority and sort) and adds it at the end; a task already in the column is not
+added twice. If the column still holds a moved card that was not reloaded since (its reload failed), **Load more**
+reloads the column instead of asking for the next page, which would skip a task. While it runs it is disabled and
+reads `board.loadingMore`. If it fails: error toast, button enabled again.
+
+### 3.13 Board card
+
+Height `height-card` (180), surface, elevation-flat, radius-md, padding 12. No status chip: the column (desktop) or the
+tab (phone) says the status. From top:
+
+| Part | Height | Content |
+|---|---|---|
+| Description | 48 | `font-body`, 2 lines, ellipsis; full text as tooltip (desktop). |
+| Priority and icons | 44 | Priority chip (left); 20 spinner while busy, **Edit**, **Delete** icon buttons (right). |
+| Date | 16 | `font-caption` muted: `card.finished` on a Done task, else `card.created`. |
+| Gap | 4 | |
+| Status buttons | 44 | Two equal halves, gap 8, both secondary. |
+
+The button stands on the side of the column it sends the task to:
+
+| Status | Left half (back) | Right half (forward) |
+|---|---|---|
+| To do | empty | **Start** |
+| Doing | **Move back** (`editor.moveBack`) | **Complete** |
+| Done | **Reopen** | empty |
+
+- Busy (a change of this task is being sent, or the columns are behind it): the buttons and icons are disabled, keep
+  their texts and keep the focus, and the spinner shows. After a button the card stays in its column until the columns
+  reload; only a drag moves it at once (4.8).
+- **Move back** on a card: no confirmation, toast `toast.status`, and failures behave as for any status change (section 1),
+  not as in the editor.
+- A double click or a held Enter counts once on every status button.
+- **Edit** and **Delete** have the accessible names of 3.1. The editor is the same as in the list, **Move back** included.
+
+### 3.14 Column tabs (phone)
+
+Three tabs of equal width across the content, height 44, `font-label` bold, text `board.tab` (`To do (12)`); only the
+status name until the total is known. Selected: text primary, 2 bottom border primary. Not selected: text muted, 1 bottom
+border color-border, fill primary-subtle on press. Web: a group of buttons with `aria-pressed`, like the view switch.
+The three columns are loaded on the phone too, for their totals.
 
 ## 4. Screens
 
@@ -345,7 +444,7 @@ Desktop and phone: one centered column
 ### 4.2 Task list, desktop
 
 ```
-+ TaskManager ------------------------------------------- maria [Sign out] +
++ TaskManager [#List#| Board] ---------------------------- maria [Sign out] +
   Search            Status       Priority     Sort by
   [______________]  [All     v]  [All     v]  [Newest first   v]  [+ New task]
   Clear filters                                        23 tasks
@@ -367,7 +466,7 @@ Desktop and phone: one centered column
 ### 4.3 Task list, phone
 
 ```
-+ TaskManager               [logout] +
++ TaskManager [#List#|Board] [logout]+
 | Search [______________]            |
 | [Filters (2)]            23 tasks  |
 |  (open: Status, Priority, Sort by, |
@@ -442,6 +541,109 @@ Desktop                                   Phone
 
 Same dialog on desktop and phone (3.6, 3.7). On Android the back button closes, in order: dialog, editor, filter panel;
 on the list it sends the app to the background.
+
+### 4.6 Board, desktop
+
+```
++ TaskManager [ List |#Board#] ----------------------------------- maria [Sign out] +
+  Search                                    Priority     Sort by
+  [______________________________________]  [All     v]  [Newest first   v]  [+ New task]
+  Clear filters                                                                 23 tasks
+  +------------------------+   +------------------------+   +------------------------+
+  | [o To do]  12          |   | [o Doing]  3           |   | [v Done]  8            |
+  | +--------------------+ |   | +--------------------+ |   | +--------------------+ |
+  | | Prepare the demo   | |   | | Fix the login      | |   | | Write the README   | |
+  | | [^ High]      E  D | |   | | [- Medium]    E  D | |   | | [v Low]       E  D | |
+  | | Created 26 Dec 2026| |   | | Created 26 Dec 2026| |   | | Finished 27 Dec .. | |
+  | |          [ Start ] | |   | | [Move back][Compl.]| |   | | [Reopen]           | |
+  | +--------------------+ |   | +--------------------+ |   | +--------------------+ |
+  | [     Load more      ] |   |                        |   |                        |
+  +------------------------+   +------------------------+   +------------------------+
+```
+
+- Page padding and toolbar as in 4.2, without **Status**: **Search** takes its room. **Clear filters** as in 4.2.
+- The task count is the sum of the three totals; it is empty until all three are known.
+- Three equal columns, gap 16: about 314 wide at 1024, 389 from 1248 on (so at 1366 and wider; content max 1200).
+  On the web the page keeps the width of its scrollbar free, so the columns can be about 5 narrower at 1024.
+- The columns fill the height under the toolbar; each body scrolls on its own and the page does not. A column is never
+  lower than its header and one card; in a lower window the page scrolls.
+
+### 4.7 Board, phone
+
+```
++ TaskManager [List|#Board#] [logout]+
+| Search [______________]            |
+| [Filters (1)]            23 tasks  |
+|  (open: Priority, Sort by,         |
+|   Clear filters, stacked)          |
+|  To do (12)   Doing (3)   Done (8) |
+|  ==========                        |
+| +--------------------------------+ |
+| | Prepare the demo               | |
+| | [^ High]                 E   D | |
+| | Created 26 Dec 2026            | |
+| |                 [    Start   ] | |
+| +--------------------------------+ |
+| [            Load more           ] |
++------------------------------------+
+| [          + New task            ] |
++------------------------------------+
+```
+
+- One column at a time, chosen with the tabs (3.14). No column panel or header: the tab is the header. The states and
+  **Load more** of 3.12 apply to the column shown.
+- As in 4.3, search, filters, tabs, cards and **Load more** scroll together; app bar and bottom bar are fixed.
+- The board opens on To do. The tab stays as chosen, also after a status change; creating a task selects To do, where it
+  is.
+- No swipe between tabs and no drag: status changes only with the card buttons (and the editor).
+- Crossing 1024 keeps the loaded tasks: nothing is reloaded.
+
+### 4.8 Moving cards by drag (desktop)
+
+Web from 1024 wide, and FMX on Windows from 1024 wide. Never FMX on Android (a wide tablet uses the buttons). On a touch
+screen the web starts a drag only after a press of 300 ms, so that swiping still scrolls.
+
+| Moment | Behaviour |
+|---|---|
+| Start | Press on a card, outside its buttons, and move 5. Cursor grab / grabbing. A busy card cannot be dragged, and until a dragged move ends (answer and reload) no other card can. |
+| Lifted | A copy of the card follows the pointer: same size, 2 border primary, no shadow. Its place in the source column stays as an empty slot (1 dashed border-strong, radius-md). |
+| Allowed column | The next status, forward or back (contract 3.4). The whole panel, header included, gets a 2 dashed primary border; under the pointer also fill primary-subtle. |
+| Refused column | Two steps away (To do and Done, either way): no highlight, cursor not-allowed, and its header shows `board.dropRefused` (`font-label` muted) instead of the total, for the whole drag and not only while the pointer is over it. |
+| Drop on an allowed column | The card goes to the **top** of that column, which scrolls to the top; totals change by one; the card shows the buttons of the new status, busy. The status is sent. |
+| Drop anywhere else | The card returns. Nothing is sent. |
+| Escape, window loses focus or narrows below 1024, or the system takes the touch over | The drag is cancelled: the card returns, nothing is sent. |
+| Auto-scroll | None: the whole column is the target and the three are always on screen. |
+| Success | Toast `toast.status`; the columns reload and the card takes its place in the sort order. If that is beyond what the column has loaded, it is not shown (the total includes it). If the reload fails, it stays at the top of the new column. |
+| 409 | Card back, totals restored, error toast with the API message; columns reload, which shows where another user put it. |
+| 404 | Card back, error toast `error.notFound`; columns reload, which removes it. |
+| 500 or network error | Card back to its place, totals restored, error toast with the API message or `error.network`. No reload. |
+
+There is no order by hand: where a card is dropped inside a column does not matter. A drag of a card that does not hold
+the keyboard focus never moves it; when the dragged card holds it, the focus stays with that task (its status button in
+the new column, or where it was after a cancel or a rollback), as in 4.9.
+There is no drag by keyboard: the card buttons do the same.
+
+### 4.9 Board behaviour
+
+- Search, Priority and Sort by apply to the three columns: each goes back to its first 20, scrolled to the top. The API
+  has no sort by finished date, so Done is sorted like the others.
+- After a successful status change, create, edit or delete, and after a 409 or 404, **all three** columns reload. Each keeps its
+  scroll position and asks in one call for as many pages of 20 as it had loaded, up to 100 tasks (contract 4.1); a column
+  that had more goes back to 100.
+- A late answer never overwrites a newer one, column by column.
+- Changes of other users are handled as in the list (section 1): 409 and 404 show the toast and reload.
+- Screen reader (web): no new live region. Every result is a toast, which is already announced, and the task count
+  announces the total after a search or filter.
+
+Keyboard focus:
+
+| After | Focus goes to |
+|---|---|
+| Status button, or **Move back** in the editor | The status button of the new status (**Start**, **Complete** or **Reopen**) of that task, scrolled into view. Phone: **New task**, as the task left the tab. |
+| Edit | **Edit** of that task; **New task** if it is no longer shown. |
+| Create, delete, **Try again**, **Clear filters** | **New task**. |
+| Failed status change | Where it was. After a 409 on the board the card changes column, so **Edit** of that task. |
+| **Load more** | Stays on it; **New task** when it goes away. |
 
 ## 5. Status and priority values
 
@@ -555,6 +757,15 @@ as fallbacks.
 | error.network | Cannot reach the server. Check your connection and try again. |
 | error.notFound | This task no longer exists. |
 | error.generic | Something went wrong. Please try again. |
+| view.label | View |
+| view.list | List |
+| view.board | Board |
+| board.columnLabel | {status}: {count} (`{count}` is `list.countOne` or `list.count`) |
+| board.tab | {status} ({count}) |
+| board.loadMore | Load more |
+| board.loadingMore | Loading... |
+| board.emptyColumn | No tasks |
+| board.dropRefused | Move to Doing first. |
 
 ## 7. Mapping to Angular and FMX
 
@@ -567,6 +778,11 @@ as fallbacks.
 | Select | native `<select>` | `TComboBox`, styled in the shared `TStyleBook` |
 | Chips | `app-status-chip`, `app-priority-chip` | frames: `TRectangle` (`XRadius` = height / 2) + `TPath` + `TText` |
 | Table / cards | `<table>` / list of cards (media query) | `TVertScrollBox` with one frame per task (row frame and card frame) |
+| View switch | two buttons with `aria-pressed` in the app bar | two button frames; `TRectangle.Corners` for the joined look |
+| View choice | `localStorage` | `ISettings` (settings ini) |
+| Board columns | three `<section>` with `<h2>` and `<ul>`; tabs by media query | three panels, each a `TVertScrollBox`; one shown, with the tabs, below 1024 |
+| Board card | own component, same buttons and facades as the list | third layout of the task item frame |
+| Drag and drop | `@angular/cdk/drag-drop`: one `cdkDropList` per column, not connected, so the empty slot stays in the source (`cdkDropListSortingDisabled`, auto-scroll disabled); the target column is found by the pointer position, header included; `cdkDragStartDelay` for touch. Escape and blur are not built in: the drag is forgotten and released through `DragDropRegistry.pointerUp` (@docs-private: check on CDK upgrades) | RTL / FMX only: mouse capture on the card, a bitmap of the card as the copy, hit test of the column rectangles; `crNo`; Escape handled before what `Views.Main` closes |
 | Text | CSS | `TText` (or `TLabel` with `StyledSettings` cleared); ellipsis with `Trimming` |
 | Dialog | native `<dialog>` + `showModal()`; `::backdrop` = scrim | overlay `TLayout`: scrim `TRectangle` + centered panel (not `TDialogService`) |
 | Phone editor | the same form component, full screen under 1024 | the same editor frame, aligned `Client` |
@@ -577,9 +793,10 @@ as fallbacks.
 | Keyboard / back | `keydown`, dialog `cancel` event | `OnKeyUp` (`vkReturn`, `vkEscape`, `vkHardwareBack`), `OnVirtualKeyboardShown` |
 
 Check early on a real Android screen: combo box styling, icon paths, two-line ellipsis, and that the app bar and bottom
-bar stay clear of the system bars.
+bar stay clear of the system bars. For the board, try the drag first on both clients (copy, Escape, refused column).
 
 ## 8. Out of scope
 
-Dark theme, drag-and-drop board, animations beyond button feedback and spinner, infinite scroll, swipe gestures,
-page-size selector, bulk actions, "discard changes?" prompt.
+Dark theme, animations beyond button feedback and spinner, infinite scroll, swipe gestures, page-size selector, bulk
+actions, "discard changes?" prompt. On the board: order by hand inside a column, drag on the phone, on Android or by
+keyboard, sort by finished date, work-in-progress limits, hiding or reordering columns.

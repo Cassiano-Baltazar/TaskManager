@@ -1,0 +1,35 @@
+<p class="card__description" [title]="task().description">{{ task().description }}</p>
+<div class="card__row">
+  <app-priority-chip [priority]="task().priority" />
+  <span class="card__busy">
+    @if (busy()) {
+      <span class="spinner"></span>
+    }
+  </span>
+  <app-task-icon-buttons
+    [task]="task()"
+    (mousedown)="keepFromDrag($event)"
+    (touchstart)="keepFromDrag($event)"
+  />
+</div>
+<p class="card__date muted">{{ date() }}</p>
+<div class="card__steps">
+  @for (step of steps(); track $index) {
+    <div class="card__half">
+      @if (step) {
+        <button
+          type="button"
+          class="btn btn--secondary card__step"
+          [appStatusStep]="task()"
+          [target]="step.target"
+          [attr.data-status-action]="step.isStatusAction ? '' : null"
+          [attr.data-move-back]="step.isStatusAction ? null : ''"
+          (mousedown)="keepFromDrag($event)"
+          (touchstart)="keepFromDrag($event)"
+        >
+          {{ step.label }}
+        </button>
+      }
+    </div>
+  }
+</div>

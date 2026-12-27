@@ -1,0 +1,16 @@
+<div class="tabs" role="group" [attr.aria-label]="texts['list.status']">
+  @for (tab of tabs(); track tab.status) {
+    <button
+      type="button"
+      class="tabs__tab"
+      [attr.aria-pressed]="board.tab() === tab.status"
+      (click)="board.selectTab(tab.status)"
+    >
+      {{ tab.label }}
+    </button>
+  }
+</div>
+
+@for (column of board.columns; track column.status) {
+  <app-board-column [column]="column" />
+}

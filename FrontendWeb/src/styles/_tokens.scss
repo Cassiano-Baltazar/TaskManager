@@ -57,6 +57,7 @@ $breakpoint-desktop: 1024px;
   --touch-target-min: 44px;
   --height-chip: 24px;
   --width-chip: 96px;
+  --width-segment: 64px;
   --height-app-bar: 56px;
   --height-row: 56px;
   --height-card: 180px;
@@ -80,4 +81,8 @@ $breakpoint-desktop: 1024px;
   --width-column-chip: 112px;
   --width-column-date: 104px;
   --width-column-actions: 200px;
+  --height-column-header: 44px;
+  --height-card-meta: 16px;
+  // Header, body padding and one card: a board column is never lower.
+  --height-column-min: 242px;
 }

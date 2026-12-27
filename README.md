@@ -5,11 +5,13 @@ app in Delphi FMX for Windows and Android.
 
 **Angular (web)**
 
+![Kanban board on desktop](docs/images/web-board.png)
+
 ![Task list on desktop](docs/images/web-list.png)
 
-| List on a phone | Editor on a phone |
-|---|---|
-| <img src="docs/images/web-phone-list.png" alt="Task list on a phone" width="300"> | <img src="docs/images/web-phone-editor.png" alt="Task editor on a phone" width="300"> |
+| Board on a phone | List on a phone | Editor on a phone |
+|---|---|---|
+| <img src="docs/images/web-phone-board.png" alt="Kanban board on a phone" width="260"> | <img src="docs/images/web-phone-list.png" alt="Task list on a phone" width="260"> | <img src="docs/images/web-phone-editor.png" alt="Task editor on a phone" width="260"> |
 
 **Delphi FMX (Windows and Android)**
 
@@ -36,6 +38,8 @@ app in Delphi FMX for Windows and Android.
 
 - Login with a JWT that renews itself during an 8-hour session, and sign out that ends the session on the server.
 - Task list with search, filters by status and priority, sorting and paging.
+- In the web client, a Kanban board with one column per status: drag a card to the next column on desktop, or use its
+  buttons on a phone and by keyboard.
 - Create, edit and delete tasks, and move them through To do, Doing and Done, one step at a time.
 - When two people move the same task at once, only one move is accepted and the other person is told.
 - The same screens on desktop and phone, usable by keyboard only.
@@ -61,7 +65,7 @@ background threads. Both depend on interfaces, so the controllers are tested wit
 |---|---|
 | `API/`: REST API (Delphi 13, Horse, FireDAC, SQL Server) | ready |
 | `FrontendWeb/`: Angular client | ready |
-| `FrontendFMX/`: FMX client for Windows and Android | ready; on Android tried on emulators only, not on a real phone |
+| `FrontendFMX/`: FMX client for Windows and Android | ready, without the Kanban board yet; on Android tried on emulators only, not on a real phone |
 | `Frontend/`: first client, in VCL | kept as reference only; it does not work with the current API |
 
 - [API contract](docs/api-contract.md)

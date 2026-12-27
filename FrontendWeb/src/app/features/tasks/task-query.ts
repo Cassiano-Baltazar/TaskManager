@@ -12,20 +12,29 @@ export const SORT_OPTIONS = {
 export type SortOption = keyof typeof SORT_OPTIONS;
 
 export const PAGE_SIZE = 20;
+/** The largest page the API accepts (contract 4.1). */
+export const MAX_PAGE_SIZE = 100;
 export const SEARCH_MAX_LENGTH = 100;
 
-export interface TaskQuery {
+/** What the user chose to see. */
+export interface Selection {
   readonly search: string;
   readonly status: TaskStatus | null;
   readonly priority: TaskPriority | null;
   readonly sort: SortOption;
+}
+
+export interface TaskQuery extends Selection {
   readonly pageIndex: number;
 }
 
-export const INITIAL_QUERY: TaskQuery = {
+export const INITIAL_SELECTION: Selection = {
   search: '',
   status: null,
   priority: null,
   sort: 'newest',
-  pageIndex: 1,
 };
+
+export function isFiltered({ search, status, priority }: Selection): boolean {
+  return search !== '' || status !== null || priority !== null;
+}

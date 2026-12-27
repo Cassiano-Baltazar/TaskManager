@@ -9,7 +9,7 @@ describe('moveFocus', () => {
       <button data-new-task id="hidden-new">New task</button>
       <button data-new-task id="new">New task</button>
       <input id="search" />
-      <div data-task-id="42"><button data-status-action id="status">Start</button><button id="edit">Edit</button></div>`;
+      <div data-task-id="42"><button data-status-action id="status">Start</button><button id="edit" data-edit>Edit</button></div>`;
     document.body.append(root);
     // jsdom has no layout: every element but the one of the other layout has a box.
     for (const element of Array.from(root.querySelectorAll<HTMLElement>('*'))) {
@@ -54,6 +54,18 @@ describe('moveFocus', () => {
     moveFocus(root, { taskId: 42, focus: 'keep' });
 
     expect(focused()).toBe('edit');
+  });
+
+  it('gives a lost focus to the control the view keeps it on', () => {
+    moveFocus(root, { taskId: 42, focus: 'keep' }, 'edit');
+
+    expect(focused()).toBe('edit');
+  });
+
+  it('leaves a lost focus alone after a drag', () => {
+    moveFocus(root, { taskId: 42, focus: 'none' });
+
+    expect(focused()).toBe('');
   });
 
   it('never takes the focus from where the user moved it', () => {

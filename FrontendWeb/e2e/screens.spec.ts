@@ -132,3 +132,79 @@ test('load failed', async ({ page, expectsHttpErrors }) => {
   await expect(page.getByRole('heading', { name: 'Could not load tasks' })).toBeVisible();
   await shot(page, '17-load-failed');
 });
+
+const BOARD_SIZES = [
+  { width: 1366, height: 768 },
+  { width: 1024, height: 700 },
+  { width: 390, height: 844 },
+];
+
+for (const size of BOARD_SIZES) {
+  test(`board at ${size.width}`, async ({ page, api, marker, expectsHttpErrors }) => {
+    test.skip(isPhone(page), 'each size is set here, once');
+    expectsHttpErrors.value = true;
+    await api.create(`${marker} Prepare the demo for the interview on Friday morning`, 2);
+    await api.create(`${marker} Review the contract`, 0);
+    for (let index = 1; index <= 20; index++)
+      await api.create(`${marker} Item ${index}`, index % 3);
+    await api.create(`${marker} Fix the login`, 1, 1);
+    await api.create(`${marker} Write the README`, 0, 2);
+    await page.setViewportSize(size);
+    const boardShot = (name: string) =>
+      page.screenshot({ path: `${directory}/board-${size.width}-${name}.png` });
+    const column = (status: number) => page.locator(`app-board-column[data-column="${status}"]`);
+    await signIn(page);
+    await page.getByRole('button', { name: 'Board', exact: true }).click();
+    await search(page, marker);
+    await expect(page.getByText('24 tasks')).toBeVisible();
+    await page.getByRole('searchbox', { name: 'Search' }).blur();
+    await boardShot('01-cards');
+    await page.getByRole('button', { name: 'Load more' }).scrollIntoViewIfNeeded();
+    await boardShot('02-load-more');
+
+    if (size.width >= 1024) {
+      await column(0)
+        .locator('.column__body')
+        .evaluate((body) => (body.scrollTop = 0));
+      for (const [status, name] of [
+        [1, '03-drag-allowed'],
+        [2, '04-drag-refused'],
+      ] as const) {
+        const from = (await column(0).locator('.card__description').first().boundingBox())!;
+        await page.mouse.move(from.x + 20, from.y + 10);
+        await page.mouse.down();
+        const to = (await column(status).boundingBox())!;
+        await page.mouse.move(to.x + 40, to.y + 150, { steps: 8 });
+        await expect(page.locator('.cdk-drag-preview')).toHaveCount(1);
+        await boardShot(name);
+        await page.keyboard.press('Escape');
+        await page.mouse.up();
+      }
+    } else {
+      await page.getByRole('button', { name: /^Doing/ }).click();
+      await boardShot('03-tab-doing');
+    }
+
+    await search(page, `${marker} nothing`);
+    await expect(page.getByText('0 tasks')).toBeVisible();
+    await boardShot('05-no-results');
+
+    await page.route(/\/v1\/tasks\?/, (route) => route.abort());
+    await page.reload();
+    await signIn(page);
+    await expect(
+      page.getByRole('heading', { name: 'Could not load tasks' }).filter({ visible: true }).first(),
+    ).toBeVisible();
+    await boardShot('06-load-failed');
+  });
+}
+
+test('board with no tasks', async ({ page }) => {
+  test.skip(isPhone(page), 'one size is enough');
+  await page.setViewportSize(BOARD_SIZES[0]);
+  await signIn(page);
+  await page.getByRole('button', { name: 'Board', exact: true }).click();
+  await expect(page.getByText('No tasks', { exact: true })).toHaveCount(3);
+  await expect(page.getByText('0 tasks', { exact: true })).toBeVisible();
+  await page.screenshot({ path: `${directory}/board-1366-07-empty.png` });
+});

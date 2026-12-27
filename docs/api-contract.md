@@ -275,7 +275,7 @@ forward or back, so To do never goes straight to Done:
 | From \ To | To do | Doing | Done |
 |---|---|---|---|
 | **To do** | 409 | allowed (start) | 409 |
-| **Doing** | allowed (**Move back**, in the task editor) | 409 | allowed (complete) |
+| **Doing** | allowed (**Move back**) | 409 | allowed (complete) |
 | **Done** | 409 | allowed (reopen) | 409 |
 
 | Event | `finished` |

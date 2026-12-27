@@ -12,9 +12,11 @@ import { isDesktop } from '../../shared/breakpoint';
 import { Icon } from '../../shared/icon/icon';
 import { UI_TEXTS } from '../../shared/ui-texts';
 import { TaskEditorFacade } from './task-editor.facade';
+import { TaskFilters } from './task-filters';
 import { PRIORITIES, PRIORITY_LOOK, STATUSES, STATUS_LOOK } from './task.model';
-import { TaskListFacade } from './task-list.facade';
 import { SEARCH_MAX_LENGTH, SORT_OPTIONS, SortOption } from './task-query';
+import { TaskView } from './task-view';
+import { ViewMode } from './view-mode';
 
 @Component({
   selector: 'app-task-toolbar',
@@ -25,7 +27,9 @@ import { SEARCH_MAX_LENGTH, SORT_OPTIONS, SortOption } from './task-query';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TaskToolbar {
-  protected readonly list = inject(TaskListFacade);
+  protected readonly filters = inject(TaskFilters);
+  protected readonly view = inject(TaskView);
+  protected readonly mode = inject(ViewMode);
   protected readonly editor = inject(TaskEditorFacade);
   protected readonly texts = UI_TEXTS;
   protected readonly statuses = STATUSES.map((value) => ({ value, ...STATUS_LOOK[value] }));

@@ -60,7 +60,7 @@ export const PRIORITY_LOOK: Record<TaskPriority, EnumLook> = {
 export const STATUSES = [TaskStatus.ToDo, TaskStatus.Doing, TaskStatus.Done] as const;
 export const PRIORITIES = [TaskPriority.Low, TaskPriority.Medium, TaskPriority.High] as const;
 
-/** The one step offered on a task in the list; Move back lives in the editor (contract 3.4). */
+/** The one step offered on a task in the list; Move back is in the editor and the board (contract 3.4). */
 export const STATUS_ACTION: Record<
   TaskStatus,
   { readonly label: string; readonly target: TaskStatus }
@@ -69,3 +69,6 @@ export const STATUS_ACTION: Record<
   [TaskStatus.Doing]: { label: UI_TEXTS['action.complete'], target: TaskStatus.Done },
   [TaskStatus.Done]: { label: UI_TEXTS['action.reopen'], target: TaskStatus.Doing },
 };
+
+/** A status moves one step at a time, forward or back (contract 3.4). */
+export const canStep = (from: TaskStatus, to: TaskStatus): boolean => Math.abs(to - from) === 1;

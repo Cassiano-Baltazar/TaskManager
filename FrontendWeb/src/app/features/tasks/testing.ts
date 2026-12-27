@@ -11,6 +11,8 @@ import { Task, TaskPage, TaskPriority, TaskStatus } from './task.model';
 import { TaskActionsFacade } from './task-actions.facade';
 import { TaskEditorFacade } from './task-editor.facade';
 import { TaskFailures } from './task-failures';
+import { TaskFilters } from './task-filters';
+import { TaskView } from './task-view';
 import { TaskListFacade } from './task-list.facade';
 
 export const task = (changes: Partial<Task> = {}): Task => ({
@@ -37,7 +39,9 @@ export function setUpTaskFacades() {
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: API_BASE_URL, useValue: API },
+      TaskFilters,
       TaskListFacade,
+      { provide: TaskView, useExisting: TaskListFacade },
       TaskFailures,
       TaskActionsFacade,
       TaskEditorFacade,

@@ -3,10 +3,11 @@ import { AuthService } from '../../core/auth/auth.service';
 import { SessionStore } from '../../core/auth/session.store';
 import { Icon } from '../../shared/icon/icon';
 import { UI_TEXTS } from '../../shared/ui-texts';
+import { ViewSwitch } from './view-switch';
 
 @Component({
   selector: 'app-app-bar',
-  imports: [Icon],
+  imports: [Icon, ViewSwitch],
   templateUrl: './app-bar.html',
   styleUrl: './app-bar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

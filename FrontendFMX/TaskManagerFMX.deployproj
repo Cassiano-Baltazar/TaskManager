@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Packaging for Android, used by msbuild /t:Build;Deploy. Written by hand; the IDE may rewrite it.
+     The warning 'Local file "" not found' of the Deploy target is harmless: the package is complete. -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <Import Project="$(BDS)\bin\CodeGear.Deployment.targets" Condition="Exists('$(BDS)\bin\CodeGear.Deployment.targets')"/>
+    <!-- Puts the library, the manifest, the icon, the splash and the resource files that the build
+         generated into the folder the package is made from. -->
+    <Target Name="StageAndroidPackage" BeforeTargets="_AndroidMergeManifestFiles" Condition="'$(Platform)'=='Android64'">
+        <MakeDir Directories="$(APK_RootDir);$(APK_ResDir)\drawable;$(APK_ResDir)\drawable-xxxhdpi;$(APK_ResDir)\values;$(APK_ResDir)\values-night-v21;$(APK_ResDir)\values-v21;$(APK_ResDir)\values-v35;$(APK_LibraryDir)"/>
+        <Copy SourceFiles="$(GeneratedManifestFile)" DestinationFiles="$(ManifestFile)"/>
+        <Copy SourceFiles="$(APK_OutputDir)lib$(MSBuildProjectName).so" DestinationFiles="$(APK_LibraryDir)\lib$(MSBuildProjectName).so"/>
+        <Copy SourceFiles="$(BDS)\bin\Artwork\Android\FM_LauncherIcon_192x192.png" DestinationFiles="$(APK_ResDir)\drawable-xxxhdpi\ic_launcher.png"/>
+        <Copy SourceFiles="$(BDS)\bin\Artwork\Android\FM_SplashImage_640x480.png" DestinationFiles="$(APK_ResDir)\drawable\splash_image.png"/>
+        <Copy SourceFiles="$(APK_OutputDir)splash_image_def.xml" DestinationFiles="$(APK_ResDir)\drawable\splash_image_def.xml"/>
+        <Copy SourceFiles="$(APK_OutputDir)colors.xml;$(APK_OutputDir)strings.xml;$(APK_OutputDir)styles.xml" DestinationFolder="$(APK_ResDir)\values"/>
+        <Copy SourceFiles="$(APK_OutputDir)colors-night-v21.xml" DestinationFiles="$(APK_ResDir)\values-night-v21\colors.xml"/>
+        <Copy SourceFiles="$(APK_OutputDir)styles-v21.xml" DestinationFiles="$(APK_ResDir)\values-v21\styles.xml"/>
+        <Copy SourceFiles="$(APK_OutputDir)styles-v35.xml" DestinationFiles="$(APK_ResDir)\values-v35\styles.xml"/>
+    </Target>
+    <ProjectExtensions>
+        <ProjectFileVersion>12</ProjectFileVersion>
+    </ProjectExtensions>
+</Project>

@@ -1,0 +1,164 @@
+object LoginView: TLoginView
+  Size.Width = 1366.000000000000000000
+  Size.Height = 768.000000000000000000
+  Size.PlatformDefault = False
+  object Background: TRectangle
+    Align = Contents
+    Fill.Color = xFFF3F4F6
+    Size.Width = 1366.000000000000000000
+    Size.Height = 768.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Kind = None
+  end
+  object Scroll: TVertScrollBox
+    Align = Client
+    Size.Width = 1366.000000000000000000
+    Size.Height = 768.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 0
+    Viewport.Width = 1366.000000000000000000
+    Viewport.Height = 768.000000000000000000
+    object Card: TRectangle
+      Fill.Color = claWhite
+      Padding.Left = 32.000000000000000000
+      Padding.Top = 32.000000000000000000
+      Padding.Right = 32.000000000000000000
+      Padding.Bottom = 32.000000000000000000
+      Position.X = 503.000000000000000000
+      Position.Y = 182.000000000000000000
+      Size.Width = 360.000000000000000000
+      Size.Height = 404.000000000000000000
+      Size.PlatformDefault = False
+      Stroke.Color = xFFD1D5DB
+      XRadius = 12.000000000000000000
+      YRadius = 12.000000000000000000
+      object TitleText: TText
+        Align = Top
+        HitTest = False
+        Margins.Bottom = 4.000000000000000000
+        Position.X = 32.000000000000000000
+        Position.Y = 32.000000000000000000
+        Size.Width = 296.000000000000000000
+        Size.Height = 32.000000000000000000
+        Size.PlatformDefault = False
+        Text = 'TaskManager'
+        TextSettings.Font.Size = 24.000000000000000000
+        TextSettings.FontColor = xFF111827
+        TextSettings.WordWrap = False
+        TextSettings.HorzAlign = Leading
+      end
+      object SubtitleText: TText
+        Align = Top
+        HitTest = False
+        Margins.Bottom = 16.000000000000000000
+        Position.X = 32.000000000000000000
+        Position.Y = 68.000000000000000000
+        Size.Width = 296.000000000000000000
+        Size.Height = 24.000000000000000000
+        Size.PlatformDefault = False
+        Text = 'Sign in to manage your tasks'
+        TextSettings.Font.Size = 16.000000000000000000
+        TextSettings.FontColor = xFF4B5563
+        TextSettings.WordWrap = False
+        TextSettings.HorzAlign = Leading
+      end
+      inline Banner: TUIBanner
+        Align = Top
+        Margins.Bottom = 16.000000000000000000
+        Position.X = 32.000000000000000000
+        Position.Y = 92.000000000000000000
+        Size.Width = 296.000000000000000000
+        Size.Height = 44.000000000000000000
+        Size.PlatformDefault = False
+        Visible = False
+        TabOrder = 0
+      end
+      inline UserNameInput: TUIInput
+        Align = Top
+        Margins.Bottom = 16.000000000000000000
+        Position.X = 32.000000000000000000
+        Position.Y = 108.000000000000000000
+        Size.Width = 296.000000000000000000
+        Size.Height = 68.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 1
+        inherited Box: TRectangle
+          inherited Edit: TEdit
+            KeyboardType = EmailAddress
+            ReturnKeyType = Next
+          end
+        end
+      end
+      inline PasswordInput: TUIInput
+        Align = Top
+        Margins.Bottom = 16.000000000000000000
+        Position.X = 32.000000000000000000
+        Position.Y = 192.000000000000000000
+        Size.Width = 296.000000000000000000
+        Size.Height = 68.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 2
+        inherited CaptionText: TText
+          Text = 'Password'
+        end
+        inherited Box: TRectangle
+          inherited Edit: TEdit
+            ReturnKeyType = Go
+            Password = True
+          end
+        end
+      end
+      inline SignInButton: TUIButton
+        Align = Top
+        Cursor = crHandPoint
+        Margins.Bottom = 8.000000000000000000
+        Position.X = 32.000000000000000000
+        Position.Y = 276.000000000000000000
+        Size.Width = 296.000000000000000000
+        Size.Height = 44.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 3
+        OnClick = SignInClick
+      end
+      inline SettingsLink: TUIButton
+        Align = Top
+        Cursor = crHandPoint
+        Margins.Bottom = 8.000000000000000000
+        Position.X = 32.000000000000000000
+        Position.Y = 328.000000000000000000
+        Size.Width = 296.000000000000000000
+        Size.Height = 44.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 4
+        OnClick = SettingsClick
+        inherited Surface: TRectangle
+          Fill.Color = claWhite
+        end
+        inherited CaptionText: TText
+          Text = 'Server settings'
+          TextSettings.FontColor = xFF1D4ED8
+        end
+      end
+      inline AddressInput: TUIInput
+        Align = Top
+        Margins.Bottom = 16.000000000000000000
+        Position.X = 32.000000000000000000
+        Position.Y = 380.000000000000000000
+        Size.Width = 296.000000000000000000
+        Size.Height = 68.000000000000000000
+        Size.PlatformDefault = False
+        Visible = False
+        TabOrder = 5
+        inherited CaptionText: TText
+          Text = 'Server address'
+        end
+        inherited Box: TRectangle
+          inherited Edit: TEdit
+            KeyboardType = URL
+            ReturnKeyType = Go
+          end
+        end
+      end
+    end
+  end
+end

@@ -1,0 +1,80 @@
+object UIInput: TUIInput
+  Size.Width = 296.000000000000000000
+  Size.Height = 68.000000000000000000
+  Size.PlatformDefault = False
+  object CaptionText: TText
+    Align = Top
+    HitTest = False
+    Size.Width = 296.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'Username'
+    TextSettings.Font.Size = 14.000000000000000000
+    TextSettings.FontColor = xFF111827
+    TextSettings.WordWrap = False
+    TextSettings.HorzAlign = Leading
+  end
+  object Box: TRectangle
+    Align = Top
+    Fill.Color = claWhite
+    Margins.Top = 4.000000000000000000
+    Position.Y = 24.000000000000000000
+    Size.Width = 296.000000000000000000
+    Size.Height = 44.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Color = xFF6B7280
+    XRadius = 8.000000000000000000
+    YRadius = 8.000000000000000000
+    object Edit: TEdit
+      Touch.InteractiveGestures = [LongTap, DoubleTap]
+      Align = Client
+      StyleLookup = 'transparentedit'
+      TabOrder = 0
+      TextSettings.Font.Size = 16.000000000000000000
+      TextSettings.FontColor = xFF111827
+      Margins.Left = 12.000000000000000000
+      Margins.Right = 12.000000000000000000
+      Size.Width = 272.000000000000000000
+      Size.Height = 44.000000000000000000
+      Size.PlatformDefault = False
+      StyledSettings = [Family, Style]
+      OnChangeTracking = EditChanged
+      OnApplyStyleLookup = EditStyled
+      OnKeyDown = EditKeyDown
+      OnEnter = EditEntered
+      OnExit = EditExited
+    end
+  end
+  object ErrorRow: TLayout
+    Align = Top
+    Margins.Top = 4.000000000000000000
+    Position.Y = 72.000000000000000000
+    Size.Width = 296.000000000000000000
+    Size.Height = 16.000000000000000000
+    Size.PlatformDefault = False
+    Visible = False
+    TabOrder = 0
+    object ErrorIcon: TPath
+      Fill.Color = xFFB91C1C
+      HitTest = False
+      Position.Y = 1.000000000000000000
+      Size.Width = 14.000000000000000000
+      Size.Height = 14.000000000000000000
+      Size.PlatformDefault = False
+      Stroke.Kind = None
+      WrapMode = Fit
+    end
+    object ErrorText: TText
+      Align = Client
+      HitTest = False
+      Margins.Left = 18.000000000000000000
+      Size.Width = 278.000000000000000000
+      Size.Height = 16.000000000000000000
+      Size.PlatformDefault = False
+      Text = 'Enter your username.'
+      TextSettings.FontColor = xFFB91C1C
+      TextSettings.HorzAlign = Leading
+      TextSettings.VertAlign = Leading
+    end
+  end
+end

@@ -1,0 +1,72 @@
+object UISelect: TUISelect
+  Size.Width = 160.000000000000000000
+  Size.Height = 68.000000000000000000
+  Size.PlatformDefault = False
+  object CaptionText: TText
+    Align = Top
+    HitTest = False
+    Size.Width = 160.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'Status'
+    TextSettings.Font.Size = 14.000000000000000000
+    TextSettings.FontColor = xFF111827
+    TextSettings.WordWrap = False
+    TextSettings.HorzAlign = Leading
+  end
+  object Box: TRectangle
+    Align = Top
+    Fill.Color = claWhite
+    Margins.Top = 4.000000000000000000
+    Position.Y = 24.000000000000000000
+    Size.Width = 160.000000000000000000
+    Size.Height = 44.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Color = xFF6B7280
+    XRadius = 8.000000000000000000
+    YRadius = 8.000000000000000000
+    object ValueText: TText
+      Align = Client
+      HitTest = False
+      Margins.Left = 12.000000000000000000
+      Margins.Right = 36.000000000000000000
+      Size.Width = 84.000000000000000000
+      Size.Height = 44.000000000000000000
+      Size.PlatformDefault = False
+      Text = 'All'
+      TextSettings.Font.Size = 16.000000000000000000
+      TextSettings.FontColor = xFF111827
+      TextSettings.Trimming = Character
+      TextSettings.WordWrap = False
+      TextSettings.HorzAlign = Leading
+    end
+    object Chevron: TPath
+      Align = Right
+      Fill.Color = xFF4B5563
+      HitTest = False
+      Margins.Top = 12.000000000000000000
+      Margins.Right = 8.000000000000000000
+      Margins.Bottom = 12.000000000000000000
+      Position.X = 132.000000000000000000
+      Position.Y = 12.000000000000000000
+      RotationAngle = 90.000000000000000000
+      Size.Width = 20.000000000000000000
+      Size.Height = 20.000000000000000000
+      Size.PlatformDefault = False
+      Stroke.Kind = None
+      WrapMode = Fit
+    end
+    object Combo: TComboBox
+      Align = Contents
+      Opacity = 0.000000000000000000
+      Size.Width = 160.000000000000000000
+      Size.Height = 44.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 0
+      OnChange = ComboChanged
+      OnKeyDown = ComboKeyDown
+      OnEnter = ComboEntered
+      OnExit = ComboExited
+    end
+  end
+end

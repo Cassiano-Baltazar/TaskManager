@@ -1,0 +1,39 @@
+object UIChip: TUIChip
+  Size.Width = 96.000000000000000000
+  Size.Height = 24.000000000000000000
+  Size.PlatformDefault = False
+  object Surface: TRectangle
+    Align = Contents
+    Fill.Color = xFFDBEAFE
+    HitTest = False
+    Size.Width = 96.000000000000000000
+    Size.Height = 24.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Kind = None
+    XRadius = 12.000000000000000000
+    YRadius = 12.000000000000000000
+  end
+  object IconPath: TPath
+    Fill.Color = xFF1E40AF
+    HitTest = False
+    Position.X = 14.000000000000000000
+    Position.Y = 5.000000000000000000
+    Size.Width = 14.000000000000000000
+    Size.Height = 14.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Kind = None
+    WrapMode = Fit
+  end
+  object CaptionText: TText
+    Align = Client
+    HitTest = False
+    Margins.Left = 28.000000000000000000
+    Margins.Right = 8.000000000000000000
+    Size.Width = 60.000000000000000000
+    Size.Height = 24.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'Doing'
+    TextSettings.FontColor = xFF1E40AF
+    TextSettings.WordWrap = False
+  end
+end

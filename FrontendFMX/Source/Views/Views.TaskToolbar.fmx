@@ -1,0 +1,142 @@
+object TaskToolbarView: TTaskToolbarView
+  Size.Width = 1200.000000000000000000
+  Size.Height = 116.000000000000000000
+  Size.PlatformDefault = False
+  inline SearchInput: TUIInput
+    Size.Width = 624.000000000000000000
+    Size.Height = 68.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 0
+    inherited CaptionText: TText
+      Size.Width = 624.000000000000000000
+      Text = 'Search'
+    end
+    inherited Box: TRectangle
+      Size.Width = 624.000000000000000000
+      inherited Edit: TEdit
+        Size.Width = 600.000000000000000000
+      end
+    end
+    inherited ErrorRow: TLayout
+      Size.Width = 624.000000000000000000
+      inherited ErrorText: TText
+        Size.Width = 606.000000000000000000
+        Text = ''
+      end
+    end
+  end
+  inline FiltersButton: TUIButton
+    Cursor = crHandPoint
+    Position.Y = 80.000000000000000000
+    Size.Width = 136.000000000000000000
+    Size.Height = 44.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 1
+    OnClick = FiltersClick
+    inherited Surface: TRectangle
+      Fill.Color = claWhite
+      Size.Width = 136.000000000000000000
+    end
+    inherited CaptionText: TText
+      Size.Width = 136.000000000000000000
+      Text = 'Filters'
+      TextSettings.FontColor = xFF1D4ED8
+    end
+  end
+  inline StatusSelect: TUISelect
+    Position.X = 636.000000000000000000
+    Size.Width = 160.000000000000000000
+    Size.Height = 68.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 2
+  end
+  inline PrioritySelect: TUISelect
+    Position.X = 808.000000000000000000
+    Size.Width = 160.000000000000000000
+    Size.Height = 68.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 3
+  end
+  inline SortSelect: TUISelect
+    Position.X = 980.000000000000000000
+    Size.Width = 220.000000000000000000
+    Size.Height = 68.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 4
+    inherited CaptionText: TText
+      Size.Width = 220.000000000000000000
+    end
+    inherited Box: TRectangle
+      Size.Width = 220.000000000000000000
+      inherited ValueText: TText
+        Size.Width = 144.000000000000000000
+      end
+      inherited Chevron: TPath
+        Position.X = 192.000000000000000000
+      end
+      inherited Combo: TComboBox
+        Size.Width = 220.000000000000000000
+      end
+    end
+  end
+  inline ClearButton: TUIButton
+    Cursor = crHandPoint
+    Position.X = 1080.000000000000000000
+    Position.Y = 24.000000000000000000
+    Size.Width = 120.000000000000000000
+    Size.Height = 44.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 6
+    OnClick = ClearClick
+    inherited Surface: TRectangle
+      Fill.Color = claWhite
+      Size.Width = 120.000000000000000000
+    end
+    inherited CaptionText: TText
+      Size.Width = 120.000000000000000000
+      Text = 'Clear filters'
+      TextSettings.FontColor = xFF1D4ED8
+    end
+  end
+  inline NewButton: TUIButton
+    Cursor = crHandPoint
+    Position.X = 1016.000000000000000000
+    Position.Y = 24.000000000000000000
+    Size.Width = 136.000000000000000000
+    Size.Height = 44.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 5
+    OnClick = NewClick
+    inherited Surface: TRectangle
+      Size.Width = 136.000000000000000000
+    end
+    inherited CaptionText: TText
+      Size.Width = 136.000000000000000000
+      Text = 'New task'
+    end
+  end
+  object CountText: TText
+    HitTest = False
+    Position.Y = 84.000000000000000000
+    Size.Width = 140.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    TextSettings.Font.Size = 14.000000000000000000
+    TextSettings.FontColor = xFF4B5563
+    TextSettings.WordWrap = False
+    TextSettings.HorzAlign = Leading
+  end
+  object ReloadIndicator: TAniIndicator
+    Position.X = 148.000000000000000000
+    Position.Y = 84.000000000000000000
+    Size.Width = 20.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Visible = False
+  end
+  object SearchTimer: TTimer
+    Enabled = False
+    Interval = 400
+    OnTimer = SearchTimerElapsed
+  end
+end

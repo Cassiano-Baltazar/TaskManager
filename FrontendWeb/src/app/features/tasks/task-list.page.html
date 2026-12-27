@@ -1,43 +1,13 @@
 <app-app-bar />
 
-<main #scroller class="page">
+<main #scroller class="page" [class.page--board]="viewMode.isBoard()">
   <app-task-toolbar />
 
-  @switch (list.view()) {
-    @case ('loading') {
-      <div class="page__loading" role="status">
-        <span class="spinner spinner--large"></span>
-        <p class="muted">{{ texts['list.loading'] }}</p>
-      </div>
-    }
-    @case ('failed') {
-      <app-state-block [heading]="texts['loadError.title']" [message]="list.failure() ?? ''">
-        <button type="button" class="btn btn--primary" (click)="list.retry()">
-          {{ texts['loadError.retry'] }}
-        </button>
-      </app-state-block>
-    }
-    @case ('empty') {
-      <app-state-block [heading]="texts['empty.title']" [message]="texts['empty.message']">
-        <button type="button" data-new-task class="btn btn--primary" (click)="editor.openCreate()">
-          {{ texts['list.newTask'] }}
-        </button>
-      </app-state-block>
-    }
-    @case ('noMatch') {
-      <app-state-block [heading]="texts['noResults.title']" [message]="texts['noResults.message']">
-        <button type="button" class="btn btn--secondary" (click)="list.clearFilters()">
-          {{ texts['list.clearFilters'] }}
-        </button>
-      </app-state-block>
-    }
-    @case ('list') {
-      <app-task-table />
-      <app-task-cards />
-    }
+  @if (viewMode.isBoard()) {
+    <app-board-view />
+  } @else {
+    <app-task-list-view />
   }
-
-  <app-pager />
 </main>
 
 <div class="bottom-bar">

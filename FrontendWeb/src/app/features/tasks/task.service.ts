@@ -21,8 +21,8 @@ export class TaskService {
   private readonly http = inject(HttpClient);
   private readonly url = `${inject(API_BASE_URL)}/tasks`;
 
-  list(query: TaskQuery): Observable<TaskPage> {
-    return this.http.get<TaskPage>(this.url, { params: toParams(query) });
+  list(query: TaskQuery, pageSize = PAGE_SIZE): Observable<TaskPage> {
+    return this.http.get<TaskPage>(this.url, { params: toParams(query, pageSize) });
   }
 
   get(id: number): Observable<Task> {
@@ -46,7 +46,10 @@ export class TaskService {
   }
 }
 
-function toParams({ search, status, priority, sort, pageIndex }: TaskQuery): HttpParams {
+function toParams(
+  { search, status, priority, sort, pageIndex }: TaskQuery,
+  pageSize: number,
+): HttpParams {
   const { sortBy, sortDirection } = SORT_OPTIONS[sort];
   const values = {
     search,
@@ -55,7 +58,7 @@ function toParams({ search, status, priority, sort, pageIndex }: TaskQuery): Htt
     sortBy,
     sortDirection,
     pageIndex,
-    pageSize: PAGE_SIZE,
+    pageSize,
   };
   return Object.entries(values)
     .filter(([, value]) => value !== null && value !== '')

@@ -1,4 +1,4 @@
-<div class="toolbar">
+<div class="toolbar" [class.toolbar--board]="mode.isBoard()">
   <div class="field toolbar__search">
     <label class="field__label" for="search">{{ texts['list.search'] }}</label>
     <input
@@ -9,9 +9,9 @@
       [maxlength]="searchMaxLength"
       autocomplete="off"
       [placeholder]="texts['list.searchHint']"
-      [ngModel]="list.searchText()"
-      (ngModelChange)="list.typeSearch($event)"
-      (keydown.enter)="list.searchNow()"
+      [ngModel]="filters.searchText()"
+      (ngModelChange)="filters.typeSearch($event)"
+      (keydown.enter)="filters.searchNow()"
     />
   </div>
 
@@ -23,32 +23,34 @@
     (click)="toggleFilters()"
   >
     <app-icon name="filterList" />
-    {{ list.filtersLabel() }}
+    {{ filters.filtersLabel() }}
   </button>
 
   <div id="filters" class="toolbar__filters" [class.toolbar__filters--open]="filtersOpen()">
-    <div class="field toolbar__status">
-      <label class="field__label" for="status">{{ texts['list.status'] }}</label>
-      <select
-        id="status"
-        class="control"
-        [ngModel]="list.query().status"
-        (ngModelChange)="list.setStatus($event)"
-      >
-        <option [ngValue]="null">{{ texts['list.all'] }}</option>
-        @for (option of statuses; track option.value) {
-          <option [ngValue]="option.value">{{ option.label }}</option>
-        }
-      </select>
-    </div>
+    @if (!mode.isBoard()) {
+      <div class="field toolbar__status">
+        <label class="field__label" for="status">{{ texts['list.status'] }}</label>
+        <select
+          id="status"
+          class="control"
+          [ngModel]="filters.selection().status"
+          (ngModelChange)="filters.setStatus($event)"
+        >
+          <option [ngValue]="null">{{ texts['list.all'] }}</option>
+          @for (option of statuses; track option.value) {
+            <option [ngValue]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+    }
 
     <div class="field toolbar__priority">
       <label class="field__label" for="priority">{{ texts['list.priority'] }}</label>
       <select
         id="priority"
         class="control"
-        [ngModel]="list.query().priority"
-        (ngModelChange)="list.setPriority($event)"
+        [ngModel]="filters.selection().priority"
+        (ngModelChange)="filters.setPriority($event)"
       >
         <option [ngValue]="null">{{ texts['list.all'] }}</option>
         @for (option of priorities; track option.value) {
@@ -62,8 +64,8 @@
       <select
         id="sort"
         class="control"
-        [ngModel]="list.query().sort"
-        (ngModelChange)="list.setSort($event)"
+        [ngModel]="filters.selection().sort"
+        (ngModelChange)="filters.setSort($event)"
       >
         @for (option of sorts; track option.value) {
           <option [ngValue]="option.value">{{ option.label }}</option>
@@ -71,8 +73,8 @@
       </select>
     </div>
 
-    @if (list.hasFilters()) {
-      <button type="button" class="link-btn toolbar__clear" (click)="list.clearFilters()">
+    @if (filters.hasFilters()) {
+      <button type="button" class="link-btn toolbar__clear" (click)="filters.clearFilters()">
         {{ texts['list.clearFilters'] }}
       </button>
     }
@@ -89,9 +91,9 @@
   </button>
 
   <div class="toolbar__count muted" role="status">
-    @if (list.loading() && list.countText()) {
+    @if (view.loading() && view.countText()) {
       <span class="spinner"></span>
     }
-    <span>{{ list.countText() }}</span>
+    <span>{{ view.countText() }}</span>
   </div>
 </div>

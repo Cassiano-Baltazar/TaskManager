@@ -1,0 +1,118 @@
+@use 'tokens' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.column {
+  &__header {
+    display: none;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  &__loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-6);
+  }
+
+  &__empty {
+    padding: var(--space-5);
+    text-align: center;
+  }
+
+  &__cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  &__more {
+    flex-shrink: 0;
+    width: 100%;
+  }
+}
+
+// The border is inside the height, so the padding gives it back to the content.
+.card {
+  flex-shrink: 0;
+  height: var(--height-card);
+  padding: calc(var(--space-3) - 1px);
+  border: var(--elevation-flat);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+// CDK turns off touch scrolling on whatever can be dragged.
+.cdk-drag:not(.cdk-drag-disabled) {
+  touch-action: manipulation !important;
+  cursor: grab;
+}
+
+.cdk-drag-preview {
+  padding: calc(var(--space-3) - var(--focus-width));
+  border: var(--focus-width) solid var(--color-primary);
+}
+
+.cdk-drag-placeholder {
+  border: 1px dashed var(--color-border-strong);
+  background: transparent;
+
+  > * {
+    visibility: hidden;
+  }
+}
+
+@media (min-width: $breakpoint-desktop) {
+  :host {
+    padding: var(--space-2);
+    border: var(--elevation-flat);
+    border-radius: var(--radius-md);
+  }
+
+  :host(.column--allowed) {
+    outline: var(--focus-width) dashed var(--color-primary);
+    outline-offset: -1px;
+  }
+
+  :host(.column--over) {
+    background: var(--color-primary-subtle);
+  }
+
+  .column {
+    &__header {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: var(--space-2);
+      height: var(--height-column-header);
+    }
+
+    &__total {
+      font-size: var(--font-label);
+    }
+
+    &__body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+    }
+  }
+}

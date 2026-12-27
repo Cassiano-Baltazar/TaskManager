@@ -44,6 +44,15 @@ p {
   }
 }
 
+// While a card of the board is dragged (design system 4.8).
+.board-dragging * {
+  cursor: grabbing !important;
+}
+
+.board-refused * {
+  cursor: not-allowed !important;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

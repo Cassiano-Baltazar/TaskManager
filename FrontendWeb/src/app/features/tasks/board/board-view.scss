@@ -1,0 +1,63 @@
+@use 'tokens' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.tabs {
+  display: flex;
+
+  &__tab {
+    flex: 1;
+    min-width: 0;
+    height: var(--height-control);
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--color-border);
+    background: none;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+
+    &:active {
+      background: var(--color-primary-subtle);
+    }
+
+    &[aria-pressed='true'] {
+      border-bottom: var(--focus-width) solid var(--color-primary);
+      color: var(--color-text);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-width) solid var(--color-primary);
+      outline-offset: calc(-1 * var(--focus-width));
+    }
+  }
+}
+
+app-board-column:not(.column--selected) {
+  display: none;
+}
+
+@media (min-width: $breakpoint-desktop) {
+  // The columns take the height left under the toolbar.
+  :host {
+    display: grid;
+    flex: 1 0 var(--height-column-min);
+    min-height: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .tabs {
+    display: none;
+  }
+
+  app-board-column:not(.column--selected) {
+    display: flex;
+  }
+}

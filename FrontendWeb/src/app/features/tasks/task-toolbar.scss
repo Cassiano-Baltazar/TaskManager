@@ -91,5 +91,13 @@
     &__count {
       min-height: var(--touch-target-min);
     }
+
+    // Without the status filter, the search takes its room.
+    &--board {
+      grid-template-columns: 1fr var(--width-select) var(--width-sort) auto;
+      grid-template-areas:
+        'search priority sort new'
+        'clear count count count';
+    }
   }
 }

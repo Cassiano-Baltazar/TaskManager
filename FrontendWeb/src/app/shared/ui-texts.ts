@@ -91,6 +91,15 @@ export const UI_TEXTS = {
   'error.network': 'Cannot reach the server. Check your connection and try again.',
   'error.notFound': 'This task no longer exists.',
   'error.generic': 'Something went wrong. Please try again.',
+  'view.label': 'View',
+  'view.list': 'List',
+  'view.board': 'Board',
+  'board.columnLabel': '{status}: {count}',
+  'board.tab': '{status} ({count})',
+  'board.loadMore': 'Load more',
+  'board.loadingMore': 'Loading...',
+  'board.emptyColumn': 'No tasks',
+  'board.dropRefused': 'Move to Doing first.',
 } as const;
 
 /** Replaces each {name} of a text with its value, in one pass. */

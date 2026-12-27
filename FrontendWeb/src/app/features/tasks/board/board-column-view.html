@@ -1,0 +1,71 @@
+<h2 [id]="headingId()" class="column__header" [attr.aria-label]="label()">
+  <app-status-chip [status]="column().status" />
+  <span class="column__total muted">
+    {{ target() === 'refused' ? texts['board.dropRefused'] : column().total() }}
+  </span>
+</h2>
+
+<div #body class="column__body">
+  @switch (column().view()) {
+    @case ('loading') {
+      <div class="column__loading">
+        <span class="spinner spinner--large"></span>
+        <p class="muted">{{ texts['list.loading'] }}</p>
+      </div>
+    }
+    @case ('failed') {
+      <app-state-block
+        [headingLevel]="3"
+        [heading]="texts['loadError.title']"
+        [message]="column().failure() ?? ''"
+      >
+        <button type="button" class="btn btn--primary" (click)="board.retry()">
+          {{ texts['loadError.retry'] }}
+        </button>
+      </app-state-block>
+    }
+    @default {
+      @if (!tasks().length) {
+        <p class="column__empty muted">
+          {{ texts[column().isFiltered() ? 'noResults.title' : 'board.emptyColumn'] }}
+        </p>
+      }
+    }
+  }
+
+  <!-- Columns are not connected: a card only leaves its slot when the drop moves it. -->
+  <ul
+    class="column__cards"
+    cdkDropList
+    cdkDropListSortingDisabled
+    cdkDropListAutoScrollDisabled
+    [attr.aria-labelledby]="headingId()"
+  >
+    @for (task of tasks(); track task.id) {
+      <li
+        class="card"
+        cdkDrag
+        [cdkDragDisabled]="!canDrag(task)"
+        [cdkDragStartDelay]="dragStartDelay"
+        (mousedown)="$event.preventDefault(); press($event.currentTarget)"
+        (touchstart)="press($event.currentTarget)"
+        (cdkDragStarted)="board.startDrag(task)"
+        (cdkDragMoved)="dragOver($event)"
+        (cdkDragEnded)="drop($event)"
+      >
+        <app-board-card [task]="task" />
+      </li>
+    }
+  </ul>
+
+  @if (column().hasMore()) {
+    <button
+      type="button"
+      class="btn btn--secondary column__more"
+      [attr.aria-disabled]="column().loadingMore()"
+      (click)="board.loadMore(column().status)"
+    >
+      {{ texts[column().loadingMore() ? 'board.loadingMore' : 'board.loadMore'] }}
+    </button>
+  }
+</div>

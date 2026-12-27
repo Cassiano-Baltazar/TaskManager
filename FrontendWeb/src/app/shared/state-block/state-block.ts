@@ -3,7 +3,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 /** Title, message and the projected button of an empty or failed list. */
 @Component({
   selector: 'app-state-block',
-  template: `<h2 class="title">{{ heading() }}</h2>
+  template: `@if (headingLevel() === 3) {
+      <h3 class="title">{{ heading() }}</h3>
+    } @else {
+      <h2 class="title">{{ heading() }}</h2>
+    }
     <p class="muted">{{ message() }}</p>
     <ng-content />`,
   styles: `
@@ -16,6 +20,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       text-align: center;
     }
     .title {
+      margin: 0;
       font-size: var(--font-body);
     }
   `,
@@ -24,4 +29,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export class StateBlock {
   readonly heading = input.required<string>();
   readonly message = input.required<string>();
+  /** 3 inside something that has its own heading, like a column of the board. */
+  readonly headingLevel = input<2 | 3>(2);
 }

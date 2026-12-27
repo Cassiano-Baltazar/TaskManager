@@ -18,14 +18,6 @@
   > * {
     flex-shrink: 0;
   }
-
-  &__loading {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-6);
-  }
 }
 
 .bottom-bar {
@@ -42,17 +34,22 @@
 }
 
 @media (min-width: $breakpoint-desktop) {
+  // The scroller is as wide as the window, so that the wheel works over the margins. The content is
+  // as wide as the design says, and the gutter keeps it in place with or without a scrollbar.
   .page {
-    width: 100%;
-    max-width: var(--width-content);
-    margin: 0 auto;
     overflow: hidden;
     padding: var(--space-5);
+    scrollbar-gutter: stable;
 
-    // Only the table gives up height, and scrolls.
-    app-task-table {
-      flex-shrink: 1;
-      min-height: 0;
+    > * {
+      width: 100%;
+      max-width: var(--width-content);
+      margin-inline: auto;
+    }
+
+    // The columns scroll; the page only in a window lower than a column with one card.
+    &--board {
+      overflow-y: auto;
     }
   }
 

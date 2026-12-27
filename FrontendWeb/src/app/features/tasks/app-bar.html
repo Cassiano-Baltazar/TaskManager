@@ -1,5 +1,8 @@
 <header class="bar">
-  <h1 class="bar__title">{{ texts['app.title'] }}</h1>
+  <div class="bar__start">
+    <h1 class="bar__title">{{ texts['app.title'] }}</h1>
+    <app-view-switch />
+  </div>
   <span class="bar__user muted">{{ userName() }}</span>
   <button type="button" class="btn btn--secondary bar__sign-out" (click)="auth.signOut()">
     {{ texts['appBar.signOut'] }}

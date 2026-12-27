@@ -8,7 +8,7 @@ import { UI_TEXTS, format } from '../../shared/ui-texts';
 import { descriptionError, descriptionValidator } from './description.validator';
 import { TaskFailures } from './task-failures';
 import { STATUS_LOOK, Task, TaskDraft, TaskPriority, TaskStatus } from './task.model';
-import { TaskChange, TaskListFacade } from './task-list.facade';
+import { TaskChange, TaskView } from './task-view';
 import { TaskService } from './task.service';
 
 export type EditorMode = 'create' | 'edit';
@@ -19,7 +19,7 @@ export type EditorFocus = 'description' | 'save' | 'moveBack';
 @Injectable()
 export class TaskEditorFacade {
   private readonly service = inject(TaskService);
-  private readonly list = inject(TaskListFacade);
+  private readonly view = inject(TaskView);
   private readonly toasts = inject(ToastService);
   private readonly failures = inject(TaskFailures);
   private readonly destroyRef = inject(DestroyRef);
@@ -161,7 +161,7 @@ export class TaskEditorFacade {
         this.settle();
         this.mode.set(null);
         this.toasts.success(successText);
-        this.list.reloadAfterChange(changed);
+        this.view.reloadAfterChange(changed);
       },
       // The form is enabled before the field errors are set, because enabling drops them.
       error: (error: unknown) => {

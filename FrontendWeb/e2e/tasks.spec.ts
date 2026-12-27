@@ -157,6 +157,8 @@ test('pages, and steps back when the last page empties', async ({ page, api, mar
   await expect(page.getByText('Page 1 of 2')).toBeVisible();
   await expect(page.getByText('21 tasks')).toBeVisible();
   await expect(button(page, 'Previous')).toBeDisabled();
+  // On the desktop only the table scrolls: the pager stays on screen.
+  if (!isPhone(page)) await expect(button(page, 'Next')).toBeInViewport({ ratio: 1 });
 
   await button(page, 'Next').click();
   await expect(page.getByText('Page 2 of 2')).toBeVisible();

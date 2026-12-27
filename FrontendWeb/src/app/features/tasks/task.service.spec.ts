@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { API_BASE_URL } from '../../core/api/api-url';
 import { API } from '../../core/auth/testing';
 import { TaskPriority, TaskStatus } from './task.model';
-import { INITIAL_QUERY, SortOption } from './task-query';
+import { INITIAL_SELECTION, SortOption } from './task-query';
 import { TaskService } from './task.service';
 
 describe('TaskService', () => {
@@ -25,7 +25,7 @@ describe('TaskService', () => {
 
   afterEach(() => http.verify());
 
-  const listUrl = (query = INITIAL_QUERY) => {
+  const listUrl = (query = { ...INITIAL_SELECTION, pageIndex: 1 }) => {
     service.list(query).subscribe();
     const request = http.expectOne((r) => r.url === `${API}/tasks`);
     request.flush({});
@@ -40,7 +40,7 @@ describe('TaskService', () => {
 
   it('sends the filters, including the value zero', () => {
     const url = listUrl({
-      ...INITIAL_QUERY,
+      ...INITIAL_SELECTION,
       status: TaskStatus.ToDo,
       priority: TaskPriority.High,
       pageIndex: 3,
@@ -51,7 +51,7 @@ describe('TaskService', () => {
   });
 
   it('percent-encodes the search, with the plus sign as %2B', () => {
-    const url = listUrl({ ...INITIAL_QUERY, search: 'C++ & a=b #1 50%' });
+    const url = listUrl({ ...INITIAL_SELECTION, pageIndex: 1, search: 'C++ & a=b #1 50%' });
 
     expect(url).toContain('search=C%2B%2B%20%26%20a%3Db%20%231%2050%25&');
   });
@@ -62,7 +62,7 @@ describe('TaskService', () => {
     ['priorityLow', 'sortBy=priority&sortDirection=asc'],
     ['description', 'sortBy=description&sortDirection=asc'],
   ])('maps the sort option %s', (sort, expected) => {
-    expect(listUrl({ ...INITIAL_QUERY, sort })).toContain(expected);
+    expect(listUrl({ ...INITIAL_SELECTION, pageIndex: 1, sort })).toContain(expected);
   });
 
   it('calls the task endpoints of the contract', () => {
@@ -88,6 +88,8 @@ describe('TaskService', () => {
   });
 
   it('replaces a lone surrogate, which cannot be encoded, instead of failing', () => {
-    expect(listUrl({ ...INITIAL_QUERY, search: 'a\uD800b' })).toContain('search=a%EF%BF%BDb&');
+    expect(listUrl({ ...INITIAL_SELECTION, pageIndex: 1, search: 'a\uD800b' })).toContain(
+      'search=a%EF%BF%BDb&',
+    );
   });
 });

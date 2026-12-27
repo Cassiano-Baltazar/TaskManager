@@ -2,11 +2,13 @@ import { TestBed } from '@angular/core/testing';
 import { ToastService } from '../../shared/toast/toast.service';
 import { UI_TEXTS } from '../../shared/ui-texts';
 import { TaskStatus } from './task.model';
+import { TaskFilters } from './task-filters';
 import { TaskListFacade } from './task-list.facade';
 import { fail, page, setUpTaskFacades, task } from './testing';
 
 describe('TaskListFacade', () => {
   let facade: TaskListFacade;
+  let filters: TaskFilters;
   let toast: ToastService;
   let api: ReturnType<typeof setUpTaskFacades>;
 
@@ -14,6 +16,7 @@ describe('TaskListFacade', () => {
     vi.useFakeTimers();
     api = setUpTaskFacades();
     facade = TestBed.inject(TaskListFacade);
+    filters = TestBed.inject(TaskFilters);
     toast = TestBed.inject(ToastService);
   });
 
@@ -43,7 +46,7 @@ describe('TaskListFacade', () => {
     answer(page([]));
     expect(facade.view()).toBe('empty');
 
-    facade.setStatus(TaskStatus.Done);
+    filters.setStatus(TaskStatus.Done);
     answer(page([]));
     expect(facade.view()).toBe('noMatch');
     expect(facade.countText()).toBe('0 tasks');
@@ -87,9 +90,9 @@ describe('TaskListFacade', () => {
     facade.nextPage();
     answer(page([task()], 2, 3));
 
-    facade.typeSearch('rea');
+    filters.typeSearch('rea');
     vi.advanceTimersByTime(399);
-    facade.typeSearch('  readme ');
+    filters.typeSearch('  readme ');
     vi.advanceTimersByTime(399);
     expect(api.listRequests()).toHaveLength(0);
     vi.advanceTimersByTime(1);
@@ -100,9 +103,9 @@ describe('TaskListFacade', () => {
 
   it('searches at once on Enter and cancels the pending delay', () => {
     answer();
-    facade.typeSearch('plan');
+    filters.typeSearch('plan');
 
-    facade.searchNow();
+    filters.searchNow();
 
     expect(params().get('search')).toBe('plan');
     vi.advanceTimersByTime(1000);
@@ -111,7 +114,7 @@ describe('TaskListFacade', () => {
 
   it('cancels an older request, so a late answer never overwrites a newer one', () => {
     const first = api.listRequest();
-    facade.setSort('oldest');
+    filters.setSort('oldest');
 
     expect(first.cancelled).toBe(true);
     answer();
@@ -119,14 +122,14 @@ describe('TaskListFacade', () => {
 
   it('clears search, status and priority but keeps the sort', () => {
     answer();
-    facade.setSort('description');
+    filters.setSort('description');
     answer();
-    facade.setStatus(TaskStatus.Doing);
+    filters.setStatus(TaskStatus.Doing);
     answer();
-    facade.typeSearch('abc');
-    expect(facade.hasFilters()).toBe(true);
+    filters.typeSearch('abc');
+    expect(filters.hasFilters()).toBe(true);
 
-    facade.clearFilters();
+    filters.clearFilters();
 
     const sent = params();
     expect([sent.get('search'), sent.get('status'), sent.get('sortBy')]).toEqual([
@@ -134,20 +137,20 @@ describe('TaskListFacade', () => {
       null,
       'description',
     ]);
-    expect(facade.searchText()).toBe('');
-    expect(facade.hasFilters()).toBe(false);
+    expect(filters.searchText()).toBe('');
+    expect(filters.hasFilters()).toBe(false);
     vi.advanceTimersByTime(1000);
   });
 
   it('counts the active status and priority filters only', () => {
     answer();
-    expect(facade.filtersLabel()).toBe('Filters');
+    expect(filters.filtersLabel()).toBe('Filters');
 
-    facade.setStatus(TaskStatus.ToDo);
+    filters.setStatus(TaskStatus.ToDo);
     answer();
-    facade.typeSearch('x');
+    filters.typeSearch('x');
 
-    expect(facade.filtersLabel()).toBe('Filters (1)');
+    expect(filters.filtersLabel()).toBe('Filters (1)');
     vi.advanceTimersByTime(400);
     answer();
   });
@@ -196,7 +199,7 @@ describe('TaskListFacade', () => {
     facade.nextPage();
     answer(page([task()], 2, 3));
 
-    facade.setStatus(TaskStatus.Done);
+    filters.setStatus(TaskStatus.Done);
     fail(api.listRequest(), 500);
     facade.reload();
 
@@ -206,15 +209,16 @@ describe('TaskListFacade', () => {
   it.each(['clearFilters', 'retry'] as const)(
     'asks to keep the focus after %s, whose button goes away',
     (command) => {
+      const run = () => (command === 'retry' ? facade.retry() : filters.clearFilters());
       answer();
 
-      facade[command]();
+      run();
       answer();
 
       const first = facade.focusRequest();
       expect(first).toEqual({ taskId: null, focus: 'keep' });
 
-      facade[command]();
+      run();
       answer();
       // A signal set to the same object would not move the focus again.
       expect(facade.focusRequest()).not.toBe(first);

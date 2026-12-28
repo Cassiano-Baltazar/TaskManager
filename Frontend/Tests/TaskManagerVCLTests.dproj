@@ -1,0 +1,186 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <ProjectGuid>{C8D3A6F1-7B25-4C0E-9A84-1E6F3B9D2A57}</ProjectGuid>
+        <ProjectVersion>20.4</ProjectVersion>
+        <FrameworkType>VCL</FrameworkType>
+        <MainSource>TaskManagerVCLTests.dpr</MainSource>
+        <Base>True</Base>
+        <Config Condition="'$(Config)'==''">Debug</Config>
+        <Platform Condition="'$(Platform)'==''">Win64</Platform>
+        <TargetedPlatforms>2</TargetedPlatforms>
+        <AppType>Console</AppType>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Config)'=='Base' or '$(Base)'!=''">
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="('$(Platform)'=='Win64' and '$(Base)'=='true') or '$(Base_Win64)'!=''">
+        <Base_Win64>true</Base_Win64>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Config)'=='Debug' or '$(Cfg_1)'!=''">
+        <Cfg_1>true</Cfg_1>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Base)'!=''">
+        <DCC_ConsoleTarget>true</DCC_ConsoleTarget>
+        <DCC_Namespace>System;Xml;Data;Winapi;System.Win;Vcl;Vcl.Imaging;$(DCC_Namespace)</DCC_Namespace>
+        <DCC_DcuOutput>.\DCU\TaskManagerVCLTests\$(Platform)\$(Config)</DCC_DcuOutput>
+        <DCC_ExeOutput>.\Bin\$(Platform)\$(Config)</DCC_ExeOutput>
+        <SanitizedProjectName>TaskManagerVCLTests</SanitizedProjectName>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Base_Win64)'!=''">
+        <Manifest_File>$(BDS)\bin\default_app.manifest</Manifest_File>
+        <AppEnableRuntimeThemes>true</AppEnableRuntimeThemes>
+        <AppDPIAwarenessMode>PerMonitorV2</AppDPIAwarenessMode>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_1)'!=''">
+        <DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>
+        <DCC_Optimize>false</DCC_Optimize>
+        <DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
+        <DCC_DebugInfoInExe>true</DCC_DebugInfoInExe>
+    </PropertyGroup>
+    <ItemGroup>
+        <DelphiCompile Include="$(MainSource)">
+            <MainSource>MainSource</MainSource>
+        </DelphiCompile>
+        <DCCReference Include="..\..\FrontendShared\Tests\Fakes.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Tests\TaskFakes.pas"/>
+        <DCCReference Include="DrawingTests.pas"/>
+        <DCCReference Include="ListOnlySettingsTests.pas"/>
+        <DCCReference Include="LoginViewTests.pas"/>
+        <DCCReference Include="TaskViewTests.pas"/>
+        <DCCReference Include="MainFormTests.pas"/>
+        <DCCReference Include="..\Source\App.ListOnlySettings.pas"/>
+        <DCCReference Include="..\Source\UI\UI.WrapLabel.pas"/>
+        <DCCReference Include="..\Source\UI\UI.IconPath.pas"/>
+        <DCCReference Include="..\Source\UI\UI.Drawing.pas"/>
+        <DCCReference Include="..\Source\UI\UI.Controls.pas"/>
+        <DCCReference Include="..\Source\UI\UI.Button.pas"/>
+        <DCCReference Include="..\Source\UI\UI.Surface.pas"/>
+        <DCCReference Include="..\Source\UI\UI.Input.pas">
+            <Form>UIInput</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\Source\UI\UI.Banner.pas">
+            <Form>UIBanner</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\Source\UI\UI.Toast.pas">
+            <Form>UIToast</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\Source\UI\UI.StateBlock.pas">
+            <Form>UIStateBlock</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\Source\UI\UI.Select.pas">
+            <Form>UISelect</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\Source\UI\UI.TaskRow.pas">
+            <Form>UITaskRow</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\Source\Views\Views.TaskListFocus.pas"/>
+        <DCCReference Include="..\Source\Views\Views.TaskToolbar.pas">
+            <Form>TaskToolbarView</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\Source\UI\UI.DeleteDialog.pas">
+            <Form>UIDeleteDialog</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\Source\Views\Views.TaskEditor.pas">
+            <Form>TaskEditorView</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\Source\Views\Views.Login.pas">
+            <Form>LoginView</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\Source\Views\Views.TaskList.pas">
+            <Form>TaskListView</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\Source\Views\Views.Home.pas">
+            <Form>HomeView</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\Source\Views\Views.Main.pas">
+            <Form>MainForm</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
+        <DCCReference Include="..\..\FrontendShared\Source\App.Composition.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.App.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.Login.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.Screens.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.Messages.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.TaskActions.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.TaskBoard.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.BoardColumn.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.TaskChanges.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.TaskEditor.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.TaskFilters.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.TaskList.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.TaskScreen.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Models\Models.ApiFailure.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Models\Models.ServerAddress.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Models\Models.Task.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Models\Models.TaskQuery.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Models\Models.TaskRules.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Models\Models.ViewMode.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Api.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Auth.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Background.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.DebugLog.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Http.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Http.Limits.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Http.Net.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Json.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Session.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Settings.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Tasks.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\UI\UI.ActivationKey.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\UI\UI.Icons.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\UI\UI.TaskLooks.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\UI\UI.Texts.pas"/>
+        <DCCReference Include="..\..\FrontendShared\Source\UI\UI.Theme.pas"/>
+        <BuildConfiguration Include="Base">
+            <Key>Base</Key>
+        </BuildConfiguration>
+        <BuildConfiguration Include="Debug">
+            <Key>Cfg_1</Key>
+            <CfgParent>Base</CfgParent>
+        </BuildConfiguration>
+    </ItemGroup>
+    <ProjectExtensions>
+        <Borland.Personality>Delphi.Personality.12</Borland.Personality>
+        <Borland.ProjectType>Application</Borland.ProjectType>
+        <BorlandProject>
+            <Delphi.Personality>
+                <Source>
+                    <Source Name="MainSource">TaskManagerVCLTests.dpr</Source>
+                </Source>
+            </Delphi.Personality>
+            <Platforms>
+                <Platform value="Win64">True</Platform>
+            </Platforms>
+        </BorlandProject>
+        <ProjectFileVersion>12</ProjectFileVersion>
+    </ProjectExtensions>
+    <Import Project="$(BDS)\Bin\CodeGear.Delphi.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Delphi.Targets')"/>
+</Project>

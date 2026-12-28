@@ -124,12 +124,12 @@
             <FormType>fmx</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\Controllers\Controllers.TaskChanges.pas"/>
-        <DCCReference Include="Source\Controllers\Controllers.TaskFilters.pas"/>
-        <DCCReference Include="Source\Controllers\Controllers.BoardColumn.pas"/>
-        <DCCReference Include="Source\Controllers\Controllers.TaskBoard.pas"/>
-        <DCCReference Include="Source\Controllers\Controllers.TaskScreen.pas"/>
-        <DCCReference Include="Source\Models\Models.ViewMode.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Controllers\Controllers.TaskChanges.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Controllers\Controllers.TaskFilters.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Controllers\Controllers.BoardColumn.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Controllers\Controllers.TaskBoard.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Controllers\Controllers.TaskScreen.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Models\Models.ViewMode.pas"/>
         <DCCReference Include="Source\UI\UI.BoardCard.pas">
             <Form>UIBoardCard</Form>
             <FormType>fmx</FormType>
@@ -162,8 +162,8 @@
             <FormType>fmx</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\Models\Models.TaskRules.pas"/>
-        <DCCReference Include="Source\Controllers\Controllers.TaskEditor.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Models\Models.TaskRules.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Controllers\Controllers.TaskEditor.pas"/>
         <DCCReference Include="Source\Views\Views.TaskEditor.pas">
             <Form>TaskEditorView</Form>
             <FormType>fmx</FormType>
@@ -180,37 +180,37 @@
             <FormType>fmx</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\Models\Models.Task.pas"/>
-        <DCCReference Include="Source\Models\Models.TaskQuery.pas"/>
-        <DCCReference Include="Source\Services\Services.Tasks.pas"/>
-        <DCCReference Include="Source\Controllers\Controllers.Messages.pas"/>
-        <DCCReference Include="Source\Controllers\Controllers.Screens.pas"/>
-        <DCCReference Include="Source\Controllers\Controllers.TaskList.pas"/>
-        <DCCReference Include="Source\Controllers\Controllers.TaskActions.pas"/>
-        <DCCReference Include="Source\UI\UI.Icons.pas"/>
-        <DCCReference Include="Source\UI\UI.TaskLooks.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Models\Models.Task.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Models\Models.TaskQuery.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Services\Services.Tasks.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Controllers\Controllers.Messages.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Controllers\Controllers.Screens.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Controllers\Controllers.TaskList.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Controllers\Controllers.TaskActions.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\UI\UI.Icons.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\UI\UI.TaskLooks.pas"/>
         <DCCReference Include="Source\UI\UI.SystemBars.pas"/>
-        <DCCReference Include="Source\App.Composition.pas"/>
-        <DCCReference Include="Source\Controllers\Controllers.App.pas"/>
-        <DCCReference Include="Source\Controllers\Controllers.Login.pas"/>
-        <DCCReference Include="Source\Models\Models.ApiFailure.pas"/>
-        <DCCReference Include="Source\Models\Models.ServerAddress.pas"/>
-        <DCCReference Include="Source\Services\Services.Api.pas"/>
-        <DCCReference Include="Source\Services\Services.Auth.pas"/>
-        <DCCReference Include="Source\Services\Services.Background.pas"/>
-        <DCCReference Include="Source\Services\Services.DebugLog.pas"/>
-        <DCCReference Include="Source\Services\Services.Http.pas"/>
-        <DCCReference Include="Source\Services\Services.Http.Net.pas"/>
-        <DCCReference Include="Source\Services\Services.Http.Limits.pas"/>
-        <DCCReference Include="Source\Services\Services.Json.pas"/>
-        <DCCReference Include="Source\Services\Services.Session.pas"/>
-        <DCCReference Include="Source\Services\Services.Settings.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\App.Composition.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Controllers\Controllers.App.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Controllers\Controllers.Login.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Models\Models.ApiFailure.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Models\Models.ServerAddress.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Services\Services.Api.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Services\Services.Auth.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Services\Services.Background.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Services\Services.DebugLog.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Services\Services.Http.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Services\Services.Http.Net.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Services\Services.Http.Limits.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Services\Services.Json.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Services\Services.Session.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\Services\Services.Settings.pas"/>
         <DCCReference Include="Source\UI\UI.Banner.pas">
             <Form>UIBanner</Form>
             <FormType>fmx</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\UI\UI.ActivationKey.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\UI\UI.ActivationKey.pas"/>
         <DCCReference Include="Source\UI\UI.Button.pas">
             <Form>UIButton</Form>
             <FormType>fmx</FormType>
@@ -222,8 +222,8 @@
             <FormType>fmx</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\UI\UI.Texts.pas"/>
-        <DCCReference Include="Source\UI\UI.Theme.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\UI\UI.Texts.pas"/>
+        <DCCReference Include="..\FrontendShared\Source\UI\UI.Theme.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

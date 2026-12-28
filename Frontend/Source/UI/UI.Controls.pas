@@ -1,0 +1,105 @@
+/// <summary> What the screens need beyond their .dfm: stacking, wrapped heights, rounded windows
+/// and a safe focus change. </summary>
+unit UI.Controls;
+
+interface
+
+uses
+  System.Types, Winapi.Windows, Vcl.Controls, Vcl.Graphics, Vcl.Forms;
+
+type
+  /// <summary> Places the visible parts one under the other. A hidden part takes no room.
+  /// </summary>
+  TColumnStack = record
+  private
+    FLeft: Integer;
+    FWidth: Integer;
+    FNext: Integer;
+    FBottom: Integer;
+  public
+    constructor Create(Left, Top, Width: Integer);
+    procedure Add(Part: TControl; Height, GapAfter: Integer);
+    /// <summary> Where the last part ends, without its gap. </summary>
+    property Bottom: Integer read FBottom;
+  end;
+
+/// <summary> Width of a text on one line. </summary>
+function WidthOfText(const Text: string; Font: TFont): Integer;
+/// <summary> Height of a text wrapped to the given width. </summary>
+function WrappedHeight(const Text: string; Font: TFont; Width: Integer): Integer;
+/// <summary> The corners are cut by a window region, so they are not antialiased. </summary>
+procedure RoundCorners(Control: TWinControl; Radius: Integer);
+/// <summary> VCL raises on a focus change to a hidden or disabled control. </summary>
+procedure FocusIfPossible(Control: TWinControl);
+
+implementation
+
+uses
+  UI.WrapLabel;
+
+constructor TColumnStack.Create(Left, Top, Width: Integer);
+begin
+  FLeft := Left;
+  FWidth := Width;
+  FNext := Top;
+  FBottom := Top;
+end;
+
+procedure TColumnStack.Add(Part: TControl; Height, GapAfter: Integer);
+begin
+  if not Part.Visible then
+    Exit;
+  Part.SetBounds(FLeft, FNext, FWidth, Height);
+  FBottom := FNext + Height;
+  FNext := FBottom + GapAfter;
+end;
+
+// The text is measured with no control: a frame has no canvas of its own.
+function MeasureText(const Text: string; Font: TFont; Width: Integer; Format: UINT): TRect;
+var
+  Canvas: TCanvas;
+  DC: HDC;
+begin
+  Result := Rect(0, 0, Width, 0);
+  DC := GetDC(0);
+  Canvas := TCanvas.Create;
+  try
+    Canvas.Handle := DC;
+    Canvas.Font := Font;
+    DrawText(Canvas.Handle, PChar(Text), Length(Text), Result,
+      DT_CALCRECT or DT_NOPREFIX or Format);
+  finally
+    Canvas.Handle := 0;
+    Canvas.Free;
+    ReleaseDC(0, DC);
+  end;
+end;
+
+function WidthOfText(const Text: string; Font: TFont): Integer;
+begin
+  Result := MeasureText(Text, Font, 0, DT_SINGLELINE).Width;
+end;
+
+function WrappedHeight(const Text: string; Font: TFont; Width: Integer): Integer;
+begin
+  Result := MeasureText(Text, Font, Width, WrapTextFlags).Height;
+end;
+
+procedure RoundCorners(Control: TWinControl; Radius: Integer);
+var
+  Region: HRGN;
+begin
+  Region := CreateRoundRectRgn(0, 0, Control.Width + 1, Control.Height + 1, 2 * Radius,
+    2 * Radius);
+  // The window owns the region from here on.
+  SetWindowRgn(Control.Handle, Region, True);
+end;
+
+// SetFocus of a form that is not on screen raises, while its active control can be chosen.
+procedure FocusIfPossible(Control: TWinControl);
+begin
+  if Control.CanFocus then
+    GetParentForm(Control).ActiveControl := Control;
+end;
+
+end.

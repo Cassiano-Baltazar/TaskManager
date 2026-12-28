@@ -7,14 +7,19 @@ description: How to build the TaskManager FMX client in Delphi 13 for Windows an
 
 ## Structure (MVC)
 ```
-FrontendFMX/
+FrontendShared/   logic without FMX units, listed one by one in the .dpr of each project that uses it
   Source/
-    Views/        forms and frames (UI only)
+    App.Composition.pas   builds the services and controllers
     Controllers/  one per screen: state, commands, validation for the screen
     Services/     IAuthService, ITaskService (HTTP + JSON), ISettings (API base URL)
     Models/       TTask, enums matching api-contract
-    UI/           UI.Theme.pas (design tokens), shared frames (task row, chips, dialogs)
+    UI/           UI.Theme (design tokens), UI.Texts, UI.TaskLooks, UI.Icons, UI.ActivationKey
   Tests/          DUnitX tests of controllers and services (fake services)
+FrontendFMX/
+  Source/
+    Views/        forms and frames (UI only)
+    UI/           shared frames (task row, chips, dialogs) and FMX helpers
+  Tests/          DUnitX view tests; TaskManagerFMXTests also runs the shared tests
 ```
 - Views call controller methods and react to controller events / callbacks; they never call `THTTPClient` or parse
   JSON. Controllers depend on service interfaces (injected), so they are testable.

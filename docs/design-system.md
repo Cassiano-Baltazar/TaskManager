@@ -3,9 +3,9 @@
 **Status: Accepted** by the user on 2026-12-26. The Kanban board additions of 2026-12-27 (mainly sections 3.11 to 3.14 and
 4.6 to 4.9) follow decision 0008: scope by the user, screen details by ui-designer.
 
-Single visual reference for the two clients: Angular (web) and Delphi 13 FMX (Windows + Android). Both have the same
-features, layouts, tokens and texts. Light theme only. API behaviour is defined in `docs/api-contract.md`; where a screen
-depends on it, this document says "per contract".
+Single visual reference for the three clients: Angular (web), Delphi 13 FMX (Windows + Android) and Delphi 13 VCL
+(Windows, desktop layout only, no board yet). They have the same features, layouts, tokens and texts. Light theme only.
+API behaviour is defined in `docs/api-contract.md`; where a screen depends on it, this document says "per contract".
 
 Rule: a screen never hard-codes a color, size or text. It uses a token (section 2) or a text key (section 6).
 
@@ -63,7 +63,8 @@ General rules for every call:
 ## 2. Design tokens
 
 Naming: token `color-primary` is CSS `--color-primary` and Delphi `ColorPrimary` (in `UI.Theme.pas`). In Delphi a color
-`#RRGGBB` is `$FFRRGGBB` (`TAlphaColor`). Sizes are CSS `px` = FMX logical units (dp on Android).
+`#RRGGBB` is `$FFRRGGBB` (`TAlphaColor`). Sizes are CSS `px` = FMX logical units (dp on Android). VCL converts the
+colors to `TColor` (`UI.Drawing.ToColor`) and scales the sizes from 96 PPI (`ScaleValue`).
 
 ### 2.1 Colors
 
@@ -183,8 +184,8 @@ do not work inside media queries, so the breakpoint is an SCSS variable in Angul
 
 ### 2.5 Icons
 
-Material Icons (Apache 2.0), 24x24 grid, copied as SVG path data: inline `<svg>` in Angular, `TPath.Data.Data` in FMX.
-No icon font or library.
+Material Icons (Apache 2.0), 24x24 grid, copied as SVG path data: inline `<svg>` in Angular, `TPath.Data.Data` in FMX, a
+GDI+ path (`UI.IconPath`) in VCL. No icon font or library.
 
 | Use | Material icon |
 |---|---|
@@ -198,14 +199,16 @@ No icon font or library.
 | Error / Warning / Success | `error` / `warning` / `check` |
 
 `TPath` scales the bounds of the glyph, not the 24x24 grid (`remove` would be stretched). The FMX icon helper must keep
-the grid; check this and the path parsing with all icons on the first screen.
+the grid; check this and the path parsing with all icons on the first screen. The VCL helper scales the 24x24 grid
+itself.
 
 ## 3. Components
 
 All components are built from plain elements: own CSS in Angular (no component library), and `TRectangle` + `TText` +
-`TPath` in FMX, so both render the same. Hover applies to desktop only. Focus (keyboard): 2 border in `color-primary`
-(on filled buttons, a 2 ring outside the button). Disabled: 50% opacity, not clickable (in FMX set it once; disabled
-controls may already be dimmed).
+`TPath` in FMX, so both render the same. VCL uses native buttons, edits and combo boxes, painted by the client with GDI+
+and GDI (the open list of a select is the one of Windows). Hover applies to desktop only. Focus (keyboard): 2 border in
+`color-primary` (on filled buttons, a 2 ring outside the button; in VCL the ring is inside the button, with a 2 gap in
+surface color). Disabled: 50% opacity, not clickable (in FMX set it once; disabled controls may already be dimmed).
 
 ### 3.1 Button
 
@@ -327,6 +330,8 @@ On the task screen, the view switch (3.11) stands space-2 to the right of `app.t
 
 ### 3.11 View switch (List / Board)
 
+VCL: no switch until it has the board; it always opens the list and neither uses nor writes the remembered view.
+
 In the app bar, on the task screen only (not on the login, nor in the phone editor, whose app bar shows back and title).
 Same place on desktop and phone, and it does not scroll away. It fits at 360 wide.
 
@@ -415,8 +420,9 @@ The three columns are loaded on the phone too, for their totals.
 
 ## 4. Screens
 
-Desktop layout: width >= 1024. Phone layout: width < 1024 (also narrow windows and tablets). Both clients switch on
-resize without losing what was typed. Must work at 390 wide. Content is never wider than 1200 (centered).
+Desktop layout: width >= 1024. Phone layout: width < 1024 (also narrow windows and tablets). Angular and FMX switch on
+resize without losing what was typed. Must work at 390 wide. Content is never wider than 1200 (centered). VCL has the
+desktop layout only, with a minimum window of 900 x 440.
 
 ### 4.1 Login
 
@@ -438,8 +444,8 @@ Desktop and phone: one centered column
 - States: loading (`login.submitting`, fields disabled); field errors `validation.username` / `validation.password`, or the
   API's field errors, under each field;
   banner for invalid credentials, network or server error, and session expired.
-- **FMX only:** a link **Server settings** below the button shows the input **Server address** (decision 0002: the phone
-  needs the PC's LAN address). Saved on the device. Angular takes the address from its configuration.
+- **Delphi clients only:** a link **Server settings** below the button shows the input **Server address** (decision
+  0002: the phone needs the PC's LAN address). Saved on the device. Angular takes the address from its configuration.
 
 ### 4.2 Task list, desktop
 
@@ -655,7 +661,7 @@ Keyboard focus:
 
 ## 6. UI texts
 
-Both clients use exactly these texts, one constant per key: Angular `UI_TEXTS` (`shared/ui-texts.ts`), FMX
+All clients use exactly these texts, one constant per key: Angular `UI_TEXTS` (`shared/ui-texts.ts`), Delphi
 `UI.Texts.pas` (key `login.submit` = `STextLoginSubmit`). `{x}` is replaced at run time. Use only plain ASCII
 punctuation. Error messages returned by the API are shown as received; the texts below are for the client's own checks and
 as fallbacks.
@@ -670,8 +676,8 @@ as fallbacks.
 | login.submitting | Signing in... |
 | login.invalid | Invalid username or password. |
 | login.sessionExpired | Your session has expired. Please sign in again. |
-| login.serverSettings (FMX only) | Server settings |
-| login.serverAddress (FMX only) | Server address |
+| login.serverSettings (Delphi clients) | Server settings |
+| login.serverAddress (Delphi clients) | Server address |
 | appBar.signOut | Sign out |
 | list.search | Search |
 | list.searchHint | Search by description |
@@ -767,30 +773,30 @@ as fallbacks.
 | board.emptyColumn | No tasks |
 | board.dropRefused | Move to Doing first. |
 
-## 7. Mapping to Angular and FMX
+## 7. Mapping to Angular, FMX and VCL
 
-| Item | Angular | FMX |
-|---|---|---|
-| Tokens | `src/styles/_tokens.scss`, `:root` custom properties | `Source/UI/UI.Theme.pas` constants |
-| Texts | `shared/ui-texts.ts` | `Source/UI/UI.Texts.pas` |
-| Button, icon button | `shared/` component or class on `<button>` | frame: `TRectangle` (`CanFocus`, Enter / Space) + `TText` / `TPath` |
-| Input | `<input>` with CSS | `TRectangle` + `TEdit` (`StyleLookup = 'transparentedit'`), `MaxLength` |
-| Select | native `<select>` | `TComboBox`, styled in the shared `TStyleBook` |
-| Chips | `app-status-chip`, `app-priority-chip` | frames: `TRectangle` (`XRadius` = height / 2) + `TPath` + `TText` |
-| Table / cards | `<table>` / list of cards (media query) | `TVertScrollBox` with one frame per task (row frame and card frame) |
-| View switch | two buttons with `aria-pressed` in the app bar | two button frames; `TRectangle.Corners` for the joined look |
-| View choice | `localStorage` | `ISettings` (settings ini) |
-| Board columns | three `<section>` with `<h2>` and `<ul>`; tabs by media query | three panels, each a `TVertScrollBox`; below 1024 the content of the column of the tab moves into the page scroll (no nested scroll) |
-| Board card | own component, same buttons and facades as the list | own frame (`UI.BoardCard`): it shares no part with the row layout |
-| Drag and drop | `@angular/cdk/drag-drop`: one `cdkDropList` per column, not connected, so the empty slot stays in the source (`cdkDropListSortingDisabled`, auto-scroll disabled); the target column is found by the pointer position, header included; `cdkDragStartDelay` for touch. Escape and blur are not built in: the drag is forgotten and released through `DragDropRegistry.pointerUp` (@docs-private: check on CDK upgrades) | RTL / FMX only: mouse capture on the card, a bitmap of the card as the copy, hit test of the column rectangles; `crNo`; Escape handled before what `Views.Main` closes; any other mouse button cancels the drag; FMX turns a cancelled mouse mode (`WM_CANCELMODE`) into a left button up, so the card is dropped where it is: accepted, no Windows API in the client |
-| Text | CSS | `TText` (or `TLabel` with `StyledSettings` cleared); ellipsis with `Trimming` |
-| Dialog | native `<dialog>` + `showModal()`; `::backdrop` = scrim | overlay `TLayout`: scrim `TRectangle` + centered panel (not `TDialogService`) |
-| Phone editor | the same form component, full screen under 1024 | the same editor frame, aligned `Client` |
-| Toast | toast service + component | frame on the main form + `TTimer` |
-| Breakpoint | SCSS media query | form `OnResize`: `Width >= BreakpointDesktop` |
-| Search delay | `debounceTime(400)` + `switchMap` | `TTimer` 400 ms + request sequence number |
-| Calls off the UI | `HttpClient` | `TTask` + `TThread.Queue` |
-| Keyboard / back | `keydown`, dialog `cancel` event | `OnKeyUp` (`vkReturn`, `vkEscape`, `vkHardwareBack`), `OnVirtualKeyboardShown` |
+| Item | Angular | FMX | VCL |
+|---|---|---|---|
+| Tokens | `src/styles/_tokens.scss`, `:root` custom properties | `FrontendShared/Source/UI/UI.Theme.pas` constants | `FrontendShared/Source/UI/UI.Theme.pas`, the same as FMX |
+| Texts | `shared/ui-texts.ts` | `FrontendShared/Source/UI/UI.Texts.pas` | `FrontendShared/Source/UI/UI.Texts.pas`, the same as FMX |
+| Button, icon button | `shared/` component or class on `<button>` | frame: `TRectangle` (`CanFocus`, Enter / Space) + `TText` / `TPath` | native `TButton`, owner-drawn (`UI.Button`) |
+| Input | `<input>` with CSS | `TRectangle` + `TEdit` (`StyleLookup = 'transparentedit'`), `MaxLength` | frame: `TEdit` with no border over a painted box (`UI.Input`) |
+| Select | native `<select>` | `TComboBox`, styled in the shared `TStyleBook` | `TComboBox` (`csDropDownList`), closed field painted (`UI.Select`) |
+| Chips | `app-status-chip`, `app-priority-chip` | frames: `TRectangle` (`XRadius` = height / 2) + `TPath` + `TText` | `TPaintBox` + `UI.Drawing.DrawChip` |
+| Table / cards | `<table>` / list of cards (media query) | `TVertScrollBox` with one frame per task (row frame and card frame) | `TScrollBox` with one `UI.TaskRow` frame per task; no cards |
+| View switch | two buttons with `aria-pressed` in the app bar | two button frames; `TRectangle.Corners` for the joined look | not built yet |
+| View choice | `localStorage` | `ISettings` (settings ini) | not used yet (`App.ListOnlySettings`) |
+| Board columns | three `<section>` with `<h2>` and `<ul>`; tabs by media query | three panels, each a `TVertScrollBox`; below 1024 the content of the column of the tab moves into the page scroll (no nested scroll) | not built yet |
+| Board card | own component, same buttons and facades as the list | own frame (`UI.BoardCard`): it shares no part with the row layout | not built yet |
+| Drag and drop | `@angular/cdk/drag-drop`: one `cdkDropList` per column, not connected, so the empty slot stays in the source (`cdkDropListSortingDisabled`, auto-scroll disabled); the target column is found by the pointer position, header included; `cdkDragStartDelay` for touch. Escape and blur are not built in: the drag is forgotten and released through `DragDropRegistry.pointerUp` (@docs-private: check on CDK upgrades) | RTL / FMX only: mouse capture on the card, a bitmap of the card as the copy, hit test of the column rectangles; `crNo`; Escape handled before what `Views.Main` closes; any other mouse button cancels the drag; FMX turns a cancelled mouse mode (`WM_CANCELMODE`) into a left button up, so the card is dropped where it is: accepted, no Windows API in the client | not built yet |
+| Text | CSS | `TText` (or `TLabel` with `StyledSettings` cleared); ellipsis with `Trimming` | `TLabel` (`ShowAccelChar = False` for what the user typed); ellipsis with `EllipsisPosition` |
+| Dialog | native `<dialog>` + `showModal()`; `::backdrop` = scrim | overlay `TLayout`: scrim `TRectangle` + centered panel (not `TDialogService`) | translucent `TPanel` scrim + frame above it (not `TForm.ShowModal`) |
+| Phone editor | the same form component, full screen under 1024 | the same editor frame, aligned `Client` | none (desktop only) |
+| Toast | toast service + component | frame on the main form + `TTimer` | frame + `TTimer` |
+| Breakpoint | SCSS media query | form `OnResize`: `Width >= BreakpointDesktop` | none (minimum window 900 x 440) |
+| Search delay | `debounceTime(400)` + `switchMap` | `TTimer` 400 ms + request sequence number | `TTimer` 400 ms + request sequence number |
+| Calls off the UI | `HttpClient` | `TTask` + `TThread.Queue` | `TTask` + `TThread.Queue` |
+| Keyboard / back | `keydown`, dialog `cancel` event | `OnKeyUp` (`vkReturn`, `vkEscape`, `vkHardwareBack`), `OnVirtualKeyboardShown` | `OnKeyDown` (Escape), `CM_DIALOGKEY` and `OnKeyDown` (Enter) |
 
 Check early on a real Android screen: combo box styling, icon paths, two-line ellipsis, and that the app bar and bottom
 bar stay clear of the system bars. For the board, try the drag first on both clients (copy, Escape, refused column).

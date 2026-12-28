@@ -2,8 +2,9 @@
 
 [![Web client](https://github.com/Cassiano-Baltazar/TaskManager/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/Cassiano-Baltazar/TaskManager/actions/workflows/web.yml)
 
-A task manager with a REST API in Delphi and two clients that share its contract and design: a web app in Angular and an
-app in Delphi FMX for Windows and Android.
+A task manager with a REST API in Delphi and three clients that share its contract and design: a web app in Angular, an
+app in Delphi FMX for Windows and Android, and a desktop app in Delphi VCL for Windows. The two Delphi clients share their
+logic. The VCL client has no Kanban board yet.
 
 **Angular (web)**
 
@@ -25,6 +26,12 @@ app in Delphi FMX for Windows and Android.
 |---|---|---|
 | <img src="docs/images/fmx-android-board.png" alt="Kanban board of the Android app" width="260"> | <img src="docs/images/fmx-android-list.png" alt="Task list of the Android app" width="260"> | <img src="docs/images/fmx-android-editor.png" alt="Task editor of the Android app" width="260"> |
 
+**Delphi VCL (Windows)**
+
+![Task list of the VCL app](docs/images/vcl-list.png)
+
+![Task editor of the VCL app](docs/images/vcl-editor.png)
+
 <details>
 <summary>More screens</summary>
 
@@ -36,32 +43,40 @@ app in Delphi FMX for Windows and Android.
 
 ![Task editor of the Windows app](docs/images/fmx-editor.png)
 
+![Login of the VCL app](docs/images/vcl-login.png)
+
 </details>
 
 ## Features
 
 - Login with a JWT that renews itself during an 8-hour session, and sign out that ends the session on the server.
 - Task list with search, filters by status and priority, sorting and paging.
-- Kanban board with one column per status: drag a card to the next column in the browser or in the Windows app, or use
-  its buttons on a phone and by keyboard.
+- Kanban board with one column per status, in the web and FMX clients: drag a card to the next column in the browser or in
+  the FMX Windows app, or use its buttons on a phone and by keyboard.
 - Create, edit and delete tasks, and move them through To do, Doing and Done, one step at a time.
 - When two people move the same task at once, only one move is accepted and the other person is told.
-- The same screens on desktop and phone, usable by keyboard only.
+- The same screens on desktop and phone (the VCL client is desktop only), usable by keyboard only.
 - In the FMX client: one code base for Windows and Android, a server address that can be changed on the login screen, and
   support for the Android Back button and soft keyboard.
 
 ## Architecture
 
 ```
-Angular client ---+
-                  +--- HTTP / JSON, JWT ---> Delphi API (Horse) ---> SQL Server
-FMX client -------+     (docs/api-contract.md)
+Angular client ----------------------------+
+                                           |
+FMX client ---+                            +--- HTTP / JSON, JWT ---> Delphi API (Horse) ---> SQL Server
+              +--- FrontendShared/ --------+     (docs/api-contract.md)
+VCL client ---+
 ```
 
 The API is layered: routes, controllers, services (use cases), models (rules) and DAO (SQL). In the web client, components
-only show data, facades hold the screen logic and services call the API. The FMX client follows the same split: views (a
-form and frames in `.fmx` files) only show and forward, controllers hold the screen logic, and services call the API on
-background threads. Both depend on interfaces, so the controllers are tested without a server.
+only show data, facades hold the screen logic and services call the API. The Delphi clients follow the same split: views
+(forms and frames, in `.fmx` or `.dfm` files) only show and forward, controllers hold the screen logic, and services call
+the API on background threads. All depend on interfaces, so the screen logic is tested without a server.
+
+The controllers, services, models, theme and texts of the Delphi clients use no UI framework and are in
+`FrontendShared/`; `FrontendFMX/` and `Frontend/` hold their own views and drawing
+([decision 0010](docs/decisions/0010-vcl-client-shared-logic.md)).
 
 ## Status
 
@@ -70,7 +85,8 @@ background threads. Both depend on interfaces, so the controllers are tested wit
 | `API/`: REST API (Delphi 13, Horse, FireDAC, SQL Server) | ready |
 | `FrontendWeb/`: Angular client | ready |
 | `FrontendFMX/`: FMX client for Windows and Android | ready; on Android tried on emulators only, not on a real phone |
-| `Frontend/`: first client, in VCL | kept as reference only; it does not work with the current API |
+| `Frontend/`: VCL client for Windows | login, task list, editor and delete; no Kanban board yet |
+| `FrontendShared/`: logic of the two Delphi clients | used by both |
 
 - [API contract](docs/api-contract.md)
 - [Design system](docs/design-system.md)
@@ -190,6 +206,27 @@ on the network, so use it only on a network you trust.
 A Release build needs an API behind HTTPS (a TLS proxy, not part of this repository). Its output is an unsigned AAB,
 which cannot be installed directly.
 
+## Running the VCL client
+
+You need Delphi 13 and the API running. It is standard VCL with no third-party component, so there is nothing to install in
+the IDE. Open `Frontend/TaskManager.dproj`, select Windows 64-bit (or 32-bit) and run it. Or build it from PowerShell, at
+the root of the repository:
+
+```powershell
+$rs = "C:\Program Files (x86)\Embarcadero\Studio\37.0\bin\rsvars.bat"
+cmd /c "`"$rs`" && msbuild Frontend\TaskManager.dproj /t:Build /p:Config=Debug /p:Platform=Win64 /v:minimal"
+.\Frontend\Bin\Win64\Debug\TaskManager.exe
+```
+
+For 32-bit, use `/p:Platform=Win32`.
+
+- Sign in with a development user. The server address works as in the FMX client, and both Windows apps read and save it in
+  the same `%APPDATA%\TaskManager\settings.ini`.
+- There is no phone layout; the window cannot be made smaller than 900 x 440 (at 100% scaling).
+- A screen reader reads the fields, selects and buttons (Edit and Delete with the task), but not the other texts of a row.
+
+The [manual test script](docs/vcl-manual-test.md) covers it by hand.
+
 ## Development users
 
 The database script creates two users, for local development only. Never use them on a server that other people can reach.
@@ -208,10 +245,15 @@ In `API/Tests/`, all for Windows 64-bit:
   `TASKMANAGER_TEST_DB_SERVER` (for example `localhost,1433`, or the pipe of LocalDB). For a SQL Server login, also set `TASKMANAGER_TEST_DB_USER`
   and `TASKMANAGER_TEST_DB_PASS`.
 
-In `FrontendFMX/Tests/`, for Windows 64-bit: `TaskManagerFMXTests.dproj` has 441 DUnitX tests of the services, controllers
-and screens. 440 pass and 1 is ignored: a network test that only runs when `TASKMANAGER_TEST_LAN_NTLM=1`. A memory leak
-does not change the exit code, so also look for "unexpected memory leak" in the output. The
-[manual test script](docs/fmx-manual-test.md) covers the app by hand, on Windows and Android.
+The Delphi clients have two DUnitX projects, for Windows 64-bit:
+
+- `FrontendFMX/Tests/TaskManagerFMXTests.dproj`: 441 tests of the shared services and controllers (in
+  `FrontendShared/Tests/`) and of the FMX screens. 440 pass and 1 is ignored: a network test that only runs when
+  `TASKMANAGER_TEST_LAN_NTLM=1`.
+- `Frontend/Tests/TaskManagerVCLTests.dproj`: 89 tests of the VCL screens and drawing.
+
+A memory leak does not change the exit code, so also look for "unexpected memory leak" in the output. The manual test
+scripts cover the apps by hand: [FMX](docs/fmx-manual-test.md) (Windows and Android) and [VCL](docs/vcl-manual-test.md).
 
 In `FrontendWeb/`: `npm run lint`, `npm test` and `npm run build`. With the API running, `npm run e2e` tests the screens in
 Microsoft Edge, in desktop and phone sizes.

@@ -82,3 +82,5 @@ modules/
 *.skincfg
 
 /Bin
+# Written by the build of the test project.
+/Tests/*.res

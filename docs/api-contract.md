@@ -547,7 +547,7 @@ pbkdf2-sha256$600000$AAECAwQFBgcICQoLDA0ODw==$O8NxGOYlCT6bee0Ikw6nr3OJWRIz/dkt3f
 | `PUT Task/ChangeStatus?ID=&STATUS=` | `PATCH /tasks/{id}/status` |
 
 The old routes and Basic auth are removed, not kept as aliases, so the old VCL client stopped working. The
-user accepted this: it was unfinished. It was later replaced in `Frontend/` by a new VCL client on this contract
+user accepted this: it was unfinished. It was later replaced in `Frontend/VCL/` by a new VCL client on this contract
 (decision 0010). Other differences:
 
 - Names change from `IDTask`, `Description`... to `id`, `description`...

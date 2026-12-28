@@ -13,10 +13,10 @@ description: How to run TaskManager locally for tests: SQL Server in Docker, cre
    never a real one.
 3. **API:** build (`delphi-build`), configure the connection and JWT secret in the ini / config next to the exe (not
    committed), run in debug mode (the debug form) or as a service. Swagger at the URL the README documents.
-4. **Angular:** `cd FrontendWeb; npm install; npm start` (API URL in the environment file).
+4. **Angular:** `cd Frontend/Web; npm install; npm start` (API URL in the environment file).
 5. **FMX:** Windows: run the Win64 build. Android: deploy from the IDE to a device / emulator; set the API URL to the
    PC's LAN IP.
-   VCL: build `Frontend\TaskManager.dproj` and run `Frontend\Bin\Win64\Debug\TaskManager.exe`. It shares
+   VCL: build `Frontend\VCL\TaskManager.dproj` and run `Frontend\VCL\Bin\Win64\Debug\TaskManager.exe`. It shares
    `%APPDATA%\TaskManager\settings.ini` with the FMX Windows client.
 
 Stop what you started when done (`docker compose stop`, API process, `npm start`). Use a test database only.

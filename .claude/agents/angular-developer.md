@@ -1,6 +1,6 @@
 ---
 name: angular-developer
-description: Angular developer of the TaskManager web client. Use for any change in FrontendWeb/: components, services, routing, auth interceptor, styles, tests.
+description: Angular developer of the TaskManager web client. Use for any change in Frontend/Web/: components, services, routing, auth interceptor, styles, tests.
 model: sonnet
 effort: medium
 skills: [angular-ui-guidelines, design-system, api-contract]

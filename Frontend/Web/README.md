@@ -1,11 +1,11 @@
 # TaskManager web client
 
-Angular client of the TaskManager API. Behaviour follows [the API contract](../docs/api-contract.md) and the screens
-follow [the design system](../docs/design-system.md).
+Angular client of the TaskManager API. Behaviour follows [the API contract](../../docs/api-contract.md) and the screens
+follow [the design system](../../docs/design-system.md).
 
 ## Run
 
-Needs Node 24 and the API running (see the [README of the repository](../README.md)), with `http://localhost:4200` in
+Needs Node 24 and the API running (see the [README of the repository](../../README.md)), with `http://localhost:4200` in
 its allowed origins.
 
 ```

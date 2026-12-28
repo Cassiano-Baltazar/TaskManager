@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-27
+- **Folders:** moved by decision 0011 (`Frontend/` is now `Frontend/VCL/`, `FrontendShared/` is `Frontend/DelphiShared/`)
 - **Decided by:** user (scope); coordinator (shared folder); taskmanager-architect (technical choices)
 
 ## Context

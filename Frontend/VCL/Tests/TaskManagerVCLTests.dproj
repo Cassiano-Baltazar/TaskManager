@@ -45,8 +45,8 @@
         <DelphiCompile Include="$(MainSource)">
             <MainSource>MainSource</MainSource>
         </DelphiCompile>
-        <DCCReference Include="..\..\FrontendShared\Tests\Fakes.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Tests\TaskFakes.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Tests\Fakes.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Tests\TaskFakes.pas"/>
         <DCCReference Include="DrawingTests.pas"/>
         <DCCReference Include="ListOnlySettingsTests.pas"/>
         <DCCReference Include="LoginViewTests.pas"/>
@@ -124,41 +124,41 @@
             <Form>MainForm</Form>
             <FormType>dfm</FormType>
         </DCCReference>
-        <DCCReference Include="..\..\FrontendShared\Source\App.Composition.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.App.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.Login.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.Screens.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.Messages.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.TaskActions.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.TaskBoard.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.BoardColumn.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.TaskChanges.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.TaskEditor.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.TaskFilters.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.TaskList.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Controllers\Controllers.TaskScreen.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Models\Models.ApiFailure.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Models\Models.ServerAddress.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Models\Models.Task.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Models\Models.TaskQuery.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Models\Models.TaskRules.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Models\Models.ViewMode.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Api.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Auth.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Background.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.DebugLog.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Http.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Http.Limits.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Http.Net.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Json.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Session.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Settings.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\Services\Services.Tasks.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\UI\UI.ActivationKey.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\UI\UI.Icons.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\UI\UI.TaskLooks.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\UI\UI.Texts.pas"/>
-        <DCCReference Include="..\..\FrontendShared\Source\UI\UI.Theme.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\App.Composition.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Controllers\Controllers.App.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Controllers\Controllers.Login.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Controllers\Controllers.Screens.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Controllers\Controllers.Messages.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Controllers\Controllers.TaskActions.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Controllers\Controllers.TaskBoard.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Controllers\Controllers.BoardColumn.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Controllers\Controllers.TaskChanges.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Controllers\Controllers.TaskEditor.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Controllers\Controllers.TaskFilters.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Controllers\Controllers.TaskList.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Controllers\Controllers.TaskScreen.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Models\Models.ApiFailure.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Models\Models.ServerAddress.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Models\Models.Task.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Models\Models.TaskQuery.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Models\Models.TaskRules.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Models\Models.ViewMode.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Services\Services.Api.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Services\Services.Auth.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Services\Services.Background.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Services\Services.DebugLog.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Services\Services.Http.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Services\Services.Http.Limits.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Services\Services.Http.Net.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Services\Services.Json.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Services\Services.Session.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Services\Services.Settings.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Services\Services.Tasks.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\UI\UI.ActivationKey.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\UI\UI.Icons.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\UI\UI.TaskLooks.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\UI\UI.Texts.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\UI\UI.Theme.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

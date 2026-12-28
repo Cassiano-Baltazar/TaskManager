@@ -89,7 +89,7 @@ both the start and the change of scale are seen.
 
 ## Forms in the IDE
 
-Open `Frontend/TaskManager.dproj` in Delphi 13 and open each of these in the designer (View as form): `Views.Main`,
+Open `Frontend/VCL/TaskManager.dproj` in Delphi 13 and open each of these in the designer (View as form): `Views.Main`,
 `Views.Login`, `Views.Home`, `Views.TaskToolbar`, `Views.TaskList`, `Views.TaskEditor`, `UI.Input`, `UI.Select`,
 `UI.Banner`, `UI.StateBlock`, `UI.TaskRow`, `UI.Toast`, `UI.DeleteDialog`. Each opens with no error and no missing class.
 Buttons, panels and selects look like plain Windows controls there. Close without saving.

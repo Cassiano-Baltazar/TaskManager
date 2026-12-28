@@ -5,11 +5,11 @@ description: How to write and run DUnitX tests for the TaskManager Delphi code (
 
 # DUnitX tests
 
-- Projects: `API/Tests/TaskManagerAPITests.dproj`, `FrontendFMX/Tests/TaskManagerFMXTests.dproj` and
-  `Frontend/Tests/TaskManagerVCLTests.dproj` (console runner, Win64). Create them the first time they are needed, following the DUnitX console template.
-- The FMX client's tests of controllers, services and models, and their fakes, are in `FrontendShared/Tests/`; its view
-  tests are in `FrontendFMX/Tests/`. `TaskManagerFMXTests` runs both.
-- `TaskManagerVCLTests` has the VCL view and drawing tests. It uses the fakes of `FrontendShared/Tests/` but not the
+- Projects: `API/Tests/TaskManagerAPITests.dproj`, `Frontend/FMX/Tests/TaskManagerFMXTests.dproj` and
+  `Frontend/VCL/Tests/TaskManagerVCLTests.dproj` (console runner, Win64). Create them the first time they are needed, following the DUnitX console template.
+- The FMX client's tests of controllers, services and models, and their fakes, are in `Frontend/DelphiShared/Tests/`; its view
+  tests are in `Frontend/FMX/Tests/`. `TaskManagerFMXTests` runs both.
+- `TaskManagerVCLTests` has the VCL view and drawing tests. It uses the fakes of `Frontend/DelphiShared/Tests/` but not the
   shared test units. Some FMX view tests find the sources from the folder of the exe: run it from its default output.
 - **Test first:** write the failing test, then the code, then refactor. A bug fix starts with a test that reproduces it.
 - Unit tests use **fakes** of the interfaces (repository, API service) — no database, no network.

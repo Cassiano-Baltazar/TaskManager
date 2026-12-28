@@ -1,6 +1,6 @@
 ---
 name: vcl-ui-guidelines
-description: How the TaskManager VCL client (Windows) is built in Delphi 13: standard VCL painted with GDI+, DPI, layout in code, keyboard, accessibility and the traps found. Use when writing or reviewing Frontend/.
+description: How the TaskManager VCL client (Windows) is built in Delphi 13: standard VCL painted with GDI+, DPI, layout in code, keyboard, accessibility and the traps found. Use when writing or reviewing Frontend/VCL/.
 ---
 
 # VCL guidelines
@@ -9,9 +9,9 @@ Decision 0010. Standard VCL only (no third-party component or package), Win32 an
 minimum client size of 900 x 440.
 
 ## Structure
-- `FrontendShared/`: composition, controllers, services, models, theme, texts and icons, shared with the FMX client. No
+- `Frontend/DelphiShared/`: composition, controllers, services, models, theme, texts and icons, shared with the FMX client. No
   VCL or FMX unit there. See `fmx-ui-guidelines`.
-- `Frontend/Source/Views/`: `TMainForm` and the screen frames. `Frontend/Source/UI/`: shared frames, controls and drawing.
+- `Frontend/VCL/Source/Views/`: `TMainForm` and the screen frames. `Frontend/VCL/Source/UI/`: shared frames, controls and drawing.
 - Views only show and forward. No HTTP or business rule in an event.
 - `App.ListOnlySettings`: until there is a board, the client opens the list and does not write the remembered view.
 - Closing: free the composition before `inherited` in the destructor, so controllers let go of the views first.
@@ -52,4 +52,4 @@ minimum client size of 900 x 440.
 - `TUIInput.Clear` also empties the undo buffer (password).
 
 ## Tests
-`Frontend/Tests/TaskManagerVCLTests.dproj` (see `dunitx-tests`). Check focus with `Form.ActiveControl`.
+`Frontend/VCL/Tests/TaskManagerVCLTests.dproj` (see `dunitx-tests`). Check focus with `Form.ActiveControl`.

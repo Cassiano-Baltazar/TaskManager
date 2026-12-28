@@ -1,13 +1,13 @@
 ---
 name: fmx-ui-guidelines
-description: How to build the TaskManager FMX client in Delphi 13 for Windows and Android: MVC structure, threading, responsive layouts, styles, API service. Use when writing or reviewing FrontendFMX/.
+description: How to build the TaskManager FMX client in Delphi 13 for Windows and Android: MVC structure, threading, responsive layouts, styles, API service. Use when writing or reviewing Frontend/FMX/.
 ---
 
 # FMX guidelines
 
 ## Structure (MVC)
 ```
-FrontendShared/   logic without FMX units, listed one by one in the .dpr of each project that uses it
+Frontend/DelphiShared/   logic without FMX units, listed one by one in the .dpr of each project that uses it
   Source/
     App.Composition.pas   builds the services and controllers
     Controllers/  one per screen: state, commands, validation for the screen
@@ -15,7 +15,7 @@ FrontendShared/   logic without FMX units, listed one by one in the .dpr of each
     Models/       TTask, enums matching api-contract
     UI/           UI.Theme (design tokens), UI.Texts, UI.TaskLooks, UI.Icons, UI.ActivationKey
   Tests/          DUnitX tests of controllers and services (fake services)
-FrontendFMX/
+Frontend/FMX/
   Source/
     Views/        forms and frames (UI only)
     UI/           shared frames (task row, chips, dialogs) and FMX helpers

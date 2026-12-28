@@ -7,7 +7,7 @@ description: The TaskManager visual design system shared by the Angular, FMX and
 
 Lives in **`docs/design-system.md`** (owned by `ui-designer`). All clients implement the same tokens:
 - Angular: CSS custom properties in `src/styles/_tokens.scss` (or the theme of the chosen component library).
-- Delphi: `FrontendShared/Source/UI/UI.Theme.pas` with the same color and spacing constants, used by FMX and VCL
+- Delphi: `Frontend/DelphiShared/Source/UI/UI.Theme.pas` with the same color and spacing constants, used by FMX and VCL
   (VCL has the desktop layout only).
 
 It defines:

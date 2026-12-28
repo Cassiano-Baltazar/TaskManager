@@ -1,0 +1,80 @@
+program TaskManagerFMX;
+
+uses
+  System.StartUpCopy,
+  FMX.Forms,
+  FMX.Types,
+  Views.Main in 'Source\Views\Views.Main.pas' {MainForm},
+  Views.Login in 'Source\Views\Views.Login.pas' {LoginView: TFrame},
+  Views.Home in 'Source\Views\Views.Home.pas' {HomeView: TFrame},
+  UI.Chip in 'Source\UI\UI.Chip.pas' {UIChip: TFrame},
+  UI.Select in 'Source\UI\UI.Select.pas' {UISelect: TFrame},
+  UI.StateBlock in 'Source\UI\UI.StateBlock.pas' {UIStateBlock: TFrame},
+  Controllers.TaskChanges in '..\DelphiShared\Source\Controllers\Controllers.TaskChanges.pas',
+  Controllers.TaskFilters in '..\DelphiShared\Source\Controllers\Controllers.TaskFilters.pas',
+  Controllers.BoardColumn in '..\DelphiShared\Source\Controllers\Controllers.BoardColumn.pas',
+  Controllers.TaskBoard in '..\DelphiShared\Source\Controllers\Controllers.TaskBoard.pas',
+  Controllers.TaskScreen in '..\DelphiShared\Source\Controllers\Controllers.TaskScreen.pas',
+  Models.ViewMode in '..\DelphiShared\Source\Models\Models.ViewMode.pas',
+  UI.BoardCard in 'Source\UI\UI.BoardCard.pas' {UIBoardCard: TFrame},
+  Views.BoardColumn in 'Source\Views\Views.BoardColumn.pas' {BoardColumnView: TFrame},
+  Views.TaskBoardFocus in 'Source\Views\Views.TaskBoardFocus.pas',
+  Views.TaskBoardDrag in 'Source\Views\Views.TaskBoardDrag.pas',
+  Views.TaskBoard in 'Source\Views\Views.TaskBoard.pas' {TaskBoardView: TFrame},
+  UI.TaskItem in 'Source\UI\UI.TaskItem.pas' {UITaskItem: TFrame},
+  UI.DeleteDialog in 'Source\UI\UI.DeleteDialog.pas' {UIDeleteDialog: TFrame},
+  UI.Toast in 'Source\UI\UI.Toast.pas' {UIToast: TFrame},
+  Views.TaskToolbar in 'Source\Views\Views.TaskToolbar.pas' {TaskToolbarView: TFrame},
+  Views.TaskListFocus in 'Source\Views\Views.TaskListFocus.pas',
+  Views.TaskList in 'Source\Views\Views.TaskList.pas' {TaskListView: TFrame},
+  Views.TaskEditor in 'Source\Views\Views.TaskEditor.pas' {TaskEditorView: TFrame},
+  Models.TaskRules in '..\DelphiShared\Source\Models\Models.TaskRules.pas',
+  Controllers.TaskEditor in '..\DelphiShared\Source\Controllers\Controllers.TaskEditor.pas',
+  Models.Task in '..\DelphiShared\Source\Models\Models.Task.pas',
+  Models.TaskQuery in '..\DelphiShared\Source\Models\Models.TaskQuery.pas',
+  Services.Tasks in '..\DelphiShared\Source\Services\Services.Tasks.pas',
+  Controllers.Messages in '..\DelphiShared\Source\Controllers\Controllers.Messages.pas',
+  Controllers.Screens in '..\DelphiShared\Source\Controllers\Controllers.Screens.pas',
+  Controllers.TaskList in '..\DelphiShared\Source\Controllers\Controllers.TaskList.pas',
+  Controllers.TaskActions in '..\DelphiShared\Source\Controllers\Controllers.TaskActions.pas',
+  UI.Icons in '..\DelphiShared\Source\UI\UI.Icons.pas',
+  UI.TaskLooks in '..\DelphiShared\Source\UI\UI.TaskLooks.pas',
+  UI.SystemBars in 'Source\UI\UI.SystemBars.pas',
+  App.Composition in '..\DelphiShared\Source\App.Composition.pas',
+  Controllers.App in '..\DelphiShared\Source\Controllers\Controllers.App.pas',
+  Controllers.Login in '..\DelphiShared\Source\Controllers\Controllers.Login.pas',
+  Models.ApiFailure in '..\DelphiShared\Source\Models\Models.ApiFailure.pas',
+  Models.ServerAddress in '..\DelphiShared\Source\Models\Models.ServerAddress.pas',
+  Services.Api in '..\DelphiShared\Source\Services\Services.Api.pas',
+  Services.Auth in '..\DelphiShared\Source\Services\Services.Auth.pas',
+  Services.DebugLog in '..\DelphiShared\Source\Services\Services.DebugLog.pas',
+  Services.Background in '..\DelphiShared\Source\Services\Services.Background.pas',
+  Services.Http in '..\DelphiShared\Source\Services\Services.Http.pas',
+  Services.Http.Net in '..\DelphiShared\Source\Services\Services.Http.Net.pas',
+  Services.Http.Limits in '..\DelphiShared\Source\Services\Services.Http.Limits.pas',
+  Services.Json in '..\DelphiShared\Source\Services\Services.Json.pas',
+  Services.Session in '..\DelphiShared\Source\Services\Services.Session.pas',
+  Services.Settings in '..\DelphiShared\Source\Services\Services.Settings.pas',
+  UI.Banner in 'Source\UI\UI.Banner.pas' {UIBanner: TFrame},
+  UI.ActivationKey in '..\DelphiShared\Source\UI\UI.ActivationKey.pas',
+  UI.Button in 'Source\UI\UI.Button.pas' {UIButton: TFrame},
+  UI.Controls in 'Source\UI\UI.Controls.pas',
+  UI.Input in 'Source\UI\UI.Input.pas' {UIInput: TFrame},
+  UI.Texts in '..\DelphiShared\Source\UI\UI.Texts.pas',
+  UI.Theme in '..\DelphiShared\Source\UI\UI.Theme.pas';
+
+{$R *.res}
+
+begin
+{$IFDEF DEBUG}
+  ReportMemoryLeaksOnShutdown := True;
+{$ENDIF}
+  DebugSink :=
+    procedure(Text: string)
+    begin
+      Log.d(Text);
+    end;
+  Application.Initialize;
+  Application.CreateForm(TMainForm, MainForm);
+  Application.Run;
+end.

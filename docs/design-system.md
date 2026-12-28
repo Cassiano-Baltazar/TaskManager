@@ -777,8 +777,8 @@ as fallbacks.
 
 | Item | Angular | FMX | VCL |
 |---|---|---|---|
-| Tokens | `src/styles/_tokens.scss`, `:root` custom properties | `FrontendShared/Source/UI/UI.Theme.pas` constants | `FrontendShared/Source/UI/UI.Theme.pas`, the same as FMX |
-| Texts | `shared/ui-texts.ts` | `FrontendShared/Source/UI/UI.Texts.pas` | `FrontendShared/Source/UI/UI.Texts.pas`, the same as FMX |
+| Tokens | `src/styles/_tokens.scss`, `:root` custom properties | `Frontend/DelphiShared/Source/UI/UI.Theme.pas` constants | `Frontend/DelphiShared/Source/UI/UI.Theme.pas`, the same as FMX |
+| Texts | `shared/ui-texts.ts` | `Frontend/DelphiShared/Source/UI/UI.Texts.pas` | `Frontend/DelphiShared/Source/UI/UI.Texts.pas`, the same as FMX |
 | Button, icon button | `shared/` component or class on `<button>` | frame: `TRectangle` (`CanFocus`, Enter / Space) + `TText` / `TPath` | native `TButton`, owner-drawn (`UI.Button`) |
 | Input | `<input>` with CSS | `TRectangle` + `TEdit` (`StyleLookup = 'transparentedit'`), `MaxLength` | frame: `TEdit` with no border over a painted box (`UI.Input`) |
 | Select | native `<select>` | `TComboBox`, styled in the shared `TStyleBook` | `TComboBox` (`csDropDownList`), closed field painted (`UI.Select`) |

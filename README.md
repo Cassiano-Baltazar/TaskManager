@@ -4,7 +4,7 @@
 
 A task manager with a REST API in Delphi and three clients that share its contract and design: a web app in Angular, an
 app in Delphi FMX for Windows and Android, and a desktop app in Delphi VCL for Windows. The two Delphi clients share their
-logic. The VCL client has no Kanban board yet.
+logic.
 
 **Angular (web)**
 
@@ -27,6 +27,8 @@ logic. The VCL client has no Kanban board yet.
 | <img src="docs/images/fmx-android-board.png" alt="Kanban board of the Android app" width="260"> | <img src="docs/images/fmx-android-list.png" alt="Task list of the Android app" width="260"> | <img src="docs/images/fmx-android-editor.png" alt="Task editor of the Android app" width="260"> |
 
 **Delphi VCL (Windows)**
+
+![Kanban board of the VCL app](docs/images/vcl-board.png)
 
 ![Task list of the VCL app](docs/images/vcl-list.png)
 
@@ -51,8 +53,8 @@ logic. The VCL client has no Kanban board yet.
 
 - Login with a JWT that renews itself during an 8-hour session, and sign out that ends the session on the server.
 - Task list with search, filters by status and priority, sorting and paging.
-- Kanban board with one column per status, in the web and FMX clients: drag a card to the next column in the browser or in
-  the FMX Windows app, or use its buttons on a phone and by keyboard.
+- Kanban board with one column per status, in all three clients: drag a card to the next column in the browser or in the
+  Windows apps, or use its buttons on a phone and by keyboard. Long columns grow with **Load more**.
 - Create, edit and delete tasks, and move them through To do, Doing and Done, one step at a time.
 - When two people move the same task at once, only one move is accepted and the other person is told.
 - The same screens on desktop and phone (the VCL client is desktop only), usable by keyboard only.
@@ -85,7 +87,7 @@ The controllers, services, models, theme and texts of the Delphi clients use no 
 | `API/`: REST API (Delphi 13, Horse, FireDAC, SQL Server) | ready |
 | `Frontend/Web/`: Angular client | ready |
 | `Frontend/FMX/`: FMX client for Windows and Android | ready; on Android tried on emulators only, not on a real phone |
-| `Frontend/VCL/`: VCL client for Windows | login, task list, editor and delete; no Kanban board yet |
+| `Frontend/VCL/`: VCL client for Windows | ready |
 | `Frontend/DelphiShared/`: logic of the two Delphi clients | used by both |
 
 - [API contract](docs/api-contract.md)
@@ -222,8 +224,10 @@ For 32-bit, use `/p:Platform=Win32`.
 
 - Sign in with a development user. The server address works as in the FMX client, and both Windows apps read and save it in
   the same `%APPDATA%\TaskManager\settings.ini`.
+- **List** and **Board** in the app bar switch the view. The choice is remembered in the same `settings.ini`, so the two
+  Windows apps open on the view chosen last in either.
 - There is no phone layout; the window cannot be made smaller than 900 x 440 (at 100% scaling).
-- A screen reader reads the fields, selects and buttons (Edit and Delete with the task), but not the other texts of a row.
+- A screen reader reads the fields, selects and buttons (Edit and Delete with the task), but not the other texts of a row or card.
 
 The [manual test script](docs/vcl-manual-test.md) covers it by hand.
 
@@ -247,10 +251,10 @@ In `API/Tests/`, all for Windows 64-bit:
 
 The Delphi clients have two DUnitX projects, for Windows 64-bit:
 
-- `Frontend/FMX/Tests/TaskManagerFMXTests.dproj`: 441 tests of the shared services and controllers (in
-  `Frontend/DelphiShared/Tests/`) and of the FMX screens. 440 pass and 1 is ignored: a network test that only runs when
+- `Frontend/FMX/Tests/TaskManagerFMXTests.dproj`: 444 tests of the shared services and controllers (in
+  `Frontend/DelphiShared/Tests/`) and of the FMX screens. 443 pass and 1 is ignored: a network test that only runs when
   `TASKMANAGER_TEST_LAN_NTLM=1`.
-- `Frontend/VCL/Tests/TaskManagerVCLTests.dproj`: 89 tests of the VCL screens and drawing.
+- `Frontend/VCL/Tests/TaskManagerVCLTests.dproj`: 126 tests of the VCL screens and drawing.
 
 A memory leak does not change the exit code, so also look for "unexpected memory leak" in the output. The manual test
 scripts cover the apps by hand: [FMX](docs/fmx-manual-test.md) (Windows and Android) and [VCL](docs/vcl-manual-test.md).

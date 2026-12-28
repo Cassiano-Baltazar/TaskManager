@@ -13,7 +13,6 @@ minimum client size of 900 x 440.
   VCL or FMX unit there. See `fmx-ui-guidelines`.
 - `Frontend/VCL/Source/Views/`: `TMainForm` and the screen frames. `Frontend/VCL/Source/UI/`: shared frames, controls and drawing.
 - Views only show and forward. No HTTP or business rule in an event.
-- `App.ListOnlySettings`: until there is a board, the client opens the list and does not write the remembered view.
 - Closing: free the composition before `inherited` in the destructor, so controllers let go of the views first.
 
 ## Controls that open without a package
@@ -37,6 +36,10 @@ minimum client size of 900 x 440.
   while `csLoading` or without a parent.
 - A `TStaticText` label has `Transparent = False` in the `.dfm`: transparent, a themed app always draws it black.
 
+- Each change of a `TActivityIndicator` color loads every frame (about 0.1 s): use `ShowSpinning`, never in the set-up of a
+  card or row.
+- A `TScrollBox` inside another: the wheel moves both. Handle `OnMouseWheel` in the inner one while it can scroll.
+
 ## Keyboard and focus
 - `SetFocus` on a hidden or disabled control raises: change the focus with `FocusIfPossible`.
 - No `Default` or `Cancel` button. Enter goes through `TActivationKey`, so a held key acts once; the form releases it on
@@ -44,6 +47,13 @@ minimum client size of 900 x 440.
 - Under the scrim, the app bar and the list are disabled.
 - `CountsOnce` on actions that a double click must not repeat. `Available := False` looks disabled but keeps the focus.
 - The wheel over a closed select does not change it.
+- A busy row or card uses `Available`, never `Enabled := False`, which throws the focus away.
+- A `TTabOrder` is at most 32767: use `ControlCount - 1` to put a control last.
+
+## Drag and drop (board)
+- The dragged preview holds the capture, without `csCaptureMouse`, or the button up releases it before `MouseUp`.
+- `SetCapture` posts a mouse move with the real button state: a test that sends messages and then pumps them must
+  filter the posted mouse messages, or the drag is cancelled.
 
 ## Accessibility and user text
 - A `TEdit` / `TComboBox` takes its accessible name from the `TStaticText` label placed right after it in the `.dfm`.

@@ -4,7 +4,7 @@
 4.6 to 4.9) follow decision 0008: scope by the user, screen details by ui-designer.
 
 Single visual reference for the three clients: Angular (web), Delphi 13 FMX (Windows + Android) and Delphi 13 VCL
-(Windows, desktop layout only, no board yet). They have the same features, layouts, tokens and texts. Light theme only.
+(Windows, desktop layout only). They have the same features, layouts, tokens and texts. Light theme only.
 API behaviour is defined in `docs/api-contract.md`; where a screen depends on it, this document says "per contract".
 
 Rule: a screen never hard-codes a color, size or text. It uses a token (section 2) or a text key (section 6).
@@ -330,8 +330,6 @@ On the task screen, the view switch (3.11) stands space-2 to the right of `app.t
 
 ### 3.11 View switch (List / Board)
 
-VCL: no switch until it has the board; it always opens the list and neither uses nor writes the remembered view.
-
 In the app bar, on the task screen only (not on the login, nor in the phone editor, whose app bar shows back and title).
 Same place on desktop and phone, and it does not scroll away. It fits at 360 wide.
 
@@ -342,7 +340,7 @@ Same place on desktop and phone, and it does not scroll away. It fits at 360 wid
   selected one does nothing. Focus as in the introduction of this section.
 - Web: a `role="group"` with `aria-label` `view.label`; each button has `aria-pressed`.
 - Default **List**. The choice is remembered on the device (web: `localStorage` key `taskmanager.view`, `list` or `board`;
-  FMX: `[View] Mode` in the settings ini), so it survives reload, sign out, session expiry and restart. It is not per user.
+  FMX and VCL: `[View] Mode` in the settings ini, the same file for both on Windows), so it survives reload, sign out, session expiry and restart. It is not per user.
   It is written only when a segment is pressed. A missing, unknown or unreadable value means **List**.
 
 On switching:
@@ -606,12 +604,12 @@ on the list it sends the app to the background.
 
 ### 4.8 Moving cards by drag (desktop)
 
-Web from 1024 wide, and FMX on Windows from 1024 wide. Never FMX on Android (a wide tablet uses the buttons). On a touch
+Web from 1024 wide, FMX on Windows from 1024 wide, and VCL. Never FMX on Android (a wide tablet uses the buttons). On a touch
 screen the web starts a drag only after a press of 300 ms, so that swiping still scrolls.
 
 | Moment | Behaviour |
 |---|---|
-| Start | Press on a card, outside its buttons, and move 5. Cursor grab / grabbing (FMX has neither: hand over a card that can be dragged, four arrows during the drag). A busy card cannot be dragged, and until a dragged move ends (answer and reload) no other card can. |
+| Start | Press on a card, outside its buttons, and move 5. Cursor grab / grabbing (FMX and VCL have neither: hand over a card that can be dragged, four arrows during the drag). A busy card cannot be dragged, and until a dragged move ends (answer and reload) no other card can. |
 | Lifted | A copy of the card follows the pointer: same size, 2 border primary, no shadow. Its place in the source column stays as an empty slot (1 dashed border-strong, radius-md). |
 | Allowed column | The next status, forward or back (contract 3.4). The whole panel, header included, gets a 2 dashed primary border; under the pointer also fill primary-subtle. |
 | Refused column | Two steps away (To do and Done, either way): no highlight, cursor not-allowed, and its header shows `board.dropRefused` (`font-label` muted) instead of the total, for the whole drag and not only while the pointer is over it. |
@@ -784,11 +782,11 @@ as fallbacks.
 | Select | native `<select>` | `TComboBox`, styled in the shared `TStyleBook` | `TComboBox` (`csDropDownList`), closed field painted (`UI.Select`) |
 | Chips | `app-status-chip`, `app-priority-chip` | frames: `TRectangle` (`XRadius` = height / 2) + `TPath` + `TText` | `TPaintBox` + `UI.Drawing.DrawChip` |
 | Table / cards | `<table>` / list of cards (media query) | `TVertScrollBox` with one frame per task (row frame and card frame) | `TScrollBox` with one `UI.TaskRow` frame per task; no cards |
-| View switch | two buttons with `aria-pressed` in the app bar | two button frames; `TRectangle.Corners` for the joined look | not built yet |
-| View choice | `localStorage` | `ISettings` (settings ini) | not used yet (`App.ListOnlySettings`) |
-| Board columns | three `<section>` with `<h2>` and `<ul>`; tabs by media query | three panels, each a `TVertScrollBox`; below 1024 the content of the column of the tab moves into the page scroll (no nested scroll) | not built yet |
-| Board card | own component, same buttons and facades as the list | own frame (`UI.BoardCard`): it shares no part with the row layout | not built yet |
-| Drag and drop | `@angular/cdk/drag-drop`: one `cdkDropList` per column, not connected, so the empty slot stays in the source (`cdkDropListSortingDisabled`, auto-scroll disabled); the target column is found by the pointer position, header included; `cdkDragStartDelay` for touch. Escape and blur are not built in: the drag is forgotten and released through `DragDropRegistry.pointerUp` (@docs-private: check on CDK upgrades) | RTL / FMX only: mouse capture on the card, a bitmap of the card as the copy, hit test of the column rectangles; `crNo`; Escape handled before what `Views.Main` closes; any other mouse button cancels the drag; FMX turns a cancelled mouse mode (`WM_CANCELMODE`) into a left button up, so the card is dropped where it is: accepted, no Windows API in the client | not built yet |
+| View switch | two buttons with `aria-pressed` in the app bar | two button frames; `TRectangle.Corners` for the joined look | two native `TButton`, owner-drawn as segments (`UI.Button`) |
+| View choice | `localStorage` | `ISettings` (settings ini) | `ISettings`, the same as FMX |
+| Board columns | three `<section>` with `<h2>` and `<ul>`; tabs by media query | three panels, each a `TVertScrollBox`; below 1024 the content of the column of the tab moves into the page scroll (no nested scroll) | three `Views.BoardColumn` frames, each with a `TScrollBox`; no tabs |
+| Board card | own component, same buttons and facades as the list | own frame (`UI.BoardCard`): it shares no part with the row layout | own frame (`UI.BoardCard`) |
+| Drag and drop | `@angular/cdk/drag-drop`: one `cdkDropList` per column, not connected, so the empty slot stays in the source (`cdkDropListSortingDisabled`, auto-scroll disabled); the target column is found by the pointer position, header included; `cdkDragStartDelay` for touch. Escape and blur are not built in: the drag is forgotten and released through `DragDropRegistry.pointerUp` (@docs-private: check on CDK upgrades) | RTL / FMX only: mouse capture on the card, a bitmap of the card as the copy, hit test of the column rectangles; `crNo`; Escape handled before what `Views.Main` closes; any other mouse button cancels the drag; FMX turns a cancelled mouse mode (`WM_CANCELMODE`) into a left button up, so the card is dropped where it is: accepted, no Windows API in the client | a control of the board holds the mouse capture and draws a bitmap of the card (`PaintTo`) as the copy; hit test of the column rectangles; `Screen.Cursor` `crNo` / `crSizeAll`; Escape, any other button, lost capture, `WM_CANCELMODE` and window deactivation cancel the drag |
 | Text | CSS | `TText` (or `TLabel` with `StyledSettings` cleared); ellipsis with `Trimming` | `TLabel` (`ShowAccelChar = False` for what the user typed); ellipsis with `EllipsisPosition` |
 | Dialog | native `<dialog>` + `showModal()`; `::backdrop` = scrim | overlay `TLayout`: scrim `TRectangle` + centered panel (not `TDialogService`) | translucent `TPanel` scrim + frame above it (not `TForm.ShowModal`) |
 | Phone editor | the same form component, full screen under 1024 | the same editor frame, aligned `Client` | none (desktop only) |
@@ -799,7 +797,7 @@ as fallbacks.
 | Keyboard / back | `keydown`, dialog `cancel` event | `OnKeyUp` (`vkReturn`, `vkEscape`, `vkHardwareBack`), `OnVirtualKeyboardShown` | `OnKeyDown` (Escape), `CM_DIALOGKEY` and `OnKeyDown` (Enter) |
 
 Check early on a real Android screen: combo box styling, icon paths, two-line ellipsis, and that the app bar and bottom
-bar stay clear of the system bars. For the board, try the drag first on both clients (copy, Escape, refused column).
+bar stay clear of the system bars. For the board, try the drag first on each client (copy, Escape, refused column).
 
 ## 8. Out of scope
 

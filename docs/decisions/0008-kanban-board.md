@@ -1,6 +1,7 @@
 # 0008 - Kanban board with status columns
 
 - **Status:** Accepted
+- **VCL:** the VCL client (decision 0010) got the board too, on 2026-12-28
 - **Date:** 2026-12-27
 - **Decided by:** user (scope); ui-designer (screen details, in `docs/design-system.md`)
 

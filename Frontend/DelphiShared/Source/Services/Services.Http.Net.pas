@@ -37,6 +37,7 @@ uses
   Services.Http.Limits, Services.DebugLog;
 
 const
+  JsonContent = 'application/json';
   ConnectionTimeoutMs = 10000;
   TransferTimeoutMs = 20000;
   DefaultMaxResponseBytes = 2 * 1024 * 1024;
@@ -103,9 +104,12 @@ begin
   // Windows inflates while it receives, so the size limit counts what takes memory. The Android
   // client ignores this property, and nothing is inflated after the answer left the stream.
   Client.AutomaticDecompression := [THTTPCompressionMethod.Deflate, THTTPCompressionMethod.GZip];
-  Client.Accept := 'application/json';
+  if Request.Accept <> '' then
+    Client.Accept := Request.Accept
+  else
+    Client.Accept := JsonContent;
   if Request.Body <> '' then
-    Client.ContentType := 'application/json';
+    Client.ContentType := JsonContent;
   if Request.BearerToken <> '' then
     Client.CustomHeaders['Authorization'] := 'Bearer ' + Request.BearerToken;
 end;
@@ -156,7 +160,7 @@ begin
       raise EApiFailure.Create(TApiFailure.Network);
     Result.Status := Response.StatusCode;
     // Not ContentAsString: on Android it inflates a compressed answer past the size limit.
-    Result.Body := Answer.Text;
+    Result.Content := Answer.ReceivedBytes;
     // The response refers to the stream, so it goes first.
     Response := nil;
   finally

@@ -17,6 +17,7 @@ type
     FRequests: Integer;
     FAuthorization: string;
     FContentType: string;
+    FAccept: string;
     FBody: string;
     procedure Serve(Context: TIdContext; Request: TIdHTTPRequestInfo;
       Response: TIdHTTPResponseInfo);
@@ -34,6 +35,8 @@ type
     procedure TearDown;
     [Test]
     procedure Execute_SendsBearerContentTypeAndUtf8;
+    [Test]
+    procedure Execute_AsksForJsonUnlessTheRequestSaysWhat;
     [Test]
     procedure Execute_Redirect_IsNotFollowedAndIsNotSuccess;
     [Test]
@@ -208,6 +211,7 @@ begin
   TInterlocked.Increment(FRequests);
   FAuthorization := Request.RawHeaders.Values['Authorization'];
   FContentType := Request.ContentType;
+  FAccept := Request.Accept;
   if Request.PostStream <> nil then
   begin
     Request.PostStream.Position := 0;
@@ -280,6 +284,22 @@ begin
   Assert.StartsWith('application/json', FContentType);
   Assert.AreEqual('{"password":"s' + #$00E3 + 'o"}', FBody);
   Assert.AreEqual('{"name":"Jos' + #$00E9 + '"}', Response.Body);
+end;
+
+procedure TNetHttpTransportTests.Execute_AsksForJsonUnlessTheRequestSaysWhat;
+var
+  Request: THttpRequest;
+  Transport: IHttpTransport;
+begin
+  Call('/echo');
+  Assert.AreEqual('application/json', FAccept);
+  Transport := TNetHttpTransport.Create;
+  Request := Default(THttpRequest);
+  Request.Method := 'GET';
+  Request.Url := Format('http://%s:%d/echo', [Loopback, FPort]);
+  Request.Accept := 'application/pdf, application/json';
+  Transport.Execute(Request);
+  Assert.AreEqual(Request.Accept, FAccept);
 end;
 
 procedure TNetHttpTransportTests.Execute_Redirect_IsNotFollowedAndIsNotSuccess;

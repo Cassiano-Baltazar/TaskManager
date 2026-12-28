@@ -28,4 +28,23 @@ object UISelect: TUISelect
     TabOrder = 1
     Transparent = False
   end
+  object ErrorIcon: TPaintBox
+    Left = 0
+    Top = 73
+    Width = 14
+    Height = 14
+    Visible = False
+    OnPaint = ErrorIconPaint
+  end
+  object ErrorText: TLabel
+    Left = 18
+    Top = 72
+    Width = 142
+    Height = 16
+    AutoSize = False
+    ShowAccelChar = False
+    Transparent = True
+    Visible = False
+    WordWrap = True
+  end
 end

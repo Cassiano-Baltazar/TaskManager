@@ -52,7 +52,7 @@ implementation
 {$R *.fmx}
 
 uses
-  System.Math, FMX.Graphics, UI.Theme, UI.Controls, UI.Icons, UI.ActivationKey;
+  FMX.Graphics, UI.Theme, UI.Controls, UI.ActivationKey;
 
 constructor TUIInput.Create(AOwner: TComponent);
 begin
@@ -77,9 +77,8 @@ begin
   Box.Fill.Color := ColorSurface;
   Edit.TextSettings.Font.Size := FontSizeBody;
   Edit.TextSettings.FontColor := ColorText;
-  SetIcon(ErrorIcon, IconError, ColorDanger);
-  ErrorText.TextSettings.Font.Size := FontSizeCaption;
-  ErrorText.TextSettings.FontColor := ColorDanger;
+  StyleFieldError(ErrorIcon, ErrorText);
+  ErrorText.Text := '';
   UpdateBorder;
 end;
 
@@ -92,32 +91,14 @@ end;
 
 // The height depends on the width: a long error wraps.
 procedure TUIInput.Arrange(AvailableWidth: Single);
-var
-  Needed, ErrorHeight: Single;
 begin
-  Needed := CaptionText.Height + Box.Margins.Top + Box.Height;
-  if FError <> '' then
-  begin
-    ErrorHeight := Max(LineHeightCaption,
-      WrappedHeight(FError, FontSizeCaption, AvailableWidth - ErrorRow.Margins.Right - ErrorText.Margins.Left));
-    ErrorRow.Height := ErrorHeight;
-    Needed := Needed + ErrorRow.Margins.Top + ErrorHeight;
-  end;
-  SetBounds(Position.X, Position.Y, AvailableWidth, Needed);
+  SetBounds(Position.X, Position.Y, AvailableWidth, CaptionText.Height + Box.Margins.Top +
+    Box.Height + ArrangeFieldError(ErrorRow, ErrorText, AvailableWidth));
 end;
 
 procedure TUIInput.UpdateBorder;
 begin
-  if FError <> '' then
-    Box.Stroke.Color := ColorDanger
-  else if FHasFocus then
-    Box.Stroke.Color := ColorPrimary
-  else
-    Box.Stroke.Color := ColorBorderStrong;
-  if FHasFocus or (FError <> '') then
-    Box.Stroke.Thickness := FocusWidth
-  else
-    Box.Stroke.Thickness := BorderWidth;
+  ShowFieldBorder(Box, FHasFocus, FError <> '');
 end;
 
 procedure TUIInput.FocusInput;
@@ -204,8 +185,7 @@ end;
 procedure TUIInput.SetError(const Value: string);
 begin
   FError := Value;
-  ErrorText.Text := Value;
-  ErrorRow.Visible := Value <> '';
+  ShowFieldErrorText(ErrorRow, ErrorText, Value);
   UpdateBorder;
 end;
 

@@ -580,11 +580,11 @@ procedure TBoardViewTests.TabKey_WalksTheBoardFromTheTopDown;
 begin
   SignIn(1366);
   Board.Toolbar.SearchInput.FocusInput;
-  Assert.AreEqual('PrioritySelect SortSelect NewButton ' +
+  Assert.AreEqual('PrioritySelect SortSelect NewButton ReportButton ' +
     '1:EditButton 1:DeleteButton 1:RightButton 4:EditButton 4:DeleteButton 4:RightButton ' +
     '2:EditButton 2:DeleteButton 2:LeftButton 2:RightButton ' +
     '3:EditButton 3:DeleteButton 3:LeftButton ' +
-    'ListSegment BoardSegment SignOutButton SearchInput ', Walk(20));
+    'ListSegment BoardSegment SignOutButton SearchInput ', Walk(21));
 end;
 
 // Twenty of the 25 are loaded, so Load more is walked too.

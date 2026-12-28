@@ -29,7 +29,6 @@ type
     FOnSubmitKey: TNotifyEvent;
     procedure ApplyTheme;
     function HasInputFocus: Boolean;
-    function ArrangeError(AvailableWidth: Integer): Integer;
     function GetText: string;
     procedure SetText(const Value: string);
     procedure SetError(const Value: string);
@@ -55,7 +54,7 @@ implementation
 {$R *.dfm}
 
 uses
-  System.Math, UI.Theme, UI.Drawing, UI.Controls, UI.Icons, UI.ActivationKey;
+  UI.Theme, UI.Drawing, UI.Controls, UI.Icons, UI.ActivationKey;
 
 constructor TUIInput.Create(AOwner: TComponent);
 begin
@@ -81,20 +80,6 @@ begin
   Edit.MaxLength := MaxLength;
 end;
 
-function TUIInput.ArrangeError(AvailableWidth: Integer): Integer;
-var
-  Left, Top, TextWidth: Integer;
-begin
-  Left := ScaleValue(SizeIconChip + Space1);
-  TextWidth := AvailableWidth - Left - ScaleValue(FReservedErrorWidth);
-  Top := Box.BoundsRect.Bottom + ScaleValue(Space1);
-  Result := Max(ScaleValue(LineHeightCaption),
-    WrappedHeight(FError, ErrorText.Font, TextWidth));
-  ErrorIcon.SetBounds(0, Top + ScaleValue(1), ScaleValue(SizeIconChip),
-    ScaleValue(SizeIconChip));
-  ErrorText.SetBounds(Left, Top, TextWidth, Result);
-end;
-
 // The height depends on the width: a long error wraps.
 procedure TUIInput.Arrange(AvailableWidth: Integer);
 var
@@ -109,7 +94,8 @@ begin
     AvailableWidth - 2 * ScaleValue(Space3), TextHeight);
   Needed := Box.BoundsRect.Bottom;
   if FError <> '' then
-    Needed := Needed + ScaleValue(Space1) + ArrangeError(AvailableWidth);
+    Needed := Needed + ScaleValue(Space1) + ArrangeFieldError(ErrorIcon, ErrorText,
+      Needed + ScaleValue(Space1), AvailableWidth, FReservedErrorWidth);
   SetBounds(Left, Top, AvailableWidth, Needed);
 end;
 

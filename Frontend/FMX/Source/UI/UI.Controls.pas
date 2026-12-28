@@ -4,10 +4,19 @@ unit UI.Controls;
 interface
 
 uses
-  System.UITypes, System.Types, FMX.Types, FMX.Controls, FMX.Graphics, FMX.Objects;
+  System.UITypes, System.Types, FMX.Types, FMX.Controls, FMX.Graphics, FMX.Layouts, FMX.Objects;
 
 procedure SetIcon(Icon: TPath; const PathData: string; Color: TAlphaColor);
 procedure SetBold(Text: TText);
+/// <summary> The colours and sizes of the error under a field. </summary>
+procedure StyleFieldError(Icon: TPath; ErrorText: TText);
+/// <summary> The border of a field says that it has the focus, or an error. </summary>
+procedure ShowFieldBorder(Box: TRectangle; HasFocus, HasError: Boolean);
+/// <summary> Shows the error under a field; an empty text takes it away. </summary>
+procedure ShowFieldErrorText(Row: TLayout; ErrorText: TText; const Text: string);
+/// <summary> Gives the row of a field error the height of its text at this width, which may
+/// wrap. Answers what it takes under the field, nothing without an error. </summary>
+function ArrangeFieldError(Row: TLayout; ErrorText: TText; AvailableWidth: Single): Single;
 /// <summary> Takes the focus from what is under this part, before it changes parent: a new
 /// parent drops the focus without the exit event, which would leave the ring behind. Answers what
 /// had it, nil when the focus was elsewhere. </summary>
@@ -34,7 +43,7 @@ implementation
 
 uses
   System.SysUtils, System.Character, System.StrUtils, System.Math, FMX.TextLayout, FMX.Forms,
-  FMX.Layouts, UI.Theme;
+  UI.Theme, UI.Icons;
 
 type
   TScrollBoxAccess = class(TCustomScrollBox);
@@ -140,6 +149,42 @@ end;
 procedure SetBold(Text: TText);
 begin
   Text.TextSettings.Font.Style := [TFontStyle.fsBold];
+end;
+
+procedure StyleFieldError(Icon: TPath; ErrorText: TText);
+begin
+  SetIcon(Icon, IconError, ColorDanger);
+  ErrorText.TextSettings.Font.Size := FontSizeCaption;
+  ErrorText.TextSettings.FontColor := ColorDanger;
+end;
+
+procedure ShowFieldBorder(Box: TRectangle; HasFocus, HasError: Boolean);
+begin
+  if HasError then
+    Box.Stroke.Color := ColorDanger
+  else if HasFocus then
+    Box.Stroke.Color := ColorPrimary
+  else
+    Box.Stroke.Color := ColorBorderStrong;
+  if HasFocus or HasError then
+    Box.Stroke.Thickness := FocusWidth
+  else
+    Box.Stroke.Thickness := BorderWidth;
+end;
+
+procedure ShowFieldErrorText(Row: TLayout; ErrorText: TText; const Text: string);
+begin
+  ErrorText.Text := Text;
+  Row.Visible := Text <> '';
+end;
+
+function ArrangeFieldError(Row: TLayout; ErrorText: TText; AvailableWidth: Single): Single;
+begin
+  if ErrorText.Text = '' then
+    Exit(0);
+  Row.Height := Max(LineHeightCaption, WrappedHeight(ErrorText.Text, FontSizeCaption,
+    AvailableWidth - Row.Margins.Right - ErrorText.Margins.Left));
+  Result := Row.Margins.Top + Row.Height;
 end;
 
 function TextWidth(Text: TText): Single;

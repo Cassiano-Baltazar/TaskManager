@@ -171,13 +171,25 @@ object HomeView: THomeView
       end
     end
   end
-  inline Editor: TTaskEditorView
+  inline ReportScreen: TReportView
     Align = Contents
     Size.Width = 1366.000000000000000000
     Size.Height = 768.000000000000000000
     Size.PlatformDefault = False
     Visible = False
     TabOrder = 3
+    inherited Scroll: TVertScrollBox
+      Viewport.Width = 1366.000000000000000000
+      Viewport.Height = 712.000000000000000000
+    end
+  end
+  inline Editor: TTaskEditorView
+    Align = Contents
+    Size.Width = 1366.000000000000000000
+    Size.Height = 768.000000000000000000
+    Size.PlatformDefault = False
+    Visible = False
+    TabOrder = 4
     inherited Panel: TRectangle
       inherited Scroll: TVertScrollBox
         Viewport.Width = 440.000000000000000000
@@ -191,7 +203,7 @@ object HomeView: THomeView
     Size.Height = 768.000000000000000000
     Size.PlatformDefault = False
     Visible = False
-    TabOrder = 4
+    TabOrder = 5
   end
   inline Toast: TUIToast
     Position.X = 443.000000000000000000
@@ -200,6 +212,6 @@ object HomeView: THomeView
     Size.Height = 44.000000000000000000
     Size.PlatformDefault = False
     Visible = False
-    TabOrder = 5
+    TabOrder = 6
   end
 end

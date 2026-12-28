@@ -7,7 +7,8 @@ interface
 uses
   DUnitX.TestFramework, System.SysUtils, System.Classes, System.Types, Winapi.Windows,
   Winapi.Messages, Vcl.Controls, Vcl.Forms, App.Composition, Services.Http, Services.Background,
-  Views.Main, Views.TaskEditor, UI.Input, UI.TaskRow,
+  Views.Main, Views.TaskEditor, Services.PdfFile,
+  Services.TimeZone, UI.Input, UI.TaskRow,
   UI.DeleteDialog, Fakes;
 
 type
@@ -17,6 +18,10 @@ type
     class var Transport: IHttpTransport;
     class var Runner: IBackgroundRunner;
     class var SettingsFile: string;
+    /// <summary> Set by a test that looks at the reports; else each form has its own.
+    /// </summary>
+    class var ReportFiles: IReportFiles;
+    class var DeviceZone: IDeviceTimeZone;
   protected
     function CreateServices: TAppServices; override;
   end;
@@ -96,6 +101,8 @@ type
     [Test]
     procedure Delete_Escaped_LeavesTheTaskAndTheFocus;
     [Test]
+    procedure Delete_EscapeHeld_ClosesOnlyTheDialog;
+    [Test]
     procedure Delete_Failed_ClosesTheDialogAndTellsWhy;
     [Test]
     procedure Overlay_CoversTheScreenFromThePointerAndTheTabKey;
@@ -146,6 +153,12 @@ begin
   Result.Settings := TIniSettings.Create(SettingsFile);
   Result.Store := TSessionStore.Create;
   Result.Runner := Runner;
+  Result.ReportFiles := ReportFiles;
+  if Result.ReportFiles = nil then
+    Result.ReportFiles := TFakeReportFiles.Create;
+  Result.DeviceZone := DeviceZone;
+  if Result.DeviceZone = nil then
+    Result.DeviceZone := TFakeDeviceZone.Create;
 end;
 
 procedure TMainFormTests.Setup;
@@ -483,7 +496,8 @@ begin
   Start;
   SignIn;
   Assert.IsTrue(FForm.ActiveControl = FForm.HomeView.TaskList.Toolbar.SearchInput.Edit);
-  Assert.AreEqual('ListSegment BoardSegment SignOutButton Edit Combo Combo Combo NewButton ActionButton EditButton ' +
+  Assert.AreEqual('ListSegment BoardSegment SignOutButton Edit Combo Combo Combo NewButton ReportButton ' +
+    'ActionButton EditButton ' +
     'DeleteButton ', TabStops);
 end;
 
@@ -511,15 +525,16 @@ end;
 
 procedure TMainFormTests.EveryForm_HoldsOnlyStandardClassesAndOwnFrames;
 const
-  Forms: array[0..15] of string = ('TMAINFORM', 'TLOGINVIEW', 'THOMEVIEW', 'TTASKLISTVIEW',
+  Forms: array[0..16] of string = ('TMAINFORM', 'TLOGINVIEW', 'THOMEVIEW', 'TTASKLISTVIEW',
     'TUIINPUT', 'TUIBANNER', 'TUITOAST', 'TUISTATEBLOCK', 'TUISELECT', 'TUITASKROW',
     'TTASKTOOLBARVIEW', 'TTASKEDITORVIEW', 'TUIDELETEDIALOG', 'TTASKBOARDVIEW',
-    'TBOARDCOLUMNVIEW', 'TUIBOARDCARD');
-  Allowed: array[0..26] of string = ('TMainForm', 'TLoginView', 'THomeView', 'TTaskListView',
+    'TBOARDCOLUMNVIEW', 'TUIBOARDCARD', 'TREPORTVIEW');
+  Allowed: array[0..27] of string = ('TMainForm', 'TLoginView', 'THomeView', 'TTaskListView',
     'TUIInput', 'TUIBanner', 'TUIToast', 'TUIStateBlock', 'TApplicationEvents', 'TScrollBox',
     'TPanel', 'TLabel', 'TButton', 'TPaintBox', 'TEdit', 'TStaticText', 'TTimer',
     'TActivityIndicator', 'TTaskToolbarView', 'TUISelect', 'TUITaskRow', 'TComboBox',
-    'TTaskEditorView', 'TUIDeleteDialog', 'TTaskBoardView', 'TBoardColumnView', 'TUIBoardCard');
+    'TTaskEditorView', 'TUIDeleteDialog', 'TTaskBoardView', 'TBoardColumnView', 'TUIBoardCard',
+    'TReportView');
 var
   Name: string;
   Resource: TResourceStream;
@@ -637,6 +652,29 @@ begin
   AssertCovered(False);
   Assert.AreEqual(0, FTransport.Count('/tasks/2'));
   Assert.IsTrue(FForm.ActiveControl = Row(1).DeleteButton);
+end;
+
+procedure TMainFormTests.Delete_EscapeHeld_ClosesOnlyTheDialog;
+var
+  Repeats: Integer;
+begin
+  StartSignedIn(2);
+  FForm.ActiveControl := Row(1).DeleteButton;
+  Row(1).DeleteButton.Click;
+  // Each repeat goes to whatever has the focus by then.
+  for Repeats := 1 to 3 do
+  begin
+    FForm.ActiveControl.HandleNeeded;
+    FForm.ActiveControl.Perform(WM_KEYDOWN, VK_ESCAPE, 0);
+  end;
+  FForm.ActiveControl.Perform(WM_KEYUP, VK_ESCAPE, 0);
+  Assert.IsFalse(Dialog.Visible);
+  AssertCovered(False);
+  Assert.AreEqual(0, FTransport.Count('/tasks/2'));
+  Assert.IsTrue(FForm.ActiveControl = Row(1).DeleteButton);
+  Row(1).DeleteButton.Click;
+  PressKey(VK_ESCAPE);
+  Assert.IsFalse(Dialog.Visible, 'the next press was not heard');
 end;
 
 procedure TMainFormTests.Delete_Failed_ClosesTheDialogAndTellsWhy;

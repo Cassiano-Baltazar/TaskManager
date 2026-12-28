@@ -69,4 +69,35 @@ object UISelect: TUISelect
       OnExit = ComboExited
     end
   end
+  object ErrorRow: TLayout
+    Align = Top
+    Margins.Top = 4.000000000000000000
+    Position.Y = 72.000000000000000000
+    Size.Width = 160.000000000000000000
+    Size.Height = 16.000000000000000000
+    Size.PlatformDefault = False
+    Visible = False
+    TabOrder = 1
+    object ErrorIcon: TPath
+      Fill.Color = xFFB91C1C
+      HitTest = False
+      Position.Y = 1.000000000000000000
+      Size.Width = 14.000000000000000000
+      Size.Height = 14.000000000000000000
+      Size.PlatformDefault = False
+      Stroke.Kind = None
+      WrapMode = Fit
+    end
+    object ErrorText: TText
+      Align = Client
+      HitTest = False
+      Margins.Left = 18.000000000000000000
+      Size.Width = 142.000000000000000000
+      Size.Height = 16.000000000000000000
+      Size.PlatformDefault = False
+      TextSettings.FontColor = xFFB91C1C
+      TextSettings.HorzAlign = Leading
+      TextSettings.VertAlign = Leading
+    end
+  end
 end

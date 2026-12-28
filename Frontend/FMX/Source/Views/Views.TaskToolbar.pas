@@ -17,6 +17,8 @@ type
     SortSelect: TUISelect;
     ClearButton: TUIButton;
     NewButton: TUIButton;
+    ReportButton: TUIButton;
+    ReportIconButton: TUIButton;
     CountText: TText;
     ReloadIndicator: TAniIndicator;
     SearchTimer: TTimer;
@@ -24,6 +26,7 @@ type
     procedure FiltersClick(Sender: TObject);
     procedure ClearClick(Sender: TObject);
     procedure NewClick(Sender: TObject);
+    procedure ReportClick(Sender: TObject);
   private
     FController: ITaskViewController;
     FHasStatusFilter: Boolean;
@@ -31,13 +34,14 @@ type
     FFiltersOpen: Boolean;
     FIsDesktop: Boolean;
     FOnNewTask: TNotifyEvent;
+    FOnReport: TNotifyEvent;
     FOnClearing: TNotifyEvent;
     FOnLayoutChanged: TNotifyEvent;
     procedure ApplyTheme;
     procedure WireParts;
     procedure ArrangeDesktop(AvailableWidth: Single);
     procedure ArrangePhone(AvailableWidth: Single);
-    procedure PlaceCount(Top, AvailableWidth: Single);
+    procedure PlaceCount(Top, Left, Right: Single);
     procedure PlaceSpinner;
     procedure LayoutChanged;
     procedure SearchChanged(Sender: TObject);
@@ -61,6 +65,9 @@ type
     procedure ClearFilters;
     /// <summary> Closes the filter panel of the phone; false when there was none open. </summary>
     function CloseFilters: Boolean;
+    /// <summary> Where the focus returns from the Report screen. </summary>
+    procedure FocusReport;
+    property OnReport: TNotifyEvent read FOnReport write FOnReport;
     property OnNewTask: TNotifyEvent read FOnNewTask write FOnNewTask;
     /// <summary> Before the filters are cleared. </summary>
     property OnClearing: TNotifyEvent read FOnClearing write FOnClearing;
@@ -73,7 +80,7 @@ implementation
 {$R *.fmx}
 
 uses
-  System.Types, UI.Theme, UI.Texts, UI.TaskLooks, UI.Controls, UI.Icons;
+  System.Types, System.Math, UI.Theme, UI.Texts, UI.TaskLooks, UI.Controls, UI.Icons;
 
 const
   WidthFilterSelect = 160;
@@ -103,15 +110,14 @@ procedure TTaskToolbarView.ApplyTheme;
 begin
   SearchInput.Setup(STextListSearch, SearchMaxLength);
   SearchInput.Edit.TextPrompt := STextListSearchHint;
-  StatusSelect.Setup(STextListStatus, [STextListAll, STextStatusTodo, STextStatusDoing,
-    STextStatusDone]);
-  PrioritySelect.Setup(STextListPriority, [STextListAll, STextPriorityLow,
-    STextPriorityMedium, STextPriorityHigh]);
-  SortSelect.Setup(STextListSort, [SortCaption(soNewest), SortCaption(soOldest),
-    SortCaption(soPriorityHigh), SortCaption(soPriorityLow), SortCaption(soDescription)]);
+  StatusSelect.Setup(STextListStatus, StatusFilterCaptions);
+  PrioritySelect.Setup(STextListPriority, PriorityFilterCaptions);
+  SortSelect.Setup(STextListSort, SortCaptions);
   ClearButton.Setup(btLink, STextListClearFilters);
   FiltersButton.SetupWithIcon(btSecondary, STextListFilters, IconFilterList);
   NewButton.SetupWithIcon(btPrimary, STextListNewTask, IconAdd);
+  ReportButton.SetupWithIcon(btSecondary, STextListReport, IconDescription);
+  ReportIconButton.SetupIcon(IconDescription, STextListReport);
   CountText.TextSettings.Font.Size := FontSizeLabel;
   CountText.TextSettings.FontColor := ColorTextMuted;
   CountText.TextSettings.HorzAlign := TTextAlign.Trailing;
@@ -144,7 +150,8 @@ begin
     ArrangePhone(AvailableWidth);
 end;
 
-// New task ends the first row; Clear filters starts the second one, and the count ends it.
+// New task ends the first row; Clear filters starts the second one, and Report ends it, after
+// the count.
 procedure TTaskToolbarView.ArrangeDesktop(AvailableWidth: Single);
 var
   SearchWidth, Left, CountTop: Single;
@@ -176,7 +183,12 @@ begin
   CountTop := SelectHeight + Space2;
   ClearButton.Visible := FCanClear;
   ClearButton.SetBounds(0, CountTop, WidthClearButton, HeightControl);
-  PlaceCount(CountTop + (HeightControl - LineHeightLabel) / 2, AvailableWidth);
+  ReportIconButton.Visible := False;
+  ReportButton.Visible := True;
+  ReportButton.SetBounds(AvailableWidth - WidthNewButton, CountTop, WidthNewButton,
+    HeightControl);
+  PlaceCount(CountTop + (HeightControl - LineHeightLabel) / 2, 0,
+    ReportButton.Position.X - Space4);
   Size.Size := TSizeF.Create(AvailableWidth, CountTop + HeightControl);
 end;
 
@@ -200,7 +212,11 @@ begin
   NewButton.Visible := False;
   FiltersButton.Visible := True;
   FiltersButton.SetBounds(0, Top, WidthFiltersButton, HeightControl);
-  PlaceCount(Top + (HeightControl - LineHeightLabel) / 2, AvailableWidth);
+  ReportButton.Visible := False;
+  ReportIconButton.Visible := True;
+  ReportIconButton.SetBounds(WidthFiltersButton + Space3, Top, TouchTargetMin, HeightControl);
+  PlaceCount(Top + (HeightControl - LineHeightLabel) / 2,
+    ReportIconButton.Position.X + TouchTargetMin + Space3, AvailableWidth);
   Top := Top + HeightControl + Space3;
   Stack(StatusSelect, FFiltersOpen and FHasStatusFilter, SelectHeight);
   Stack(PrioritySelect, FFiltersOpen, SelectHeight);
@@ -209,10 +225,13 @@ begin
   Size.Size := TSizeF.Create(AvailableWidth, Top - Space3);
 end;
 
-// The count ends at the right edge, with the spinner before it.
-procedure TTaskToolbarView.PlaceCount(Top, AvailableWidth: Single);
+// The count ends at the right of its room, with the spinner before it.
+procedure TTaskToolbarView.PlaceCount(Top, Left, Right: Single);
+var
+  Width: Single;
 begin
-  CountText.SetBounds(AvailableWidth - WidthCount, Top, WidthCount, LineHeightLabel);
+  Width := Min(WidthCount, Right - Left);
+  CountText.SetBounds(Right - Width, Top, Width, LineHeightLabel);
   PlaceSpinner;
 end;
 
@@ -323,6 +342,20 @@ end;
 procedure TTaskToolbarView.ClearClick(Sender: TObject);
 begin
   ClearFilters;
+end;
+
+procedure TTaskToolbarView.FocusReport;
+begin
+  if FIsDesktop then
+    ReportButton.SetFocus
+  else
+    ReportIconButton.SetFocus;
+end;
+
+procedure TTaskToolbarView.ReportClick(Sender: TObject);
+begin
+  if Assigned(FOnReport) then
+    FOnReport(Self);
 end;
 
 procedure TTaskToolbarView.NewClick(Sender: TObject);

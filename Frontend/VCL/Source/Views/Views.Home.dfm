@@ -108,6 +108,14 @@ object HomeView: THomeView
     TabOrder = 6
     Visible = False
   end
+  inline ReportScreen: TReportView
+    Left = 0
+    Top = 0
+    Width = 1366
+    Height = 768
+    TabOrder = 7
+    Visible = False
+  end
   inline Toast: TUIToast
     Left = 443
     Top = 708

@@ -235,7 +235,7 @@ var
   Match: TMatch;
   Known: TList<TAlphaColor>;
 begin
-  Assert.AreEqual(18, Integer(Length(FmxFiles)));
+  Assert.AreEqual(19, Integer(Length(FmxFiles)));
   Known := TList<TAlphaColor>.Create;
   try
     Known.AddRange(Tokens);
@@ -251,7 +251,7 @@ end;
 
 procedure TViewTests.FmxCaptions_AreTheTextsOfTheTheme;
 const
-  Texts: array[0..36] of string = (STextAppTitle, STextLoginSubtitle, STextLoginUsername,
+  Texts: array[0..41] of string = (STextAppTitle, STextLoginSubtitle, STextLoginUsername,
     STextLoginPassword, STextLoginSubmit, STextLoginServerSettings, STextLoginServerAddress,
     STextLoginInvalid, STextAppBarSignOut, STextListSearch, STextListStatus, STextListPriority,
     STextListAll, STextListFilters, STextListClearFilters, STextListColumnDescription,
@@ -260,7 +260,8 @@ const
     STextDeleteCancel, STextListNewTask, STextEditorStatus, STextEditorSave, STextEditorCancel,
     STextEditorMoveBack, STextEditorMoveBackHint, STextActionComplete, STextViewList,
     STextViewBoard, STextStatusTodo, STextStatusDone, STextBoardEmptyColumn,
-    STextBoardLoadMore);
+    STextBoardLoadMore, STextListReport, STextReportTitle, STextReportHint, STextReportCancel,
+    STextReportGenerate);
   Samples: array[0..6] of string = (STextValidationUsername, STextStatusDoing, 'user',
     STextListNoDate, '0/100', 'Created -', '');
 var

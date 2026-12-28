@@ -12,7 +12,7 @@ type
     procedure AssertRefused(Stream: TStream; const Bytes: TBytes);
   public
     [Test]
-    procedure Stream_GivesItsBytesAsUtf8Text;
+    procedure Stream_GivesACopyOfItsBytes;
     [Test]
     procedure Stream_PastTheSize_Refuses;
     [Test]
@@ -39,17 +39,17 @@ begin
   end;
 end;
 
-procedure THttpLimitsTests.Stream_GivesItsBytesAsUtf8Text;
+procedure THttpLimitsTests.Stream_GivesACopyOfItsBytes;
 var
   Stream: TLimitedStream;
   Bytes: TBytes;
 begin
   Stream := TLimitedStream.Create(100, 1000);
   try
-    Assert.AreEqual('', Stream.Text);
+    Assert.AreEqual<Integer>(0, Length(Stream.ReceivedBytes));
     Bytes := TEncoding.UTF8.GetBytes('Jos' + #$00E9);
     Stream.WriteBuffer(Bytes[0], Length(Bytes));
-    Assert.AreEqual('Jos' + #$00E9, Stream.Text);
+    Assert.AreEqual<string>('Jos' + #$00E9, TEncoding.UTF8.GetString(Stream.ReceivedBytes));
   finally
     Stream.Free;
   end;

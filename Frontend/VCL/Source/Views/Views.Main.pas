@@ -24,6 +24,8 @@ type
   private
     FApp: TAppComposition;
     FStarted: Boolean;
+    /// <summary> Down since its last release: the repeats of a held key act no more. </summary>
+    FIsEscapeHeld: Boolean;
     procedure ApplyTheme;
     procedure FitToWorkArea;
     function HasOpenList: Boolean;
@@ -71,10 +73,12 @@ begin
   Views.DeleteQuestion := HomeView.DeleteQuestion;
   Views.Editor := HomeView.EditorView;
   Views.Notifier := HomeView.Notifier;
+  Views.Report := HomeView.ReportView;
   FApp := TAppComposition.Create(Views, CreateServices);
   LoginView.Attach(FApp.Login);
   HomeView.Attach(FApp.TaskList, FApp.TaskActions, FApp.TaskEditor);
   HomeView.AttachBoard(FApp.TaskScreen, FApp.Board);
+  HomeView.AttachReport(FApp.Report);
 end;
 
 function TMainForm.CreateServices: TAppServices;
@@ -127,13 +131,21 @@ begin
   Result := (ActiveControl is TCustomCombo) and TCustomCombo(ActiveControl).DroppedDown;
 end;
 
-// An open list closes on Escape by itself.
+// An open list closes on Escape by itself. A held key does one thing only: the press that closed a
+// list or cancelled must not, repeating, close what is behind as well.
 procedure TMainForm.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+var
+  IsRepeat: Boolean;
 begin
-  if (Key <> VK_ESCAPE) or HasOpenList then
+  if Key <> VK_ESCAPE then
+    Exit;
+  IsRepeat := FIsEscapeHeld;
+  FIsEscapeHeld := True;
+  if HasOpenList then
     Exit;
   Key := 0;
-  HomeView.CancelOverlay;
+  if not IsRepeat then
+    HomeView.CancelOverlay;
 end;
 
 // A single-line edit beeps on Enter and Escape; an open list takes them.
@@ -147,12 +159,15 @@ procedure TMainForm.FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState
 begin
   if (Key = VK_RETURN) or (Key = VK_SPACE) then
     TActivationKey.Release;
+  if Key = VK_ESCAPE then
+    FIsEscapeHeld := False;
 end;
 
 // Keys held now are released in another window, and so is the button that drags a card.
 procedure TMainForm.ApplicationDeactivate(Sender: TObject);
 begin
   TActivationKey.Release;
+  FIsEscapeHeld := False;
   HomeView.CancelDrag;
 end;
 

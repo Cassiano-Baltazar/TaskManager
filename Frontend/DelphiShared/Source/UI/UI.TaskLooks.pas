@@ -19,7 +19,11 @@ type
 function StatusLook(Status: TTaskStatus): TTaskLook;
 function PriorityLook(Priority: TTaskPriority): TTaskLook;
 function ActionCaption(Status: TTaskStatus): string;
-function SortCaption(Sort: TSortOption): string;
+/// <summary> The options of the status and priority filters and of Sort by, in the order of the
+/// values they stand for; the two filters have "All" first. </summary>
+function StatusFilterCaptions: TArray<string>;
+function PriorityFilterCaptions: TArray<string>;
+function SortCaptions: TArray<string>;
 /// <summary> "26 Dec 2026" in local time; "-" for no date. </summary>
 function ListDate(Utc: TDateTime): string;
 /// <summary> The date and the time of the editor, in local time; '-' when there is none.
@@ -85,6 +89,33 @@ const
     STextSortPriorityHigh, STextSortPriorityLow, STextSortDescription);
 begin
   Result := Captions[Sort];
+end;
+
+function StatusFilterCaptions: TArray<string>;
+var
+  Status: TTaskStatus;
+begin
+  Result := [STextListAll];
+  for Status := Low(TTaskStatus) to High(TTaskStatus) do
+    Result := Result + [StatusLook(Status).Caption];
+end;
+
+function PriorityFilterCaptions: TArray<string>;
+var
+  Priority: TTaskPriority;
+begin
+  Result := [STextListAll];
+  for Priority := Low(TTaskPriority) to High(TTaskPriority) do
+    Result := Result + [PriorityLook(Priority).Caption];
+end;
+
+function SortCaptions: TArray<string>;
+var
+  Sort: TSortOption;
+begin
+  Result := [];
+  for Sort := Low(TSortOption) to High(TSortOption) do
+    Result := Result + [SortCaption(Sort)];
 end;
 
 function ListDate(Utc: TDateTime): string;

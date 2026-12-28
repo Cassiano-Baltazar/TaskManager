@@ -7,7 +7,8 @@ interface
 
 uses
   System.Classes, FMX.Types, FMX.Controls, FMX.Forms, FMX.Objects, UI.Button, UI.DeleteDialog,
-  UI.Toast, Views.TaskList, Views.TaskBoard, Views.TaskEditor, Models.ViewMode,
+  UI.Toast, Views.TaskList, Views.TaskBoard, Views.TaskEditor, Views.Report, Models.ViewMode,
+  Controllers.TaskReport,
   Controllers.TaskList, Controllers.TaskBoard, Controllers.TaskScreen, Controllers.TaskActions,
   Controllers.TaskEditor, Controllers.Messages;
 
@@ -23,6 +24,7 @@ type
     SignOutIconButton: TUIButton;
     TaskList: TTaskListView;
     Board: TTaskBoardView;
+    ReportScreen: TReportView;
     Editor: TTaskEditorView;
     Dialog: TUIDeleteDialog;
     Toast: TUIToast;
@@ -32,6 +34,7 @@ type
     FActions: ITaskActionsController;
     FEditorController: ITaskEditorController;
     FScreen: ITaskScreenController;
+    FReport: ITaskReportController;
     FViewMode: TTaskViewMode;
     FOnSignOut: TNotifyEvent;
     FKeyboardHeight: Single;
@@ -44,6 +47,8 @@ type
     procedure FollowWidth;
     procedure PlaceSegments;
     procedure RestoreViewFocus;
+    procedure ReportClick(Sender: TObject);
+    procedure FocusReportButton;
     { ITaskScreenView }
     procedure ShowViewMode(Mode: TTaskViewMode);
   protected
@@ -57,6 +62,8 @@ type
     /// <summary> After Attach. </summary>
     procedure AttachBoard(const Screen: ITaskScreenController;
       const BoardController: ITaskBoardController);
+    procedure AttachReport(const Controller: ITaskReportController);
+    function ReportView: IReportView;
     function ListView: ITaskListView;
     function BoardView: ITaskBoardView;
     function ScreenView: ITaskScreenView;
@@ -93,6 +100,9 @@ begin
   Dialog.OnConfirm := ConfirmDeleteClick;
   Dialog.OnShownChanged := OverlayShownChanged;
   Editor.OnShownChanged := OverlayShownChanged;
+  ReportScreen.OnShownChanged := OverlayShownChanged;
+  TaskList.Toolbar.OnReport := ReportClick;
+  Board.Toolbar.OnReport := ReportClick;
   Toast.OnFocusLost := ToastFocusLost;
   ApplyTheme;
   FollowWidth;
@@ -176,6 +186,32 @@ begin
   Board.Attach(BoardController, FActions, FEditorController);
 end;
 
+procedure THomeView.AttachReport(const Controller: ITaskReportController);
+begin
+  FReport := Controller;
+  ReportScreen.Attach(Controller);
+end;
+
+function THomeView.ReportView: IReportView;
+begin
+  Result := ReportScreen;
+end;
+
+procedure THomeView.ReportClick(Sender: TObject);
+begin
+  FReport.Show;
+end;
+
+procedure THomeView.FocusReportButton;
+begin
+  if not ParentedVisible then
+    Exit;
+  if FViewMode = vmBoard then
+    Board.Toolbar.FocusReport
+  else
+    TaskList.Toolbar.FocusReport;
+end;
+
 function THomeView.ListView: ITaskListView;
 begin
   Result := TaskList;
@@ -235,6 +271,7 @@ begin
   TaskList.KeyboardChanged(KeyboardHeight);
   Board.KeyboardChanged(KeyboardHeight);
   Editor.KeyboardChanged(KeyboardHeight);
+  ReportScreen.KeyboardChanged(KeyboardHeight);
   PlaceToast;
 end;
 
@@ -247,7 +284,9 @@ begin
   if (csLoading in ComponentState) or (Toast = nil) or (Editor = nil) then
     Exit;
   Bar := IfThen(Width >= BreakpointDesktop, 0, HeightBottomBar);
-  if Editor.Visible then
+  if ReportScreen.Visible then
+    Toast.BottomInset := FKeyboardHeight
+  else if Editor.Visible then
     Toast.BottomInset := FKeyboardHeight + Bar
   else
     Toast.BottomInset := Max(FKeyboardHeight, Bar);
@@ -285,7 +324,7 @@ begin
   Board.CancelDrag;
 end;
 
-// The order of what lies on top: the dialog, the editor, the filter panel.
+// The order of what lies on top: the dialog, the editor, the report, the filter panel.
 function THomeView.HandleBack: Boolean;
 begin
   if Dialog.Visible then
@@ -295,6 +334,11 @@ begin
   end;
   if Editor.HandleBack then
     Exit(True);
+  if ReportScreen.Visible then
+  begin
+    FReport.Escape;
+    Exit(True);
+  end;
   if FViewMode = vmBoard then
     Result := Board.CloseFilters
   else
@@ -316,12 +360,16 @@ procedure THomeView.OverlayShownChanged(Sender: TObject);
 var
   Covered: Boolean;
 begin
-  Covered := Dialog.Visible or Editor.Visible;
+  Covered := Dialog.Visible or Editor.Visible or ReportScreen.Visible;
   AppBar.Enabled := not Covered;
   TaskList.Enabled := not Covered;
   Board.Enabled := not Covered;
   PlaceToast;
-  if not Covered then
+  if Covered then
+    Exit;
+  if Sender = ReportScreen then
+    FocusReportButton
+  else
     RestoreViewFocus;
 end;
 

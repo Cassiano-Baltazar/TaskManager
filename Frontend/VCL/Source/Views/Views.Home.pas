@@ -1,14 +1,15 @@
 /// <summary> The signed-in screen: the app bar with the view switch, design system sections 3.10
-/// and 3.11, the task list or the board, and what comes over them. </summary>
+/// and 3.11, the task list or the board, and what comes over them: the Report screen, the
+/// editor and the delete question. </summary>
 unit Views.Home;
 
 interface
 
 uses
   System.Classes, Vcl.Controls, Vcl.Forms, Vcl.StdCtrls, Vcl.ExtCtrls, UI.Button, UI.Surface,
-  UI.Toast, UI.DeleteDialog, Views.TaskList, Views.TaskBoard, Views.TaskEditor, Models.ViewMode,
-  Controllers.TaskList, Controllers.TaskBoard, Controllers.TaskScreen, Controllers.TaskActions,
-  Controllers.TaskEditor, Controllers.Messages;
+  UI.Toast, UI.DeleteDialog, Views.TaskList, Views.TaskBoard, Views.TaskEditor, Views.Report,
+  Models.ViewMode, Controllers.TaskList, Controllers.TaskBoard, Controllers.TaskScreen,
+  Controllers.TaskActions, Controllers.TaskEditor, Controllers.TaskReport, Controllers.Messages;
 
 type
   THomeView = class(TFrame, ITaskScreenView)
@@ -23,6 +24,7 @@ type
     Scrim: TPanel;
     Editor: TTaskEditorView;
     DeleteDialog: TUIDeleteDialog;
+    ReportScreen: TReportView;
     Toast: TUIToast;
     procedure SignOutClick(Sender: TObject);
     procedure AppBarResize(Sender: TObject);
@@ -31,6 +33,7 @@ type
     FActions: ITaskActionsController;
     FEditorController: ITaskEditorController;
     FScreen: ITaskScreenController;
+    FReport: ITaskReportController;
     FViewMode: TTaskViewMode;
     FOnSignOut: TNotifyEvent;
     procedure ApplyTheme;
@@ -40,6 +43,8 @@ type
     procedure OverlayShownChanged(Sender: TObject);
     procedure PlaceOverlays;
     procedure RestoreViewFocus;
+    procedure ReportClick(Sender: TObject);
+    procedure FocusReportButton;
     { ITaskScreenView }
     procedure ShowViewMode(Mode: TTaskViewMode);
   protected
@@ -52,6 +57,8 @@ type
     /// <summary> After Attach. </summary>
     procedure AttachBoard(const Screen: ITaskScreenController;
       const BoardController: ITaskBoardController);
+    procedure AttachReport(const Controller: ITaskReportController);
+    function ReportView: IReportView;
     procedure ShowUser(const UserName: string);
     function ListView: ITaskListView;
     function BoardView: ITaskBoardView;
@@ -81,6 +88,9 @@ begin
   Toast.OnFocusLost := ToastFocusLost;
   Editor.OnShownChanged := OverlayShownChanged;
   DeleteDialog.OnShownChanged := OverlayShownChanged;
+  ReportScreen.OnShownChanged := OverlayShownChanged;
+  TaskList.Toolbar.OnReport := ReportClick;
+  Board.Toolbar.OnReport := ReportClick;
 end;
 
 procedure THomeView.ApplyTheme;
@@ -115,6 +125,30 @@ procedure THomeView.AttachBoard(const Screen: ITaskScreenController;
 begin
   FScreen := Screen;
   Board.Attach(BoardController, FActions, FEditorController);
+end;
+
+procedure THomeView.AttachReport(const Controller: ITaskReportController);
+begin
+  FReport := Controller;
+  ReportScreen.Attach(Controller);
+end;
+
+function THomeView.ReportView: IReportView;
+begin
+  Result := ReportScreen;
+end;
+
+procedure THomeView.ReportClick(Sender: TObject);
+begin
+  FReport.Show;
+end;
+
+procedure THomeView.FocusReportButton;
+begin
+  if FViewMode = vmBoard then
+    FocusIfPossible(Board.Toolbar.ReportButton)
+  else
+    FocusIfPossible(TaskList.Toolbar.ReportButton);
 end;
 
 procedure THomeView.ShowUser(const UserName: string);
@@ -190,14 +224,19 @@ procedure THomeView.OverlayShownChanged(Sender: TObject);
 var
   Covered: Boolean;
 begin
-  Covered := Editor.Visible or DeleteDialog.Visible;
+  Covered := Editor.Visible or DeleteDialog.Visible or ReportScreen.Visible;
   if Covered then
     Board.CancelDrag;
-  Scrim.Visible := Covered;
+  // The Report screen is one of its own: nothing shows through around it.
+  Scrim.Visible := Editor.Visible or DeleteDialog.Visible;
   AppBar.Enabled := not Covered;
   TaskList.Enabled := not Covered;
   Board.Enabled := not Covered;
-  if not Covered then
+  if Covered then
+    Exit;
+  if Sender = ReportScreen then
+    FocusReportButton
+  else
     RestoreViewFocus;
 end;
 
@@ -221,7 +260,9 @@ begin
   else if DeleteDialog.Visible then
     DeleteDialog.Cancel
   else if Editor.Visible then
-    Editor.Cancel;
+    Editor.Cancel
+  else if ReportScreen.Visible then
+    FReport.Escape;
 end;
 
 // A screen that was hidden while the window changed has not placed them.
@@ -230,6 +271,8 @@ begin
   if (csLoading in ComponentState) or (DeleteDialog = nil) then
     Exit;
   Scrim.SetBounds(0, 0, ClientWidth, ClientHeight);
+  ReportScreen.SetBounds(0, 0, ClientWidth, ClientHeight);
+  ReportScreen.Arrange;
   Editor.Arrange;
   if DeleteDialog.Visible then
     DeleteDialog.Arrange;
@@ -244,6 +287,8 @@ begin
     FocusIfPossible(DeleteDialog.CancelButton)
   else if Editor.Visible then
     FocusIfPossible(Editor.CancelButton)
+  else if ReportScreen.Visible then
+    FocusIfPossible(ReportScreen.GenerateButton)
   else
     RestoreViewFocus;
 end;

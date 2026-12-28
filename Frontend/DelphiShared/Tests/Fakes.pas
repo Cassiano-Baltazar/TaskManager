@@ -5,7 +5,8 @@ interface
 uses
   Models.ViewMode,
   System.SysUtils, System.Generics.Collections, Models.ApiFailure, Services.Http, Services.Settings,
-  Services.Background, Services.Auth, Controllers.Login, Controllers.App;
+  Services.Background, Services.Auth, Services.PdfFile, Services.TimeZone, Controllers.Login,
+  Controllers.App;
 
 type
   /// <summary> Answers with what the test scripts and keeps every request. Safe for several threads. </summary>
@@ -20,6 +21,31 @@ type
     procedure Shutdown;
     function Count(const UrlEnd: string): Integer;
     function Last: THttpRequest;
+  end;
+
+  /// <summary> Keeps the reports in memory and opens no viewer. </summary>
+  TFakeReportFiles = class(TInterfacedObject, IReportFiles)
+  public
+    /// <summary> The names, in the order they happened. </summary>
+    Saved: TArray<string>;
+    Opened: TArray<string>;
+    Deleted: TArray<string>;
+    Content: TBytes;
+    CleanUps: Integer;
+    NoViewer: Boolean;
+    SaveFails: Boolean;
+    OpenFails: Boolean;
+    function Save(const AContent: TBytes): string;
+    function Open(const FileName: string): Boolean;
+    procedure Delete(const FileName: string);
+    procedure DeleteOld;
+  end;
+
+  TFakeDeviceZone = class(TInterfacedObject, IDeviceTimeZone)
+  public
+    Zone: string;
+    constructor Create(const AZone: string = 'America/Sao_Paulo');
+    function Name: string;
   end;
 
   TFakeSettings = class(TInterfacedObject, ISettings)
@@ -117,7 +143,50 @@ implementation
 function Respond(Status: Integer; const Body: string): THttpResponse;
 begin
   Result.Status := Status;
-  Result.Body := Body;
+  Result.Content := TEncoding.UTF8.GetBytes(Body);
+end;
+
+{ TFakeReportFiles }
+
+function TFakeReportFiles.Save(const AContent: TBytes): string;
+begin
+  if SaveFails then
+    raise EInOutError.Create('disk full');
+  Content := AContent;
+  Result := Format('report-%d.pdf', [Length(Saved) + 1]);
+  Saved := Saved + [Result];
+end;
+
+function TFakeReportFiles.Open(const FileName: string): Boolean;
+begin
+  if OpenFails then
+    raise EReportNotOpened.Create('shell');
+  Result := not NoViewer;
+  if Result then
+    Opened := Opened + [FileName];
+end;
+
+procedure TFakeReportFiles.Delete(const FileName: string);
+begin
+  Deleted := Deleted + [FileName];
+end;
+
+procedure TFakeReportFiles.DeleteOld;
+begin
+  Inc(CleanUps);
+end;
+
+{ TFakeDeviceZone }
+
+constructor TFakeDeviceZone.Create(const AZone: string);
+begin
+  inherited Create;
+  Zone := AZone;
+end;
+
+function TFakeDeviceZone.Name: string;
+begin
+  Result := Zone;
 end;
 
 { TFakeLoginController }

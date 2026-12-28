@@ -5,7 +5,8 @@ unit UI.Controls;
 interface
 
 uses
-  System.Types, Winapi.Windows, Vcl.Controls, Vcl.Graphics, Vcl.Forms, Vcl.WinXCtrls;
+  System.Types, Winapi.Windows, Vcl.Controls, Vcl.Graphics, Vcl.Forms, Vcl.StdCtrls,
+  Vcl.WinXCtrls;
 
 type
   /// <summary> Places the visible parts one under the other. A hidden part takes no room.
@@ -27,6 +28,10 @@ type
 function WidthOfText(const Text: string; Font: TFont): Integer;
 /// <summary> Height of a text wrapped to the given width. </summary>
 function WrappedHeight(const Text: string; Font: TFont; Width: Integer): Integer;
+/// <summary> Places the icon and the wrapped text of a field error at the top given; answers
+/// their height. Reserved is room left at the right, in units of 96 PPI. </summary>
+function ArrangeFieldError(Icon: TControl; ErrorText: Vcl.StdCtrls.TLabel; Top, AvailableWidth,
+  Reserved: Integer): Integer;
 /// <summary> The corners are cut by a window region, so they are not antialiased. </summary>
 procedure RoundCorners(Control: TWinControl; Radius: Integer);
 /// <summary> VCL raises on a focus change to a hidden or disabled control. </summary>
@@ -40,7 +45,7 @@ procedure ShowSpinning(Indicator: TActivityIndicator; Value: Boolean);
 implementation
 
 uses
-  UI.WrapLabel, UI.Theme, UI.Drawing;
+  System.Math, UI.WrapLabel, UI.Theme, UI.Drawing;
 
 constructor TColumnStack.Create(Left, Top, Width: Integer);
 begin
@@ -88,6 +93,20 @@ end;
 function WrappedHeight(const Text: string; Font: TFont; Width: Integer): Integer;
 begin
   Result := MeasureText(Text, Font, Width, WrapTextFlags).Height;
+end;
+
+function ArrangeFieldError(Icon: TControl; ErrorText: Vcl.StdCtrls.TLabel; Top, AvailableWidth,
+  Reserved: Integer): Integer;
+var
+  Left, TextWidth: Integer;
+begin
+  Left := Icon.ScaleValue(SizeIconChip + Space1);
+  TextWidth := AvailableWidth - Left - Icon.ScaleValue(Reserved);
+  Result := Max(Icon.ScaleValue(LineHeightCaption),
+    WrappedHeight(ErrorText.Caption, ErrorText.Font, TextWidth));
+  Icon.SetBounds(0, Top + Icon.ScaleValue(1), Icon.ScaleValue(SizeIconChip),
+    Icon.ScaleValue(SizeIconChip));
+  ErrorText.SetBounds(Left, Top, TextWidth, Result);
 end;
 
 procedure RoundCorners(Control: TWinControl; Radius: Integer);

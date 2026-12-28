@@ -606,7 +606,7 @@ procedure TBoardViewTests.TabKey_WalksTheBoardColumnByColumn;
 begin
   SignIn;
   Settle;
-  Assert.AreEqual('ListSegment BoardSegment SignOutButton NewButton ' +
+  Assert.AreEqual('ListSegment BoardSegment SignOutButton NewButton ReportButton ' +
     '1:EditButton 1:DeleteButton 1:RightButton 4:EditButton 4:DeleteButton 4:RightButton ' +
     '2:EditButton 2:DeleteButton 2:LeftButton 2:RightButton ' +
     '3:EditButton 3:DeleteButton 3:LeftButton ', TabWalk);

@@ -4,13 +4,13 @@
 - **Date:** 2026-12-26
 - **Owner:** `taskmanager-architect`
 
-This is the single source of truth for the Delphi Horse API, the Angular client and the FMX client. A change is made
-here first, then in the API, then in both clients, in the same PR.
+This is the single source of truth for the Delphi Horse API, the Angular client and the Delphi clients (FMX and VCL). A
+change is made here first, then in the API, then in the clients, in the same PR.
 
 ## 1. Overview
 
 Base URL: `http://{host}:{port}/TaskManagerAPI/v1` (default port `9000`, from the API ini). The host is configurable in
-both clients; a phone uses the PC's LAN address.
+every client; a phone uses the PC's LAN address.
 
 | Method | Path | Auth | Success | Errors |
 |---|---|---|---|---|
@@ -165,7 +165,7 @@ Every 401 carries `WWW-Authenticate: Bearer` and the error format of section 6.
 A missing, malformed, expired or tampered token gives the same message. Clients decide by the endpoint, not by the text.
 
 A client renews **when a request gets a 401**, not by a timer, so a wrong clock on a phone does no harm. Repeating is safe
-for every method: a request refused with 401 changed nothing. In Angular this lives in the interceptor; in FMX, in the API
+for every method: a request refused with 401 changed nothing. In Angular this lives in the interceptor; in the Delphi clients, in the shared API
 service, never in a view or controller.
 
 1. Send the request with the current access token, and remember which token and which session it used.
@@ -546,8 +546,9 @@ pbkdf2-sha256$600000$AAECAwQFBgcICQoLDA0ODw==$O8NxGOYlCT6bee0Ikw6nr3OJWRIz/dkt3f
 | `DELETE Task/Delete?ID=` | `DELETE /tasks/{id}` |
 | `PUT Task/ChangeStatus?ID=&STATUS=` | `PATCH /tasks/{id}/status` |
 
-The old routes and Basic auth are removed, not kept as aliases, so the old VCL client (`Frontend/`) stops working. The
-user accepted this: it is unfinished and kept only as reference. Other differences:
+The old routes and Basic auth are removed, not kept as aliases, so the old VCL client stopped working. The
+user accepted this: it was unfinished. It was later replaced in `Frontend/` by a new VCL client on this contract
+(decision 0010). Other differences:
 
 - Names change from `IDTask`, `Description`... to `id`, `description`...
 - A single task is no longer wrapped in a `data` array.

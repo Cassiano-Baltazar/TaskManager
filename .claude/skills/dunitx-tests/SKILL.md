@@ -1,12 +1,16 @@
 ---
 name: dunitx-tests
-description: How to write and run DUnitX tests for the TaskManager Delphi code (API models / services and FMX controllers), test-first. Use when adding a rule, an endpoint, a controller or fixing a bug in Delphi.
+description: How to write and run DUnitX tests for the TaskManager Delphi code (API models / services, the shared client controllers and the client views), test-first. Use when adding a rule, an endpoint, a controller or fixing a bug in Delphi.
 ---
 
 # DUnitX tests
 
-- Projects: `API/Tests/TaskManagerAPITests.dproj` and `FrontendFMX/Tests/TaskManagerFMXTests.dproj` (console runner,
-  Win64). Create them the first time they are needed, following the DUnitX console template.
+- Projects: `API/Tests/TaskManagerAPITests.dproj`, `FrontendFMX/Tests/TaskManagerFMXTests.dproj` and
+  `Frontend/Tests/TaskManagerVCLTests.dproj` (console runner, Win64). Create them the first time they are needed, following the DUnitX console template.
+- The FMX client's tests of controllers, services and models, and their fakes, are in `FrontendShared/Tests/`; its view
+  tests are in `FrontendFMX/Tests/`. `TaskManagerFMXTests` runs both.
+- `TaskManagerVCLTests` has the VCL view and drawing tests. It uses the fakes of `FrontendShared/Tests/` but not the
+  shared test units. Some FMX view tests find the sources from the folder of the exe: run it from its default output.
 - **Test first:** write the failing test, then the code, then refactor. A bug fix starts with a test that reproduces it.
 - Unit tests use **fakes** of the interfaces (repository, API service) — no database, no network.
 - API integration tests are a separate project, `API/Tests/TaskManagerAPIIntegrationTests.dproj`. They start

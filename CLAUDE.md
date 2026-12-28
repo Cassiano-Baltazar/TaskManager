@@ -2,15 +2,16 @@
 
 ## The project
 
-A task manager built as a portfolio / job-interview project: a **Delphi REST API** and two clients with the same
-features, an **Angular** web app and a **Delphi FMX** app (Windows + Android).
+A task manager built as a portfolio / job-interview project: a **Delphi REST API** and three clients: an
+**Angular** web app, a **Delphi FMX** app (Windows + Android) and a **Delphi VCL** app (Windows).
 
 | Folder | What |
 |---|---|
 | `API/` | REST API in Delphi with **Horse** (+ GBSwagger, Jhonson), FireDAC + SQL Server, runs as a Windows service or in a debug form. Layers: `Route` → `Control` → `Service` → `Model` → `DAO`, DTOs in `Entity`. |
-| `Frontend/` | Old **VCL** client, unfinished. Reference only; replaced by the FMX client. |
-| `FrontendFMX/` | New Delphi **FMX** client (Windows + Android). To be created. |
-| `FrontendWeb/` | New **Angular** client. To be created. |
+| `Frontend/` | Delphi **VCL** client (Windows), standard VCL only (decision 0010). |
+| `FrontendFMX/` | Delphi **FMX** client (Windows + Android). |
+| `FrontendShared/` | Controllers, services, models, theme and texts shared by the VCL and FMX clients, and their tests. No VCL or FMX unit here. |
+| `FrontendWeb/` | **Angular** client. |
 | `Sqlserver/` | SQL Server in Docker and the database script. |
 
 Decisions already taken by the user: `docs/decisions/0001` to `0005` (Delphi 13, FMX for Windows + Android, JWT with
@@ -45,7 +46,8 @@ secure password hashing, branch + PR, engineering standards). Repository: `Cassi
 | taskmanager-git | haiku | Branch, commit, push and PR |
 
 Project skills in `.claude/skills/` (loaded by the agents that need them): `delphi-build`, `horse-api-conventions`,
-`api-contract`, `design-system`, `fmx-ui-guidelines`, `angular-ui-guidelines`, `dunitx-tests`, `run-local-env`.
+`api-contract`, `design-system`, `fmx-ui-guidelines`, `vcl-ui-guidelines`,
+`angular-ui-guidelines`, `dunitx-tests`, `run-local-env`.
 
 ## Engineering standards (mandatory, decision 0005)
 
@@ -91,16 +93,16 @@ directly, but still go through `code-reviewer` and the checks. If the user says 
 
 ## Checks (what "done" means)
 
-- API and FMX compile with Delphi 13 (`delphi-build` skill): no errors, no new warnings / hints; FMX builds for Win64 and
-  Android64. DUnitX tests green.
+- API, FMX and VCL compile with Delphi 13 (`delphi-build` skill): no errors, no new warnings / hints; FMX builds for Win64
+  and Android64, VCL for Win32 and Win64. DUnitX tests green. A change in `FrontendShared/` needs both clients checked.
 - Angular: lint, unit tests and production build green.
 - API integration tests green against the Docker database (`run-local-env`).
-- Anything visible: `ui-tester` report OK (Angular desktop and phone sizes; FMX manual script with screenshots).
-- No memory leaks reported on a debug run of the API and the FMX client.
+- Anything visible: `ui-tester` report OK (Angular desktop and phone sizes; FMX and VCL manual scripts with screenshots).
+- No memory leaks reported on a debug run of the API and of the FMX and VCL clients.
 
 ## Don't
 
 - Don't commit, push or open a PR without the user's yes; never push to `main`, never `--force`.
 - Never commit passwords, JWT secrets, connection strings with credentials, `.env` or ini files with real values.
 - Don't add libraries without saying why (Horse middlewares, Angular packages); prefer what is already used.
-- `Frontend/` (VCL) is reference only: don't extend it.
+- `Frontend/` (VCL) uses standard VCL only: no DevExpress, FastReport or other third-party components.

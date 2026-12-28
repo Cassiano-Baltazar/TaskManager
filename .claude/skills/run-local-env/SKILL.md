@@ -1,6 +1,6 @@
 ---
 name: run-local-env
-description: How to run TaskManager locally for tests: SQL Server in Docker, create the database and seed users, run the API, the Angular client and the FMX client. Use before integration tests, UI tests, end-to-end checks and when writing the README.
+description: How to run TaskManager locally for tests: SQL Server in Docker, create the database and seed users, run the API, the Angular client, the FMX client and the VCL client. Use before integration tests, UI tests, end-to-end checks and when writing the README.
 ---
 
 # Running TaskManager locally
@@ -16,5 +16,7 @@ description: How to run TaskManager locally for tests: SQL Server in Docker, cre
 4. **Angular:** `cd FrontendWeb; npm install; npm start` (API URL in the environment file).
 5. **FMX:** Windows: run the Win64 build. Android: deploy from the IDE to a device / emulator; set the API URL to the
    PC's LAN IP.
+   VCL: build `Frontend\TaskManager.dproj` and run `Frontend\Bin\Win64\Debug\TaskManager.exe`. It shares
+   `%APPDATA%\TaskManager\settings.ini` with the FMX Windows client.
 
 Stop what you started when done (`docker compose stop`, API process, `npm start`). Use a test database only.

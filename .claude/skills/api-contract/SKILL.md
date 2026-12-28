@@ -1,6 +1,6 @@
 ---
 name: api-contract
-description: The TaskManager API contract, single source of truth for the API, the Angular client and the FMX client. Use before implementing or changing any endpoint, model or client call.
+description: The TaskManager API contract, single source of truth for the API, the Angular client and the Delphi clients (FMX and VCL). Use before implementing or changing any endpoint, model or client call.
 ---
 
 # API contract
@@ -19,6 +19,6 @@ It must define:
 - Error format (see `horse-api-conventions`).
 
 ## Rules
-- A change to the contract is made in `docs/api-contract.md` **first**, then in the API, then in both clients, in the
+- A change to the contract is made in `docs/api-contract.md` **first**, then in the API, then in the clients, in the
   same feature / PR. The PR says what changed in the contract.
 - Clients map JSON with typed models (Angular interfaces; Delphi classes / records) named as in the contract.

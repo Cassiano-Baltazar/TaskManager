@@ -1,6 +1,6 @@
 ---
 name: delphi-build
-description: How to build the TaskManager Delphi 13 projects (API and FMX client for Win64 and Android64) from the command line and count warnings and hints. Use before and after any Delphi change.
+description: How to build the TaskManager Delphi 13 projects (API, FMX client for Win64 and Android64, VCL client for Win64 and Win32) from the command line and count warnings and hints. Use before and after any Delphi change.
 ---
 
 # Building with Delphi 13
@@ -13,7 +13,11 @@ $rs = "C:\Program Files (x86)\Embarcadero\Studio\37.0\bin\rsvars.bat"
 cmd /c "`"$rs`" && msbuild API\TaskManagerAPI.dproj /t:Build /p:Config=Debug /p:Platform=Win64 /v:minimal"
 cmd /c "`"$rs`" && msbuild FrontendFMX\TaskManagerFMX.dproj /t:Build /p:Config=Debug /p:Platform=Win64 /v:minimal"
 cmd /c "`"$rs`" && msbuild FrontendFMX\TaskManagerFMX.dproj /t:Build /p:Config=Debug /p:Platform=Android64 /v:minimal"
+cmd /c "`"$rs`" && msbuild Frontend\TaskManager.dproj /t:Build /p:Config=Debug /p:Platform=Win64 /v:minimal"
+cmd /c "`"$rs`" && msbuild Frontend\TaskManager.dproj /t:Build /p:Config=Debug /p:Platform=Win32 /v:minimal"
 ```
+
+- A change in `FrontendShared/` affects both Delphi clients: build both and run both test projects.
 
 - An installable Android package needs `/t:Build;Deploy` (the FMX client has its own `.deployproj`); the Debug
   APK is in `FrontendFMX\Bin\Android64\Debug\TaskManagerFMX\bin`. A Release build gives an unsigned AAB,

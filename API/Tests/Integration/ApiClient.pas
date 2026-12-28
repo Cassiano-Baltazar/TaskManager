@@ -11,7 +11,8 @@ const
 type
   TApiResponse = record
     Status: Integer;
-    Body: string;
+    Body: string; // empty when the answer is not text
+    Content: TBytes;
     Headers: TNetHeaders;
     function Header(const AName: string): string;
     // The caller frees the object; raises when the body is not one.
@@ -99,6 +100,17 @@ begin
   Result.Body := Copy(LAnswer, Pos(#13#10#13#10, LAnswer) + 4, MaxInt);
 end;
 
+function StreamBytes(AStream: TStream): TBytes;
+begin
+  SetLength(Result, AStream.Size);
+  if Result <> nil then
+  begin
+    AStream.Position := 0;
+    AStream.ReadBuffer(Result[0], Length(Result));
+    AStream.Position := 0;
+  end;
+end;
+
 function Send(const AMethod, AUrl, ABody, AToken: string; const AHeaders: TNetHeaders;
   const AContentType: string; ADecompress: Boolean): TApiResponse;
 var
@@ -126,11 +138,13 @@ begin
 
     LResponse := LClient.Execute(LRequest);
     Result.Status := LResponse.StatusCode;
-    if ADecompress then
+    Result.Headers := LResponse.Headers;
+    Result.Content := StreamBytes(LResponse.ContentStream);
+    // Compressed bytes and a PDF are not text.
+    if ADecompress and not SameText(Result.Header('Content-Type'), 'application/pdf') then
       Result.Body := LResponse.ContentAsString(TEncoding.UTF8)
     else
-      Result.Body := ''; // compressed bytes are not text
-    Result.Headers := LResponse.Headers;
+      Result.Body := '';
   finally
     LClient.Free;
     LSource.Free;

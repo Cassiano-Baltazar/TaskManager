@@ -51,6 +51,7 @@
         <Base>true</Base>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Base)'!=''">
+        <DCC_Define>NO_USE_PDFSECURITY;ZLIBRTL;$(DCC_Define)</DCC_Define>
         <DCC_DcuOutput>.\DCU\$(Platform)\$(Config)</DCC_DcuOutput>
         <DCC_ExeOutput>.\Bin\$(Platform)\$(Config)</DCC_ExeOutput>
         <DCC_E>false</DCC_E>
@@ -129,6 +130,7 @@
         <DCCReference Include="Utils\Clock.pas"/>
         <DCCReference Include="Utils\ErrorLog.pas"/>
         <DCCReference Include="Utils\TextUtils.pas"/>
+        <DCCReference Include="Utils\TimeZones.pas"/>
         <DCCReference Include="Config\AppConfig.pas"/>
         <DCCReference Include="Config\ServerLimits.pas"/>
         <DCCReference Include="Security\WinCrypto.pas"/>
@@ -138,10 +140,13 @@
         <DCCReference Include="Entity\AuthDto.pas"/>
         <DCCReference Include="Entity\TaskEntity.pas"/>
         <DCCReference Include="Entity\TaskDto.pas"/>
+        <DCCReference Include="Entity\TimeZoneDto.pas"/>
+        <DCCReference Include="Entity\TaskReportEntity.pas"/>
         <DCCReference Include="Model\ApiErrors.pas"/>
         <DCCReference Include="Model\AuthRules.pas"/>
         <DCCReference Include="Model\Repositories.pas"/>
         <DCCReference Include="Model\TaskRules.pas"/>
+        <DCCReference Include="Model\TaskReportRules.pas"/>
         <DCCReference Include="DAO\Database.pas"/>
         <DCCReference Include="DAO\UserRepository.pas"/>
         <DCCReference Include="DAO\SessionRepository.pas"/>
@@ -149,11 +154,17 @@
         <DCCReference Include="Service\AuthService.pas"/>
         <DCCReference Include="Service\ServiceFactory.pas"/>
         <DCCReference Include="Service\TaskService.pas"/>
+        <DCCReference Include="Report\TextWrap.pas"/>
+        <DCCReference Include="Report\GlyphFallback.pas"/>
+        <DCCReference Include="Report\TaskReportLayout.pas"/>
+        <DCCReference Include="Report\TaskReportPdf.pas"/>
+        <DCCReference Include="Service\TaskReportService.pas"/>
         <DCCReference Include="Control\ControlApi.pas"/>
         <DCCReference Include="Control\HttpJson.pas"/>
         <DCCReference Include="Control\AuthControl.pas"/>
         <DCCReference Include="Control\HealthControl.pas"/>
         <DCCReference Include="Control\TaskControl.pas"/>
+        <DCCReference Include="Control\TimeZoneControl.pas"/>
         <DCCReference Include="Route\CorsPolicy.pas"/>
         <DCCReference Include="Route\UrlPolicy.pas"/>
         <DCCReference Include="Route\Middlewares.pas"/>

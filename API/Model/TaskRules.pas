@@ -7,10 +7,17 @@ interface
 uses
   System.SysUtils, TaskEntity, ApiErrors;
 
+const
+  STATUS_LABELS: array[TTaskStatus] of string = ('To do', 'Doing', 'Done');
+  PRIORITY_LABELS: array[TTaskPriority] of string = ('Low', 'Medium', 'High');
+
+procedure AddError(var AErrors: TArray<TFieldError>; const AField, AMessage: string);
 // Each function appends what is wrong to AErrors and returns a value that only counts when nothing was appended.
 function ReadTaskId(const AText: string; var AErrors: TArray<TFieldError>): Int64;
 function ReadTaskData(const AInput: TTaskInput; var AErrors: TArray<TFieldError>): TTaskData;
 function ReadTaskStatus(const AInput: TIntegerInput; var AErrors: TArray<TFieldError>): TTaskStatus;
+// The search, filters and order of a query string, without the paging.
+function ReadTaskSelection(const AParams: TTaskListParams; var AErrors: TArray<TFieldError>): TTaskQuery;
 // Raises EValidationError naming every invalid parameter.
 function ReadTaskQuery(const AParams: TTaskListParams): TTaskQuery;
 // Raises EValidationError when there is anything in AErrors.
@@ -41,7 +48,6 @@ const
   PRIORITY_MESSAGE = 'Priority must be 0 (Low), 1 (Medium) or 2 (High).';
   STATUS_MESSAGE = 'Status must be 0 (To do), 1 (Doing) or 2 (Done).';
 
-  STATUS_LABELS: array[TTaskStatus] of string = ('To do', 'Doing', 'Done');
   SORT_FIELD_NAMES: array[TTaskSortField] of string = ('created', 'priority', 'description');
   SORT_DIRECTION_NAMES: array[Boolean] of string = ('asc', 'desc');
 
@@ -161,17 +167,28 @@ begin
     PRIORITY_MESSAGE, AErrors));
 end;
 
-procedure ReadOrderAndPage(const AParams: TTaskListParams; var AQuery: TTaskQuery;
+procedure ReadOrder(const AParams: TTaskListParams; var AQuery: TTaskQuery;
   var AErrors: TArray<TFieldError>);
 begin
   AQuery.SortBy := TTaskSortField(ReadName(AParams.SortBy, SORT_FIELD_NAMES, Ord(sfCreated), 'sortBy',
     'Sort field must be created, priority or description.', AErrors));
   AQuery.Descending := Boolean(ReadName(AParams.SortDirection, SORT_DIRECTION_NAMES, Ord(True), 'sortDirection',
     'Sort direction must be asc or desc.', AErrors));
+end;
+
+procedure ReadPage(const AParams: TTaskListParams; var AQuery: TTaskQuery; var AErrors: TArray<TFieldError>);
+begin
   AQuery.PageIndex := ReadNumber(AParams.PageIndex, 1, 1, MAX_PAGE_INDEX, 'pageIndex',
     'Page index must be between 1 and 1000000.', AErrors);
   AQuery.PageSize := ReadNumber(AParams.PageSize, DEFAULT_PAGE_SIZE, 1, MAX_PAGE_SIZE, 'pageSize',
     'Page size must be between 1 and 100.', AErrors);
+end;
+
+function ReadTaskSelection(const AParams: TTaskListParams; var AErrors: TArray<TFieldError>): TTaskQuery;
+begin
+  Result := Default(TTaskQuery);
+  ReadFilters(AParams, Result, AErrors);
+  ReadOrder(AParams, Result, AErrors);
 end;
 
 function ReadTaskQuery(const AParams: TTaskListParams): TTaskQuery;
@@ -179,9 +196,8 @@ var
   LErrors: TArray<TFieldError>;
 begin
   LErrors := nil;
-  Result := Default(TTaskQuery);
-  ReadFilters(AParams, Result, LErrors);
-  ReadOrderAndPage(AParams, Result, LErrors);
+  Result := ReadTaskSelection(AParams, LErrors);
+  ReadPage(AParams, Result, LErrors);
   RaiseIfInvalid(LErrors);
 end;
 

@@ -3,7 +3,8 @@ unit Fakes;
 interface
 
 uses
-  System.Generics.Collections, AuthEntity, TaskEntity, Repositories, Clock, PasswordHasher;
+  System.SysUtils, System.Generics.Collections, AuthEntity, TaskEntity, TaskReportEntity, Repositories, Clock,
+  PasswordHasher, TimeZones, TaskReportPdf, TaskReportLayout;
 
 type
   TFakeClock = class(TInterfacedObject, IClock)
@@ -43,6 +44,27 @@ type
     procedure Delete(const ATokenHash: string);
   end;
 
+  // UTC and one zone three hours behind it.
+  TFakeTimeZones = class(TInterfacedObject, ITimeZones)
+  public
+    function List(AUtc: TDateTime): TArray<TTimeZoneOffset>;
+    function TryFind(const AName: string; out AZone: ITimeZone): Boolean;
+  end;
+
+  TFakeReportRenderer = class(TInterfacedObject, ITaskReportRenderer)
+  public
+    Data: TTaskReportData;
+    Content: TBytes;
+    Calls: Integer;
+    function Render(const AData: TTaskReportData): TBytes;
+  end;
+
+  // Every character is half as wide as the font is high.
+  TFakeTextMeasurer = class(TInterfacedObject, ITextMeasurer)
+  public
+    function TextWidth(const AText: string; const AFont: TReportFont): Single;
+  end;
+
   // Ignores search, filters and sorting, which belong to the DAO and are tested over HTTP.
   TFakeTaskRepository = class(TInterfacedObject, ITaskRepository)
   private
@@ -52,6 +74,7 @@ type
   public
     Tasks: TDictionary<Int64, TTaskItem>;
     Calls: Integer;
+    LastQuery: TTaskQuery;
     // How many of the next status changes find the task no longer as it was read.
     Refusals: Integer;
     constructor Create;
@@ -72,7 +95,7 @@ type
 implementation
 
 uses
-  System.SysUtils, System.Math;
+  System.Math, System.DateUtils;
 
 constructor TFakeTaskRepository.Create;
 begin
@@ -117,6 +140,7 @@ var
   LFirst: Integer;
 begin
   Inc(Calls);
+  LastQuery := AQuery;
   LAll := Tasks.Values.ToArray;
   LFirst := Min((AQuery.PageIndex - 1) * AQuery.PageSize, Length(LAll));
   Result := Copy(LAll, LFirst, AQuery.PageSize);
@@ -177,6 +201,63 @@ begin
   Inc(Calls);
   Result := Tasks.ContainsKey(AId);
   Tasks.Remove(AId);
+end;
+
+type
+  TFakeTimeZone = class(TInterfacedObject, ITimeZone)
+  private
+    FName: string;
+    FOffsetMinutes: Integer;
+  public
+    constructor Create(const AName: string; AOffsetMinutes: Integer);
+    function Name: string;
+    function ToLocal(AUtc: TDateTime): TDateTime;
+  end;
+
+constructor TFakeTimeZone.Create(const AName: string; AOffsetMinutes: Integer);
+begin
+  inherited Create;
+  FName := AName;
+  FOffsetMinutes := AOffsetMinutes;
+end;
+
+function TFakeTimeZone.Name: string;
+begin
+  Result := FName;
+end;
+
+function TFakeTimeZone.ToLocal(AUtc: TDateTime): TDateTime;
+begin
+  Result := IncMinute(AUtc, FOffsetMinutes);
+end;
+
+function TFakeTimeZones.List(AUtc: TDateTime): TArray<TTimeZoneOffset>;
+begin
+  Result := nil;
+end;
+
+function TFakeTimeZones.TryFind(const AName: string; out AZone: ITimeZone): Boolean;
+begin
+  Result := True;
+  if AName = 'UTC' then
+    AZone := TFakeTimeZone.Create(AName, 0)
+  else if AName = 'America/Sao_Paulo' then
+    AZone := TFakeTimeZone.Create(AName, -180)
+  else
+    Result := False;
+end;
+
+function TFakeReportRenderer.Render(const AData: TTaskReportData): TBytes;
+begin
+  Inc(Calls);
+  Data := AData;
+  Content := TEncoding.ASCII.GetBytes('rendered');
+  Result := Content;
+end;
+
+function TFakeTextMeasurer.TextWidth(const AText: string; const AFont: TReportFont): Single;
+begin
+  Result := Length(AText) * AFont.Size / 2;
 end;
 
 constructor TFakeClock.Create(ANow: TDateTime);

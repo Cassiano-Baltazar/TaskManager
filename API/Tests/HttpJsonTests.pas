@@ -68,6 +68,7 @@ begin
   Check(EUnauthorized.Create, THTTPStatus.Unauthorized);
   Check(ENotFound.Create('Task not found.'), THTTPStatus.NotFound);
   Check(EConflict.Create('Conflict.'), THTTPStatus.Conflict);
+  Check(EUnprocessable.Create('Too many.'), THTTPStatus.UnprocessableEntity);
 end;
 
 procedure THttpJsonTests.JsonInteger_TakesOnlyWholeNumbers(const AJson: string; AState: TIntegerState;

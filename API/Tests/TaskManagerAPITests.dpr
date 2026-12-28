@@ -34,7 +34,23 @@ uses
   AuthService in '..\Service\AuthService.pas',
   AppConfig in '..\Config\AppConfig.pas',
   CorsPolicy in '..\Route\CorsPolicy.pas',
-  HttpJson in '..\Control\HttpJson.pas';
+  HttpJson in '..\Control\HttpJson.pas',
+  PdfReading in 'PdfReading.pas',
+  TextWrapTests in 'TextWrapTests.pas',
+  TimeZonesTests in 'TimeZonesTests.pas',
+  TaskReportRulesTests in 'TaskReportRulesTests.pas',
+  TaskReportServiceTests in 'TaskReportServiceTests.pas',
+  TaskReportLayoutTests in 'TaskReportLayoutTests.pas',
+  TaskReportPdfTests in 'TaskReportPdfTests.pas',
+  TaskReportEntity in '..\Entity\TaskReportEntity.pas',
+  TaskReportRules in '..\Model\TaskReportRules.pas',
+  TaskReportService in '..\Service\TaskReportService.pas',
+  TimeZones in '..\Utils\TimeZones.pas',
+  TextWrap in '..\Report\TextWrap.pas',
+  GlyphFallback in '..\Report\GlyphFallback.pas',
+  GlyphFallbackTests in 'GlyphFallbackTests.pas',
+  TaskReportLayout in '..\Report\TaskReportLayout.pas',
+  TaskReportPdf in '..\Report\TaskReportPdf.pas';
 
 var
   LRunner: ITestRunner;

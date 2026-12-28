@@ -3,7 +3,7 @@ unit TaskControl;
 interface
 
 uses
-  ControlApi, GBSwagger.Path.Attributes, AuthDto, TaskDto, TaskEntity;
+  ControlApi, GBSwagger.Path.Attributes, AuthDto, TaskDto, TaskEntity, TaskReportEntity;
 
 type
   [SwagPath('tasks', 'Tasks')]
@@ -12,6 +12,9 @@ type
     function QueryText(const AName: string): string;
     function IdText: string;
     function ReadBody: TTaskInput;
+    function ReadListParams: TTaskListParams;
+    function TokenUserName: string;
+    procedure SendReport(const AReport: TTaskReportFile);
   public
     [SwagGET('List tasks')]
     [SwagParamQuery('search', 'Text contained in the description, up to 100 characters')]
@@ -27,6 +30,22 @@ type
     [SwagResponse(413, TErrorDto)]
     [SwagResponse(500, TErrorDto)]
     procedure GetList;
+
+    [SwagGET('report', 'Tasks as a PDF report', False, 'Answers 200 with a PDF file (application/pdf), not JSON; ' +
+      'errors are JSON. Every task that matches, up to 1000, without paging.')]
+    [SwagParamQuery('search', 'Text contained in the description, up to 100 characters')]
+    [SwagParamQuery('status', '0 To do, 1 Doing, 2 Done', False, True)]
+    [SwagParamQuery('priority', '0 Low, 1 Medium, 2 High', False, True)]
+    [SwagParamQuery('sortBy', 'created (default), priority or description')]
+    [SwagParamQuery('sortDirection', 'desc (default) or asc')]
+    [SwagParamQuery('timeZone', 'Time zone of the dates: a name of GET /time-zones; UTC (default)')]
+    [SwagResponse(200)]
+    [SwagResponse(400, TErrorDto)]
+    [SwagResponse(401, TErrorDto)]
+    [SwagResponse(413, TErrorDto)]
+    [SwagResponse(422, TErrorDto)]
+    [SwagResponse(500, TErrorDto)]
+    procedure GetReport;
 
     [SwagGET('{id}', 'Get a task')]
     [SwagParamPath('id', 'Task id', True)]
@@ -86,6 +105,9 @@ implementation
 uses
   System.SysUtils, System.JSON, System.DateUtils, Horse, HttpJson, ServiceFactory;
 
+const
+  PDF_CONTENT_TYPE = 'application/pdf';
+
 function TaskToJson(const ATask: TTaskItem): TJSONObject;
 var
   LFinished: TJSONValue;
@@ -143,18 +165,44 @@ begin
   Result.Priority := JsonInteger(LBody, 'priority');
 end;
 
-procedure TTaskControl.GetList;
-var
-  LParams: TTaskListParams;
+function TTaskControl.ReadListParams: TTaskListParams;
 begin
-  LParams.Search := QueryText('search');
-  LParams.Status := QueryText('status');
-  LParams.Priority := QueryText('priority');
-  LParams.SortBy := QueryText('sortBy');
-  LParams.SortDirection := QueryText('sortDirection');
-  LParams.PageIndex := QueryText('pageIndex');
-  LParams.PageSize := QueryText('pageSize');
-  SendJson(FResponse, PageToJson(NewTaskService.List(LParams)));
+  Result.Search := QueryText('search');
+  Result.Status := QueryText('status');
+  Result.Priority := QueryText('priority');
+  Result.SortBy := QueryText('sortBy');
+  Result.SortDirection := QueryText('sortDirection');
+  Result.PageIndex := QueryText('pageIndex');
+  Result.PageSize := QueryText('pageSize');
+end;
+
+// horse-jwt keeps the claims of the validated token as the session of the request.
+function TTaskControl.TokenUserName: string;
+begin
+  Result := FRequest.Session<TJSONObject>.GetValue<string>('name', '');
+end;
+
+procedure TTaskControl.SendReport(const AReport: TTaskReportFile);
+begin
+  FResponse.RawWebResponse.ContentType := PDF_CONTENT_TYPE;
+  FResponse
+    .AddHeader('Content-Disposition', Format('inline; filename="%s"', [AReport.FileName]))
+    .AddHeader('Cache-Control', 'no-store')
+    .Send(AReport.Content);
+end;
+
+procedure TTaskControl.GetList;
+begin
+  SendJson(FResponse, PageToJson(NewTaskService.List(ReadListParams)));
+end;
+
+procedure TTaskControl.GetReport;
+var
+  LParams: TTaskReportParams;
+begin
+  LParams.Selection := ReadListParams;
+  LParams.TimeZone := QueryText('timeZone');
+  SendReport(NewTaskReportService.Generate(LParams, TokenUserName));
 end;
 
 procedure TTaskControl.GetById;

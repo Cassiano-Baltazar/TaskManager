@@ -69,6 +69,8 @@ begin
     Result := THTTPStatus.NotFound
   else if AError is EConflict then
     Result := THTTPStatus.Conflict
+  else if AError is EUnprocessable then
+    Result := THTTPStatus.UnprocessableEntity
   else
     Result := THTTPStatus.InternalServerError;
 end;

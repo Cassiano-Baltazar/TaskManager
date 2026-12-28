@@ -21,6 +21,11 @@ procedure InsertTestUser(const AUserName: string);
 // Its sessions go with it.
 procedure DeleteTestUser(const AUserName: string);
 procedure DeleteTasksContaining(const AMarker: string);
+// ACreated is a UTC date and time in ISO 8601; empty = now.
+procedure InsertTestTask(const ADescription: string; APriority, AStatus: Integer; const ACreated: string = '');
+// ACount tasks named '<marker> bulk <n>', from 1, in one statement.
+procedure InsertTestTasks(const AMarker: string; ACount: Integer);
+procedure DeleteTestTask(const ADescription: string);
 
 implementation
 
@@ -84,6 +89,48 @@ end;
 procedure DeleteTestUser(const AUserName: string);
 begin
   ExecuteWithText('DELETE FROM dbo.USERS WHERE USER_NAME = :NAME', AUserName);
+end;
+
+procedure InsertTestTask(const ADescription: string; APriority, AStatus: Integer; const ACreated: string);
+var
+  LQuery: TFDQuery;
+begin
+  LQuery := NewDatabaseQuery;
+  try
+    LQuery.SQL.Text := 'INSERT INTO dbo.TASK (DESCRIPTION, PRIORITY, STATUS, CREATED) VALUES (:DESCRIPTION, ' +
+      ':PRIORITY, :STATUS, ISNULL(CONVERT(datetime, NULLIF(:CREATED, ''''), 126), GETUTCDATE()))';
+    LQuery.ParamByName('DESCRIPTION').DataType := ftWideString;
+    LQuery.ParamByName('DESCRIPTION').AsWideString := ADescription;
+    LQuery.ParamByName('PRIORITY').AsSmallInt := APriority;
+    LQuery.ParamByName('STATUS').AsSmallInt := AStatus;
+    LQuery.ParamByName('CREATED').AsString := ACreated;
+    LQuery.ExecSQL;
+  finally
+    LQuery.Free;
+  end;
+end;
+
+procedure InsertTestTasks(const AMarker: string; ACount: Integer);
+var
+  LQuery: TFDQuery;
+begin
+  LQuery := NewDatabaseQuery;
+  try
+    LQuery.SQL.Text := 'INSERT INTO dbo.TASK (DESCRIPTION, PRIORITY, STATUS, CREATED) ' +
+      'SELECT TOP (:HOW_MANY) :MARKER + '' bulk '' + CONVERT(varchar(10), N), N % 3, 0, GETUTCDATE() ' +
+      'FROM (SELECT ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS N FROM sys.all_objects) AS NUMBERS ORDER BY N';
+    LQuery.ParamByName('HOW_MANY').AsInteger := ACount;
+    LQuery.ParamByName('MARKER').DataType := ftWideString;
+    LQuery.ParamByName('MARKER').AsWideString := AMarker;
+    LQuery.ExecSQL;
+  finally
+    LQuery.Free;
+  end;
+end;
+
+procedure DeleteTestTask(const ADescription: string);
+begin
+  ExecuteWithText('DELETE FROM dbo.TASK WHERE DESCRIPTION = :DESCRIPTION', ADescription);
 end;
 
 procedure DeleteTasksContaining(const AMarker: string);

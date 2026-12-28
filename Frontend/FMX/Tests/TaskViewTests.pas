@@ -62,6 +62,8 @@ type
     [Test]
     procedure Toast_Error_CanBeClosedAndSuccessGoesByItself;
     [Test]
+    procedure Toast_CloseButton_HasAFocusRingThatShows;
+    [Test]
     procedure NewTask_Buttons_OpenTheEditor;
     [Test]
     procedure Card_LongDescription_IsTwoLinesWithAnEllipsis;
@@ -482,6 +484,14 @@ begin
   Assert.IsFalse(FHome.Dialog.Visible);
   Assert.IsTrue(FHome.TaskList.Enabled);
   Assert.IsTrue(FHome.AppBar.Enabled);
+end;
+
+// The primary color would not show on the red of the toast.
+procedure TTaskViewTests.Toast_CloseButton_HasAFocusRingThatShows;
+begin
+  Show(1366, 700, [1]);
+  FHome.Notifier.Error(STextErrorNetwork);
+  Assert.IsTrue(FHome.Toast.CloseButton.FocusRing.Stroke.Color = ColorOnPrimary);
 end;
 
 procedure TTaskViewTests.Toast_Error_CanBeClosedAndSuccessGoesByItself;

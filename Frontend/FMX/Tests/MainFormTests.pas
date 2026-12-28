@@ -34,6 +34,8 @@ type
     FPages: Integer;
     FPageIndex: Integer;
     FWriteStatus: Integer;
+    /// <summary> The status of the tasks the server answers with. </summary>
+    FTaskStatus: Integer;
     FStatusChanges: Integer;
     FUpdates: Integer;
     FCreations: Integer;
@@ -101,6 +103,8 @@ type
     procedure Focus_AfterClearAndRetry_GoesToNewTask;
     [Test]
     procedure Focus_AfterTheEditor_GoesBackToWhatOpenedIt;
+    [Test]
+    procedure Focus_AfterMoveBackInTheEditor_GoesToTheStatusAction;
     [Test]
     procedure Focus_MovedMeanwhile_IsLeftAlone;
     [Test]
@@ -356,6 +360,7 @@ procedure TMainFormTests.Setup;
 begin
   FListStatus := 200;
   FWriteStatus := 200;
+  FTaskStatus := 0;
   FIds := [5];
   FPages := 1;
   FPageIndex := 1;
@@ -406,8 +411,8 @@ begin
   if Request.Method = 'DELETE' then
     Exit(Respond(204, ''));
   if (Request.Method = 'GET') and Request.Url.Contains('/tasks/') then
-    Exit(Respond(200, '{"id":5,"description":"Buy milk","priority":1,"status":0,' +
-      '"created":"2026-12-26T12:00:00.000Z","finished":null}'));
+    Exit(Respond(200, Format('{"id":5,"description":"Buy milk","priority":1,"status":%d,' +
+      '"created":"2026-12-26T12:00:00.000Z","finished":null}', [FTaskStatus])));
   if Request.Method = 'POST' then
   begin
     Inc(FCreations);
@@ -429,8 +434,8 @@ var
 begin
   Tasks := '';
   for Id in FIds do
-    Tasks := Tasks + Format(',{"id":%d,"description":"Buy milk","priority":1,"status":0,' +
-      '"created":"2026-12-26T12:00:00.000Z","finished":null}', [Id]);
+    Tasks := Tasks + Format(',{"id":%d,"description":"Buy milk","priority":1,"status":%d,' +
+      '"created":"2026-12-26T12:00:00.000Z","finished":null}', [Id, FTaskStatus]);
   Result := Format('{"data":[%s],"pageIndex":%d,"pageSize":20,"totalPages":%d,' +
     '"totalResults":%d}', [Tasks.Substring(1), FPageIndex, FPages, Length(FIds)]);
 end;
@@ -1119,6 +1124,18 @@ begin
   PressEnterOnTheStatus;
   Assert.AreEqual(2, FStatusChanges, 'let go');
   FForm.OnKeyUp(FForm, Key, KeyChar, []);
+end;
+
+procedure TMainFormTests.Focus_AfterMoveBackInTheEditor_GoesToTheStatusAction;
+begin
+  FIds := [5, 6];
+  FTaskStatus := 1;
+  SignIn;
+  Press(Item(5).EditButton);
+  // Moved back, the task is To do again.
+  FTaskStatus := 0;
+  Click(FForm.HomeView.Editor.MoveBackButton);
+  AssertFocused(Item(5).ActionButton, 'moved back');
 end;
 
 procedure TMainFormTests.Focus_AfterTheEditor_GoesBackToWhatOpenedIt;

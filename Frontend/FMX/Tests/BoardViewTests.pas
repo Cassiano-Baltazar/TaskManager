@@ -112,6 +112,8 @@ type
     [Test]
     procedure Drag_FocusedCard_KeepsItsFocusInTheNewColumn;
     [Test]
+    procedure Drag_OtherCardWhileSending_KeepsTheFocusOfTheSentTask;
+    [Test]
     procedure Drag_Refused_PutsTheCardAndTheFocusBack;
     [Test]
     procedure SignOut_DuringADrag_IsSafe;
@@ -838,6 +840,18 @@ begin
   Card(TodoTask).DeleteButton.SetFocus;
   Drag(TodoTask, tsDoing);
   AssertFocused(Card(TodoTask).StatusButton, 'dropped');
+end;
+
+procedure TBoardViewTests.Drag_OtherCardWhileSending_KeepsTheFocusOfTheSentTask;
+begin
+  SignIn(1366);
+  Card(TodoTask).StatusButton.SetFocus;
+  Click(Card(TodoTask).StatusButton);
+  PressCard(Card(DoingTask));
+  MoveTo(Card(DoingTask), tsDone);
+  Stroke(vkEscape);
+  Settle;
+  AssertFocused(Card(TodoTask).StatusButton, 'another card was dragged while sending');
 end;
 
 procedure TBoardViewTests.Drag_Refused_PutsTheCardAndTheFocusBack;

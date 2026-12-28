@@ -59,6 +59,8 @@ begin
   Surface.TabOrder := 0;
   CloseButton.SetupIcon(IconClose, STextActionClose);
   CloseButton.IconPath.Fill.Color := ColorOnPrimary;
+  // The primary color would not show on the red of the toast.
+  CloseButton.FocusRing.Stroke.Color := ColorOnPrimary;
   MessageText.TextSettings.Font.Size := FontSizeLabel;
   MessageText.TextSettings.FontColor := ColorOnPrimary;
 end;

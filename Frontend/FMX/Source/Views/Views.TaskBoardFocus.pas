@@ -85,7 +85,7 @@ var
   Held: TControl;
   Action: TCardAction;
 begin
-  Forget;
+  // What is remembered stays when another card is dragged: its change may still be on its way.
   if (Root = nil) or (Root.Focused = nil) then
     Exit;
   Held := TControl(Root.Focused.GetObject);

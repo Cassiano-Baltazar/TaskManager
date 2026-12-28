@@ -5,7 +5,7 @@ unit Views.TaskListFocus;
 interface
 
 uses
-  System.Generics.Collections, FMX.Types, FMX.Controls, UI.TaskItem;
+  System.Generics.Collections, FMX.Types, FMX.Controls, UI.TaskItem, Models.Task;
 
 type
   TTaskAction = (taStatus, taEdit, taDelete);
@@ -18,8 +18,10 @@ type
       FAnchor: TAnchor;
       FAction: TTaskAction;
       FTaskId: Int64;
+      FStatus: TTaskStatus;
       FControl: TControl;
     function IsLost(const Root: IRoot): Boolean;
+    function WasMovedBack(Item: TUITaskItem): Boolean;
     function Target(Items: TList<TUITaskItem>; NewTask: TControl): TControl;
   public
     procedure Forget;
@@ -57,6 +59,7 @@ begin
   FAnchor := faTask;
   FAction := Action;
   FTaskId := Item.Task.Id;
+  FStatus := Item.Task.Status;
   FControl := ActionButtonOf(Item, Action);
 end;
 
@@ -66,15 +69,23 @@ begin
   FControl := Acting;
 end;
 
+// Move back in the editor sends the focus to the status action, as a status change does.
+function TTaskListFocus.WasMovedBack(Item: TUITaskItem): Boolean;
+begin
+  Result := (FAction = taEdit) and (FStatus = tsDoing) and (Item.Task.Status = tsTodo);
+end;
+
 // Also when it stayed on a button that now stands for something else: the frame of another task,
-// or the action of the state block. Where the user has moved it meanwhile, it is not lost.
+// or the action of the state block; and after Move back. Where the user has moved it meanwhile,
+// it is not lost.
 function TTaskListFocus.IsLost(const Root: IRoot): Boolean;
 begin
   if Root.Focused = nil then
     Exit(True);
   if Root.Focused.GetObject <> FControl then
     Exit(False);
-  Result := (FAnchor = faNewTask) or (TUITaskItem(FControl.Owner).Task.Id <> FTaskId);
+  Result := (FAnchor = faNewTask) or (TUITaskItem(FControl.Owner).Task.Id <> FTaskId) or
+    WasMovedBack(TUITaskItem(FControl.Owner));
 end;
 
 // By the number of the task: the frames are reused from load to load. New task takes the place
@@ -86,7 +97,11 @@ begin
   if FAnchor = faTask then
     for Item in Items do
       if Item.Visible and (Item.Task.Id = FTaskId) then
+      begin
+        if WasMovedBack(Item) then
+          Exit(Item.ActionButton);
         Exit(ActionButtonOf(Item, FAction));
+      end;
   Result := NewTask;
 end;
 

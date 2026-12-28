@@ -26,6 +26,18 @@
     {{ filters.filtersLabel() }}
   </button>
 
+  <button
+    type="button"
+    data-report
+    class="icon-btn toolbar__report-icon"
+    [title]="texts['list.report']"
+    [attr.aria-label]="texts['list.report']"
+    (click)="openReport()"
+    (keydown.enter)="ignoreRepeat($event)"
+  >
+    <app-icon name="description" />
+  </button>
+
   <div id="filters" class="toolbar__filters" [class.toolbar__filters--open]="filtersOpen()">
     @if (!mode.isBoard()) {
       <div class="field toolbar__status">
@@ -88,6 +100,17 @@
   >
     <app-icon name="add" />
     {{ texts['list.newTask'] }}
+  </button>
+
+  <button
+    type="button"
+    data-report
+    class="btn btn--secondary toolbar__report"
+    (click)="openReport()"
+    (keydown.enter)="ignoreRepeat($event)"
+  >
+    <app-icon name="description" />
+    {{ texts['list.report'] }}
   </button>
 
   <div class="toolbar__count muted" role="status">

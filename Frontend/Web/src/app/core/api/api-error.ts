@@ -34,7 +34,7 @@ export function toApiError(
   if (error.status === HttpStatus.network) {
     return { status: error.status, message: UI_TEXTS['error.network'], fieldErrors: {} };
   }
-  const body = (error.error ?? {}) as ErrorBody;
+  const body = toErrorBody(error.error);
   return {
     status: error.status,
     message:
@@ -43,6 +43,19 @@ export function toApiError(
         : (fallbacks[error.status] ?? UI_TEXTS['error.generic']),
     fieldErrors: toFieldErrors(body.errors),
   };
+}
+
+/** A request for a file receives the JSON of an error as bytes too. */
+function toErrorBody(body: unknown): ErrorBody {
+  return ((body instanceof ArrayBuffer ? parseJson(body) : body) ?? {}) as ErrorBody;
+}
+
+function parseJson(bytes: ArrayBuffer): unknown {
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
 }
 
 export function firstMessage(error: ApiError): string {

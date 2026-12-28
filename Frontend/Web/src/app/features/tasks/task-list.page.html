@@ -1,30 +1,35 @@
-<app-app-bar />
+<router-outlet (activate)="covered.set(true)" (deactivate)="reportClosed()" />
 
-<main #scroller class="page" [class.page--board]="viewMode.isBoard()">
-  <app-task-toolbar />
+<div class="screen" [attr.inert]="covered() ? '' : null">
+  <app-app-bar />
 
-  @if (viewMode.isBoard()) {
-    <app-board-view />
-  } @else {
-    <app-task-list-view />
-  }
-</main>
+  <main #scroller class="page" [class.page--board]="viewMode.isBoard()">
+    <app-task-toolbar />
 
-<div class="bottom-bar">
-  <button
-    type="button"
-    data-new-task
-    class="btn btn--primary bottom-bar__button"
-    (click)="editor.openCreate()"
-  >
-    <app-icon name="add" />
-    {{ texts['list.newTask'] }}
-  </button>
+    @if (viewMode.isBoard()) {
+      <app-board-view />
+    } @else {
+      <app-task-list-view />
+    }
+  </main>
+
+  <div class="bottom-bar">
+    <button
+      type="button"
+      data-new-task
+      class="btn btn--primary bottom-bar__button"
+      (click)="editor.openCreate()"
+    >
+      <app-icon name="add" />
+      {{ texts['list.newTask'] }}
+    </button>
+  </div>
 </div>
 
-@if (editor.isOpen()) {
+<!-- A modal dialog would be over the report; what was typed stays in the facade. -->
+@if (editor.isOpen() && !covered()) {
   <app-task-editor />
 }
-@if (actions.pendingDelete()) {
+@if (actions.pendingDelete() && !covered()) {
   <app-delete-dialog />
 }

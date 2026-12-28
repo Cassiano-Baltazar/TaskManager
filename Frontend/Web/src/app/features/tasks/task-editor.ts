@@ -15,7 +15,7 @@ import { Modal } from '../../shared/modal/modal';
 import { UI_TEXTS, format } from '../../shared/ui-texts';
 import { StatusChip } from './chips';
 import { EditorFocus, TaskEditorFacade } from './task-editor.facade';
-import { DESCRIPTION_MAX_LENGTH, PRIORITIES, PRIORITY_LOOK } from './task.model';
+import { DESCRIPTION_MAX_LENGTH, PRIORITY_OPTIONS } from './task.model';
 
 @Component({
   selector: 'app-task-editor',
@@ -29,7 +29,7 @@ export class TaskEditor {
   protected readonly texts = UI_TEXTS;
   protected readonly format = format;
   protected readonly maxLength = DESCRIPTION_MAX_LENGTH;
-  protected readonly priorities = PRIORITIES.map((value) => ({ value, ...PRIORITY_LOOK[value] }));
+  protected readonly priorities = PRIORITY_OPTIONS;
 
   private readonly description = viewChild.required<ElementRef<HTMLInputElement>>('description');
   private readonly saveButton = viewChild.required<ElementRef<HTMLButtonElement>>('saveButton');

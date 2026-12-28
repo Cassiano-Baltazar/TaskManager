@@ -1,0 +1,101 @@
+@use 'tokens' as *;
+
+// Over the task screen, which stays alive under it.
+:host {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--height-app-bar);
+  padding: 0 var(--space-4);
+  border-bottom: var(--elevation-flat);
+  background: var(--color-surface);
+
+  &__title {
+    font-size: var(--font-title);
+  }
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4);
+}
+
+.card,
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.options {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  &__pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--space-4);
+  }
+}
+
+.note {
+  font-size: var(--font-caption);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
+  margin-block: calc(-1 * var(--space-3));
+  color: inherit;
+  font-weight: bold;
+
+  &:focus-visible {
+    outline: var(--focus-width) solid var(--color-primary);
+  }
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-3);
+
+  &__generate {
+    width: var(--width-report-generate);
+  }
+}
+
+@media (min-width: $breakpoint-desktop) {
+  :host {
+    background: var(--color-background);
+  }
+
+  .scroll {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .card {
+    max-width: var(--width-dialog);
+    margin-inline: auto;
+    padding: var(--space-5);
+    border: var(--elevation-flat);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+}

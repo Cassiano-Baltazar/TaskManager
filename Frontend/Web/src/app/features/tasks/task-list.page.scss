@@ -6,6 +6,15 @@
   height: 100dvh;
 }
 
+.screen {
+  // Its own layers (the sticky header of the table) stay under the report screen.
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .page {
   display: flex;
   flex: 1;

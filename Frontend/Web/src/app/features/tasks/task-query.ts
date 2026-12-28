@@ -11,6 +11,11 @@ export const SORT_OPTIONS = {
 
 export type SortOption = keyof typeof SORT_OPTIONS;
 
+export const SORT_CHOICES = Object.entries(SORT_OPTIONS).map(([value, { label }]) => ({
+  value: value as SortOption,
+  label,
+}));
+
 export const PAGE_SIZE = 20;
 /** The largest page the API accepts (contract 4.1). */
 export const MAX_PAGE_SIZE = 100;

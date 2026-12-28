@@ -8,13 +8,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { isDesktop } from '../../shared/breakpoint';
 import { Icon } from '../../shared/icon/icon';
+import { ToastService } from '../../shared/toast/toast.service';
 import { UI_TEXTS } from '../../shared/ui-texts';
 import { TaskEditorFacade } from './task-editor.facade';
 import { TaskFilters } from './task-filters';
-import { PRIORITIES, PRIORITY_LOOK, STATUSES, STATUS_LOOK } from './task.model';
-import { SEARCH_MAX_LENGTH, SORT_OPTIONS, SortOption } from './task-query';
+import { PRIORITY_OPTIONS, STATUS_OPTIONS } from './task.model';
+import { SEARCH_MAX_LENGTH, SORT_CHOICES } from './task-query';
 import { TaskView } from './task-view';
 import { ViewMode } from './view-mode';
 
@@ -32,16 +34,15 @@ export class TaskToolbar {
   protected readonly mode = inject(ViewMode);
   protected readonly editor = inject(TaskEditorFacade);
   protected readonly texts = UI_TEXTS;
-  protected readonly statuses = STATUSES.map((value) => ({ value, ...STATUS_LOOK[value] }));
-  protected readonly priorities = PRIORITIES.map((value) => ({ value, ...PRIORITY_LOOK[value] }));
-  protected readonly sorts = Object.entries(SORT_OPTIONS).map(([value, { label }]) => ({
-    value: value as SortOption,
-    label,
-  }));
+  protected readonly statuses = STATUS_OPTIONS;
+  protected readonly priorities = PRIORITY_OPTIONS;
+  protected readonly sorts = SORT_CHOICES;
   /** Phone layout only: on the desktop the filters are always shown. */
   protected readonly filtersOpen = signal(false);
 
   protected readonly searchMaxLength = SEARCH_MAX_LENGTH;
+  private readonly router = inject(Router);
+  private readonly toasts = inject(ToastService);
   private readonly search = viewChild.required<ElementRef<HTMLInputElement>>('search');
 
   constructor() {
@@ -49,6 +50,18 @@ export class TaskToolbar {
     afterNextRender(() => {
       if (isDesktop()) this.search().nativeElement.focus();
     });
+  }
+
+  /** The report screen is loaded on demand, so opening it can fail like any request. */
+  protected openReport(): void {
+    this.router.navigate(['/tasks/report']).catch(() => {
+      this.toasts.error(UI_TEXTS['error.network']);
+    });
+  }
+
+  /** The focus returns to this button from the report, where a held Enter would open it again. */
+  protected ignoreRepeat(event: Event): void {
+    if ((event as KeyboardEvent).repeat) event.preventDefault();
   }
 
   protected toggleFilters(): void {

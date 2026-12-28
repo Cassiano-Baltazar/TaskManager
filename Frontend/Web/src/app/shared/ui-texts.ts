@@ -100,6 +100,18 @@ export const UI_TEXTS = {
   'board.loadingMore': 'Loading...',
   'board.emptyColumn': 'No tasks',
   'board.dropRefused': 'Move to Doing first.',
+  'list.report': 'Report',
+  'report.title': 'Task report',
+  'report.hint': 'One PDF with every task that matches, up to 1000.',
+  'report.timeZone': 'Time zone',
+  'report.zoneOption': '{zone} (UTC{offset})',
+  'report.zoneNotFound': 'Your time zone was not found. Choose it in the list.',
+  'report.generate': 'Generate PDF',
+  'report.generating': 'Generating...',
+  'report.cancel': 'Cancel',
+  'report.blocked': 'Your browser blocked the new tab.',
+  'report.openPdf': 'Open PDF',
+  'toast.report': 'Report generated.',
 } as const;
 
 /** Replaces each {name} of a text with its value, in one pass. */

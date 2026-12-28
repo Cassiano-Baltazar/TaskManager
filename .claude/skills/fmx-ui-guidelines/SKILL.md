@@ -35,5 +35,14 @@ Show a loading indicator, disable actions while running, show errors from the AP
 - No Windows-only units (`Winapi.*`, `Vcl.*`) in the client. API base URL from settings (the phone uses the PC's LAN IP).
 - Android permission `INTERNET`; HTTP to a LAN API needs cleartext allowed in debug (or HTTPS).
 
+## Traps and shared parts
+- The border and the error under a field are in `UI.Controls` (`ShowFieldBorder`, `ArrangeFieldError`): use them
+  in a new field.
+- Filling a select (`Setup`, `ItemIndex`) raises its change event: the controller ignores what is reported while
+  it fills the screen. `TUISelect.Setup` needs at least one option.
+- A disabled control refuses the focus: enable the fields before the view gives the focus.
+- A file handed to another app on Android goes through the `FileProvider`
+  (`FileProvider.getUriForFile`, never `TAndroidHelper.JFileToJURI`, which gives `file://` below Android 7).
+
 ## Memory
 Frames created at runtime have an owner or are freed; lists of objects use `TObjectList<T>`; JSON values freed.

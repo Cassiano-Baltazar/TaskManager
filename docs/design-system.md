@@ -1,7 +1,8 @@
 # TaskManager design system
 
 **Status: Accepted** by the user on 2026-12-26. The Kanban board additions of 2026-12-27 (mainly sections 3.11 to 3.14 and
-4.6 to 4.9) follow decision 0008: scope by the user, screen details by ui-designer.
+4.6 to 4.9) follow decision 0008: scope by the user, screen details by ui-designer. The task report additions of
+2026-12-28 (mainly sections 3.15, 4.10 and 4.11) follow decision 0012: scope by the user, details by ui-designer.
 
 Single visual reference for the three clients: Angular (web), Delphi 13 FMX (Windows + Android) and Delphi 13 VCL
 (Windows, desktop layout only). They have the same features, layouts, tokens and texts. Light theme only.
@@ -31,6 +32,9 @@ Rule: a screen never hard-codes a color, size or text. It uses a token (section 
 | Move on the board | **Start**, **Complete**, **Reopen** or **Move back** on the card | Same as **Change status**; the task goes to the column of its new status. |
 | Drag (desktop) | Drag a card to the next column, forward or back | The card moves at once; toast `toast.status`, or it returns with an error toast (4.8). |
 | More tasks | **Load more** at the end of a column | The next 20 tasks of that status are added to the column. |
+| Open the report | **Report** on the task screen, list or board | The Report screen (4.10), filled with the search, filters and sorting on screen. |
+| Generate the report | Change the options or the time zone if wanted > **Generate PDF** | The API makes the PDF (4.11), which opens in the viewer or a new tab. The Report screen stays. |
+| Leave the report | **Back** | The list or board as it was left: filters, page or column tab, and scroll. |
 
 On the board, "the list" and "page" in this section mean its three columns and what each has loaded (4.9).
 
@@ -132,6 +136,9 @@ Computed from the values above. Text needs at least 4.5:1; borders, focus ring a
 | color-border-strong | color-surface | 4.83:1 | 3:1 | Control border (non-text) |
 | color-border-strong | color-background | 4.39:1 | 3:1 | Control border on the page (non-text) |
 | color-primary | color-background | 6.08:1 | 3:1 | Focus ring, drop target outline (non-text) |
+| color-status-todo | color-surface | 10.31:1 | 4.5:1 | To do in the report PDF |
+| color-status-doing | color-surface | 8.72:1 | 4.5:1 | Doing in the report PDF |
+| color-status-done | color-surface | 7.13:1 | 4.5:1 | Done in the report PDF |
 
 ### 2.3 Typography
 
@@ -197,6 +204,9 @@ GDI+ path (`UI.IconPath`) in VCL. No icon font or library.
 | To do / Doing / Done | `radio_button_unchecked` / `radio_button_checked` / `check_circle` |
 | Low / Medium / High | `arrow_downward` / `remove` / `arrow_upward` |
 | Error / Warning / Success | `error` / `warning` / `check` |
+| Report | `description` |
+
+`description` path: `M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z`
 
 `TPath` scales the bounds of the glyph, not the 24x24 grid (`remove` would be stretched). The FMX icon helper must keep
 the grid; check this and the path parsing with all icons on the first screen. The VCL helper scales the 24x24 grid
@@ -217,14 +227,15 @@ Height 44, radius-md, horizontal padding 16, `font-label` bold, one line.
 | Variant | Normal | Hover / pressed | Use |
 |---|---|---|---|
 | Primary | fill primary, text on-primary | fill primary-hover | Sign in, New task, Save, Try again |
-| Secondary | fill surface, border border-strong, text primary (padding 12 in the task status action, so "Complete" fits in 96) | fill primary-subtle | Cancel, Filters, paging, Start / Complete / Reopen, Move back, Load more |
+| Secondary | fill surface, border border-strong, text primary (padding 12 in the task status action, so "Complete" fits in 96) | fill primary-subtle | Cancel, Filters, Report, paging, Start / Complete / Reopen, Move back, Load more |
 | Danger | fill danger, text on-primary | fill danger-hover | Confirm delete only |
 
 Loading: the button is disabled and its text changes (`Signing in...`, `Saving...`, `Deleting...`, `Moving back...`).
 
 Icon button: 44x44, icon 20 in `color-text-muted`, fill primary-subtle on hover / press. Always has a tooltip on desktop
-and an accessible name (`aria-label` / `Hint`): Edit, Delete, Sign out, Close, Back. In Angular, the `aria-label` of Edit and
-Delete includes the task (`action.editTask`, `action.deleteTask`), so a screen reader tells the rows apart.
+and an accessible name (`aria-label` / `Hint`): Edit, Delete, Sign out, Close, Back, Report (phone). In Angular, the
+`aria-label` of Edit and Delete includes the task (`action.editTask`, `action.deleteTask`), so a screen reader tells the
+rows apart.
 
 ### 3.2 Input
 
@@ -327,10 +338,12 @@ Height 56, surface, bottom border color-border, padding 16. Left: `app.title` in
 from the login response (desktop only, muted) and **Sign out** (desktop: secondary button; phone: icon button). On the phone editor:
 back icon button and the editor title.
 On the task screen, the view switch (3.11) stands space-2 to the right of `app.title`.
+On the Report screen, desktop and phone: back icon button and `report.title`, nothing else.
 
 ### 3.11 View switch (List / Board)
 
-In the app bar, on the task screen only (not on the login, nor in the phone editor, whose app bar shows back and title).
+In the app bar, on the task screen only (not on the login, the phone editor or the Report screen, whose app bar shows
+back and title).
 Same place on desktop and phone, and it does not scroll away. It fits at 360 wide.
 
 - Two joined segments, `view.list` then `view.board`, each `width-segment` x 44, `font-label` bold. 1 border
@@ -416,6 +429,23 @@ status name until the total is known. Selected: text primary, 2 bottom border pr
 border color-border, fill primary-subtle on press. Web: a group of buttons with `aria-pressed`, like the view switch.
 The three columns are loaded on the phone too, for their totals.
 
+### 3.15 Report button
+
+On the task screen, list and board. Icon `description`, text `list.report`.
+
+| Layout | Look | Place |
+|---|---|---|
+| Desktop | Secondary button with icon, width 136 (as **New task**) | Second toolbar row, at the right edge, under **New task**. The task count ends space-4 to its left. |
+| Phone | Icon button 44x44; accessible name and tooltip `list.report` | Row of **Filters**, space-3 to its right. The task count takes the rest of the row. |
+
+- The first toolbar row does not change. Desktop second row at 1024: 412 used of 976 (VCL minimum window: of 852).
+- Phone at 360: 136 + 12 + 44 of 328, which leaves 124 for the count and its spinner. The count box takes what is left
+  and never covers the button (it is not a fixed 140 here).
+- Always enabled, also while the tasks load and when there are none: the report then says so (4.11). The client does not
+  repeat the API's rules, the 1000 task limit included.
+- Tab order: after **New task** on desktop, after **Filters** on phone.
+- A search still waiting for its 400 ms goes to the report as typed.
+
 ## 4. Screens
 
 Desktop layout: width >= 1024. Phone layout: width < 1024 (also narrow windows and tablets). Angular and FMX switch on
@@ -451,7 +481,7 @@ Desktop and phone: one centered column
 + TaskManager [#List#| Board] ---------------------------- maria [Sign out] +
   Search            Status       Priority     Sort by
   [______________]  [All     v]  [All     v]  [Newest first   v]  [+ New task]
-  Clear filters                                        23 tasks
+  Clear filters                                      23 tasks      [Report]
   +----------------------------------------------------------------------+
   | Description       Priority   Status    Created   Finished   Actions   |
   | Prepare the demo  [^ High]   [o Doing] 26 Dec..  -   [Complete] E  D  |
@@ -472,7 +502,7 @@ Desktop and phone: one centered column
 ```
 + TaskManager [#List#|Board] [logout]+
 | Search [______________]            |
-| [Filters (2)]            23 tasks  |
+| [Filters (2)] [R]        23 tasks  |
 |  (open: Status, Priority, Sort by, |
 |   Clear filters, stacked)          |
 | +--------------------------------+ |
@@ -543,8 +573,8 @@ Desktop                                   Phone
 
 ### 4.5 Delete confirmation and toasts
 
-Same dialog on desktop and phone (3.6, 3.7). On Android the back button closes, in order: dialog, editor, filter panel;
-on the list it sends the app to the background.
+Same dialog on desktop and phone (3.6, 3.7). On Android the back button closes, in order: dialog, editor, Report screen
+(4.10), filter panel; on the list it sends the app to the background.
 
 ### 4.6 Board, desktop
 
@@ -552,7 +582,7 @@ on the list it sends the app to the background.
 + TaskManager [ List |#Board#] ----------------------------------- maria [Sign out] +
   Search                                    Priority     Sort by
   [______________________________________]  [All     v]  [Newest first   v]  [+ New task]
-  Clear filters                                                                 23 tasks
+  Clear filters                                                               23 tasks      [Report]
   +------------------------+   +------------------------+   +------------------------+
   | [o To do]  12          |   | [o Doing]  3           |   | [v Done]  8            |
   | +--------------------+ |   | +--------------------+ |   | +--------------------+ |
@@ -577,7 +607,7 @@ on the list it sends the app to the background.
 ```
 + TaskManager [List|#Board#] [logout]+
 | Search [______________]            |
-| [Filters (1)]            23 tasks  |
+| [Filters (1)] [R]        23 tasks  |
 |  (open: Priority, Sort by,         |
 |   Clear filters, stacked)          |
 |  To do (12)   Doing (3)   Done (8) |
@@ -648,6 +678,160 @@ Keyboard focus:
 | Create, delete, **Try again**, **Clear filters** | **New task**. |
 | Failed status change | Where it was. After a 409 on the board the card changes column, so **Edit** of that task. |
 | **Load more** | Stays on it; **New task** when it goes away. |
+
+### 4.10 Report screen
+
+A screen of its own inside the signed-in area, over the task screen, which keeps its state underneath and cannot be
+reached while covered. No preview of the PDF, table or totals: only the options.
+
+```
+Desktop                                              Phone
++ [<-] Task report ------------------------------+   + [<-] Task report ------------+
+|          +--------------------------------+    |   | One PDF with every task that |
+|          | One PDF with every task that   |    |   | matches, up to 1000.         |
+|          | matches, up to 1000.           |    |   | Search                       |
+|          | Search                         |    |   | [__________________________] |
+|          | [____________________________] |    |   | Status        Priority       |
+|          | Status          Priority       |    |   | [All      v]  [All       v]  |
+|          | [All        v]  [All        v] |    |   | Sort by                      |
+|          | Sort by                        |    |   | [Newest first             v] |
+|          | [Newest first               v] |    |   | Time zone                    |
+|          | Time zone                      |    |   | [America/Sao_Paulo (UTC.. v] |
+|          | [America/Sao_Paulo (UTC-03.. v]|    |   | [banner: error]              |
+|          | [banner: error]                |    |   |     (o) [Cancel] [Generate..]|
+|          |   (o) [Cancel] [Generate PDF]  |    |   +------------------------------+
+|          +--------------------------------+    |
++------------------------------------------------+
+```
+
+**Layout.** One column, the same order in both layouts, gap 16, in a scroll box aware of the virtual keyboard.
+
+- Desktop: card (surface, elevation-flat, radius-lg, padding 24), at most `width-dialog`, centered horizontally, space-5
+  from the app bar. Phone: no card, background surface, padding 16.
+- `report.hint` (`font-label`, muted), **Search**, **Status** and **Priority** (two equal halves, gap 16, also on the
+  phone), **Sort by**, **Time zone**, banner, actions.
+- Actions, right aligned: **Generate PDF** (primary, width 160). While generating, a 20 spinner and **Cancel**
+  (secondary) appear to its left, so nothing moves under the pointer.
+
+**Options.** The same inputs, selects, labels and option texts as the task screen.
+
+- Filled on every opening from the task screen: the text of **Search**, Status, Priority and Sort by. From the board,
+  Status is **All**.
+- Changes here apply to the report only: the list and the board keep their own, and nothing is remembered.
+- **Time zone** starts as the zone of the machine and changes only the dates in the PDF, not those on screen.
+
+**Time zone list.** One select with every zone, sorted by name. The value is the zone name, sent as the contract says.
+
+- Option text `report.zoneOption`, for example `America/Sao_Paulo (UTC-03:00)`: the name first, so that typing it jumps
+  to it (in the FMX client on Windows a letter jumps by first letter only, section 7); the offset is today's and comes with the list (per contract). Without one, the name alone, in all three clients.
+- If the machine's zone is unknown or not in the list, `UTC` is selected, with `report.zoneNotFound` below (`font-caption`
+  muted) until the user chooses.
+- If the list comes from the API (per contract), the field is disabled and shows the machine's zone until it arrives. If
+  it fails, it stays enabled with the machine's zone and `UTC`; the next opening asks again.
+
+**States.**
+
+| State | Behaviour |
+|---|---|
+| Ready | All fields enabled, no banner. |
+| Generating | Button reads `report.generating` and does nothing but keeps the focus; fields disabled; spinner and **Cancel** shown; banner removed. |
+| Cancel | The call is abandoned and a late answer ignored. Back to Ready, no message. |
+| Success | The PDF opens; toast `toast.report`; options kept, ready to generate again. |
+| More than 1000 tasks | Error banner with the API message. Options kept, to filter more. |
+| Field error from the API | Under its field (3.2). Any other 400 or a 500: error banner with the API message or `error.generic`. |
+| Network failure or timeout | Error banner `error.network`. **Generate PDF** tries again. |
+| Session expired | As everywhere (section 1): login screen with `login.sessionExpired`; the report is discarded. A renewal is not visible. |
+| No app opens a PDF (Delphi clients) | Error banner `report.noViewer`. |
+| The viewer could not be started (Delphi clients) | Error banner `error.generic`. **Generate PDF** tries again. |
+| Browser blocked the new tab (web) | Warning banner `report.blocked` with a link `report.openPdf` to the same PDF; no toast. |
+
+A banner stays until the next **Generate PDF** or a change of option, and is scrolled into view.
+
+**Back and Escape.**
+
+| Input | Ready | Generating |
+|---|---|---|
+| **Back** in the app bar, browser Back (web) | Returns to the task screen | Cancels and returns |
+| Escape, Android back | Returns to the task screen | Cancels and stays |
+
+With a select list open, Escape closes only the list. Returning reloads nothing.
+
+**Keyboard and focus.**
+
+- Tab order: **Back**, Search, Status, Priority, Sort by, Time zone, **Cancel** (when shown), **Generate PDF**.
+- Enter in **Search** or on a closed select generates. On an open list it picks; on **Back** and **Cancel** it presses
+  them. A held Enter or a double click counts once.
+
+| After | Focus goes to |
+|---|---|
+| Opening the screen | Desktop: **Search**. Phone: **Back**, so that the keyboard does not open. |
+| **Generate PDF**, success, **Cancel**, error | **Generate PDF** |
+| Field error from the API | That field |
+| Blocked tab (web) | **Open PDF** |
+| Returning to the task screen | **Report** |
+
+**Screen reader.** The title is the heading of the screen; every control is named by its label (**Back** by
+`action.back`). `report.generating` is announced as a status, a banner as an alert; the spinner is hidden from it. The
+toast is announced already.
+
+### 4.11 Report PDF
+
+Made by the API, so it looks the same from every client. A4 portrait (595 x 842 pt), margins 36 pt, printable width
+523 pt. Font **Arial**, regular and bold (part of Windows Server, 10 and 11), embedded in the file. A character that
+Arial lacks may show as a box.
+
+```
++--------------------------------------------------------------------+
+| Task report                                            TaskManager |
+| Generated 28 Dec 2026, 14:05 by maria  |  Time zone: America/S...  |
+| Status: All  |  Priority: All  |  Sort by: Newest first            |
+| ------------------------------------------------------------------ |
+| Total: 23 tasks                                                    |
+| Status: To do 12  |  Doing 3  |  Done 8                            |
+| Priority: Low 5  |  Medium 11  |  High 7                           |
+|                                                                    |
+| Description       Priority  Status  Created          Finished      |
+| ------------------------------------------------------------------ |
+| Prepare the demo  High      Doing   26 Dec 2026,     -             |
+|                                     09:10                          |
+| ------------------------------------------------------------------ |
+|                            Page 1 of 3                             |
++--------------------------------------------------------------------+
+(the sketch is narrower than the page: the generation line, and a date with its time, fit on one line)
+```
+
+| Part | Font | Color | Text |
+|---|---|---|---|
+| Title | 18 bold | color-text | `Task report`, and `TaskManager` (10 regular, color-text-muted) at the right |
+| Generation line | 9 | color-text-muted | `Generated {date} by {user}  \|  Time zone: {zone}`. Wraps. |
+| Filters line | 9 | color-text | `Status: {..}  \|  Priority: {..}  \|  Sort by: {..}`, plus `  \|  Search: "{text}"` when there is a search. Wraps. |
+| Rule | 0.5 line | color-border-strong | |
+| Summary | total 11 bold, the rest 9 | color-text | `Total: {count}` (`1 task` / `{count} tasks`), then a line by status and one by priority, zeros included |
+| Table header | 9 bold | color-text-muted on color-background | Labels `list.column*`; 0.5 line color-border-strong below |
+| Cells | 9 | color-text; Priority and Status in their `color-priority-*` / `color-status-*` | The words of section 5; `-` when not finished |
+| Row divider | 0.5 line | color-border | |
+| Footer, every page | 8 | color-text-muted | `Page {page} of {total}`, centered |
+
+Priority and status are words, so the page reads the same in black and white. No chips or icons.
+
+| Column | Width (pt) |
+|---|---|
+| Description | 239 |
+| Priority | 52 |
+| Status | 48 |
+| Created | 92 |
+| Finished | 92 |
+| **Total** | **523** |
+
+- Text left aligned, cell padding 4, line height 11. Only the description wraps, never cut: by words, and inside a word
+  longer than the line. 100 characters take 2 to 4 lines, and the row grows with them.
+- The table header repeats on every page. A row is never split across pages. Title, filters and summary are on page 1
+  only.
+- Dates are `d MMM yyyy, HH:mm` with English month names (the editor's format, 3.5), in the chosen time zone, so that the
+  choice can be seen.
+- No tasks: title, lines and summary (zeros), then `No tasks match these filters.` in place of the table, header
+  included; `Page 1 of 1`.
+- The rows follow the sort chosen.
 
 ## 5. Status and priority values
 
@@ -770,6 +954,21 @@ as fallbacks.
 | board.loadingMore | Loading... |
 | board.emptyColumn | No tasks |
 | board.dropRefused | Move to Doing first. |
+| list.report | Report |
+| report.title | Task report |
+| report.hint | One PDF with every task that matches, up to 1000. |
+| report.timeZone | Time zone |
+| report.zoneOption | {zone} (UTC{offset}) |
+| report.zoneNotFound | Your time zone was not found. Choose it in the list. |
+| report.generate | Generate PDF |
+| report.generating | Generating... |
+| report.cancel | Cancel |
+| report.blocked (Angular only) | Your browser blocked the new tab. |
+| report.openPdf (Angular only) | Open PDF |
+| report.noViewer (Delphi clients) | No app on this device can open a PDF. Install a PDF viewer and try again. |
+| toast.report | Report generated. |
+
+The fixed texts inside the PDF (4.11) are constants of the API, not of the clients.
 
 ## 7. Mapping to Angular, FMX and VCL
 
@@ -790,6 +989,10 @@ as fallbacks.
 | Text | CSS | `TText` (or `TLabel` with `StyledSettings` cleared); ellipsis with `Trimming` | `TLabel` (`ShowAccelChar = False` for what the user typed); ellipsis with `EllipsisPosition` |
 | Dialog | native `<dialog>` + `showModal()`; `::backdrop` = scrim | overlay `TLayout`: scrim `TRectangle` + centered panel (not `TDialogService`) | translucent `TPanel` scrim + frame above it (not `TForm.ShowModal`) |
 | Phone editor | the same form component, full screen under 1024 | the same editor frame, aligned `Client` | none (desktop only) |
+| Report screen | child route `tasks/report`: the task page stays alive and `inert` under it, so its scroll is kept | `Views.Report` frame in `Views.Home`, over the task screen | `Views.Report` frame, the same way |
+| Time zone list | native `<select>`: typing jumps by name; phones show the system picker | `TUISelect`: native picker on Android; on Windows the drop-down, where a letter jumps by first letter only | `TUISelect`: typing jumps by name (`TComboBox.AutoComplete`) |
+| Machine's zone | `Intl.DateTimeFormat().resolvedOptions().timeZone` | per decision 0012 | per decision 0012 |
+| Open the PDF | `Blob` URL and `window.open` (without `noopener`, which always returns null); revoke it on the next generation or at the end of the session, not on leaving the Report screen: the open tab may still save it | temporary file, a new name each time (a viewer may hold the last one); Windows `ShellExecute`, Android view intent with a `FileProvider` | temporary file, a new name each time; `ShellExecute` |
 | Toast | toast service + component | frame on the main form + `TTimer` | frame + `TTimer` |
 | Breakpoint | SCSS media query | form `OnResize`: `Width >= BreakpointDesktop` | none (minimum window 900 x 440) |
 | Search delay | `debounceTime(400)` + `switchMap` | `TTimer` 400 ms + request sequence number | `TTimer` 400 ms + request sequence number |
@@ -803,4 +1006,5 @@ bar stay clear of the system bars. For the board, try the drag first on each cli
 
 Dark theme, animations beyond button feedback and spinner, infinite scroll, swipe gestures, page-size selector, bulk
 actions, "discard changes?" prompt. On the board: order by hand inside a column, drag on the phone, on Android or by
-keyboard, sort by finished date, work-in-progress limits, hiding or reordering columns.
+keyboard, sort by finished date, work-in-progress limits, hiding or reordering columns. On the report: preview inside the
+app, charts, CSV, e-mail, period filter, remembering the time zone.

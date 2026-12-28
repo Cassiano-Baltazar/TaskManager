@@ -56,10 +56,27 @@ logic.
 - Kanban board with one column per status, in all three clients: drag a card to the next column in the browser or in the
   Windows apps, or use its buttons on a phone and by keyboard. Long columns grow with **Load more**.
 - Create, edit and delete tasks, and move them through To do, Doing and Done, one step at a time.
+- [PDF report](#task-report) of the tasks, with search, filters, sorting and a time zone, in all three clients.
 - When two people move the same task at once, only one move is accepted and the other person is told.
 - The same screens on desktop and phone (the VCL client is desktop only), usable by keyboard only.
 - In the FMX client: one code base for Windows and Android, a server address that can be changed on the login screen, and
   support for the Android Back button and soft keyboard.
+
+## Task report
+
+**Report**, on the list or the board, opens a screen of its own, filled with the current search, filters and sorting.
+Changes made there do not touch the list. The API makes the PDF, so it looks the same from every client; it opens in a new
+browser tab or in the PDF viewer of the device, and its dates use the chosen time zone (at first, the one of the device).
+
+![Report screen of the web client](docs/images/web-report.png)
+
+| Report screen on Android | First page of a PDF |
+|---|---|
+| <img src="docs/images/fmx-android-report.png" alt="Report screen of the Android app" width="260"> | <img src="docs/images/report-pdf.png" alt="First page of a task report with totals and the table of tasks" width="480"> |
+
+Limits: at most 1000 tasks (above that, an error asks to filter more; the report is never cut), and characters that the
+Arial font lacks, such as emoji and Chinese, show as boxes. More in
+[decision 0012](docs/decisions/0012-task-report-pdf.md).
 
 ## Architecture
 
@@ -75,6 +92,9 @@ The API is layered: routes, controllers, services (use cases), models (rules) an
 only show data, facades hold the screen logic and services call the API. The Delphi clients follow the same split: views
 (forms and frames, in `.fmx` or `.dfm` files) only show and forward, controllers hold the screen logic, and services call
 the API on background threads. All depend on interfaces, so the screen logic is tested without a server.
+
+For the report, `GET /tasks/report` returns the PDF, made with mORMot2 in the API only, and `GET /time-zones` lists the
+zones it accepts.
 
 The controllers, services, models, theme and texts of the Delphi clients use no UI framework and are in
 `Frontend/DelphiShared/`; `Frontend/FMX/` and `Frontend/VCL/` hold their own views and drawing
@@ -115,6 +135,13 @@ Delphi > Library, Windows 64-bit).
 | [HashLoad/horse-logger-provider-logfile](https://github.com/HashLoad/horse-logger-provider-logfile) | `2d2cbe6` | `src` |
 | [dliocode/horse-utils-clientip](https://github.com/dliocode/horse-utils-clientip) | `9efde18` | `src` |
 | [gabrielbaltazar/gbswagger](https://github.com/gabrielbaltazar/gbswagger) | `e7aa777` | `Source\Core`, `Source\Horse`, `Source\Validator` |
+| [synopse/mORMot2](https://github.com/synopse/mORMot2) | `8b73f95600b6b7971f16d225968c376616947c0c` | `src`, `src\core`, `src\lib`, `src\ui` |
+
+Only the API uses mORMot2, for the task report. The API projects define `NO_USE_PDFSECURITY` and `ZLIBRTL`, so the
+repository is enough for Win32 and Win64, without the static binaries that mORMot2 distributes apart.
+
+To make reports, the machine that runs the API needs the Arial font and Windows 10 1903, Windows Server 2022 or later
+(for the time zone names of `icu.dll`).
 
 ### 2. Database
 
@@ -201,6 +228,8 @@ adb install -r Frontend\FMX\Bin\Android64\Debug\TaskManagerFMX\bin\TaskManagerFM
 adb reverse tcp:9000 tcp:9000
 ```
 
+The task report needs an app on the device that opens PDFs.
+
 A real phone (not tried yet) needs the PC's address on the local network as the server address, for example
 `http://192.168.0.10:9000`, and the PC's firewall must allow incoming connections to the API port. Plain HTTP can be read
 on the network, so use it only on a network you trust.
@@ -244,23 +273,23 @@ The database script creates two users, for local development only. Never use the
 
 In `API/Tests/`, all for Windows 64-bit:
 
-- `TaskManagerAPITests.dproj`: unit tests, without database or network.
-- `TaskManagerAPIIntegrationTests.dproj`: the real API over HTTP. Build `TaskManagerAPIHost.dproj` first, and set
-  `TASKMANAGER_TEST_DB_SERVER` (for example `localhost,1433`, or the pipe of LocalDB). For a SQL Server login, also set `TASKMANAGER_TEST_DB_USER`
-  and `TASKMANAGER_TEST_DB_PASS`.
+- `TaskManagerAPITests.dproj`: 223 unit tests, without database or network.
+- `TaskManagerAPIIntegrationTests.dproj`: 67 tests of the real API over HTTP. Build
+  `TaskManagerAPIHost.dproj` first, and set `TASKMANAGER_TEST_DB_SERVER` (for example `localhost,1433`, or the pipe of
+  LocalDB). For a SQL Server login, also set `TASKMANAGER_TEST_DB_USER` and `TASKMANAGER_TEST_DB_PASS`.
 
 The Delphi clients have two DUnitX projects, for Windows 64-bit:
 
-- `Frontend/FMX/Tests/TaskManagerFMXTests.dproj`: 444 tests of the shared services and controllers (in
-  `Frontend/DelphiShared/Tests/`) and of the FMX screens. 443 pass and 1 is ignored: a network test that only runs when
+- `Frontend/FMX/Tests/TaskManagerFMXTests.dproj`: 537 tests of the shared services and controllers (in
+  `Frontend/DelphiShared/Tests/`) and of the FMX screens. 536 pass and 1 is ignored: a network test that only runs when
   `TASKMANAGER_TEST_LAN_NTLM=1`.
-- `Frontend/VCL/Tests/TaskManagerVCLTests.dproj`: 126 tests of the VCL screens and drawing.
+- `Frontend/VCL/Tests/TaskManagerVCLTests.dproj`: 170 tests of the VCL screens and drawing.
 
 A memory leak does not change the exit code, so also look for "unexpected memory leak" in the output. The manual test
 scripts cover the apps by hand: [FMX](docs/fmx-manual-test.md) (Windows and Android) and [VCL](docs/vcl-manual-test.md).
 
-In `Frontend/Web/`: `npm run lint`, `npm test` and `npm run build`. With the API running, `npm run e2e` tests the screens in
-Microsoft Edge, in desktop and phone sizes.
+In `Frontend/Web/`: `npm run lint`, `npm test` (287 unit tests) and `npm run build`. With the API running,
+`npm run e2e` tests the screens in Microsoft Edge, in desktop and phone sizes.
 
 GitHub Actions runs the lint, the unit tests and the build of the web client on every pull request and on every push to
 `main`. The Delphi tests and the `e2e` tests run locally only

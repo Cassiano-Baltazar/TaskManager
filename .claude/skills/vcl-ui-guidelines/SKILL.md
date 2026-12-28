@@ -38,6 +38,9 @@ minimum client size of 900 x 440.
 
 - Each change of a `TActivityIndicator` color loads every frame (about 0.1 s): use `ShowSpinning`, never in the set-up of a
   card or row.
+- `TActivityIndicator` has no `Visible` in a `.dfm`: hide it in code.
+- To show two controls of a `TScrollBox`, call `ScrollInView` for the less important one first.
+- `WM_DPICHANGED` sent by hand does not scale the form: to see 150%, use `ScaleForPPI` in a harness.
 - A `TScrollBox` inside another: the wheel moves both. Handle `OnMouseWheel` in the inner one while it can scroll.
 
 ## Keyboard and focus
@@ -47,6 +50,11 @@ minimum client size of 900 x 440.
 - Under the scrim, the app bar and the list are disabled.
 - `CountsOnce` on actions that a double click must not repeat. `Available := False` looks disabled but keeps the focus.
 - The wheel over a closed select does not change it.
+- A screen that disables its fields must be enabled again before it takes the focus, which a disabled control refuses:
+  the controller calls `ShowGenerating(False)` before `Present`.
+- A held Escape acts once: the form remembers it until the key up (also with a list open), or it closes the list and then
+  what is behind.
+- A closed `TComboBox` already finds an option by the typed prefix, and tells of it (`OnChange`).
 - A busy row or card uses `Available`, never `Enabled := False`, which throws the focus away.
 - A `TTabOrder` is at most 32767: use `ControlCount - 1` to put a control last.
 

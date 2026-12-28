@@ -117,6 +117,48 @@ Start on the list, with the 25 paging tasks of the preparation in the database.
 3. Click **List**, then **Board**. Each column says that its tasks could not be loaded, with **Try again**.
 4. Start the API and click **Try again** in one column: all three load.
 
+## Report
+
+The PDF opens in the PDF viewer of Windows; close it to go on. The files are in `%TEMP%\TaskManager`.
+
+### Open, generate and return
+
+1. On the list, set **Priority** to Low, type `sample` in **Search** and click **Report**, under **New task**. **Task
+   report** covers the screen, with the focus in **Search** and the same search, status, priority and sorting.
+2. **Time zone** shows the zone of the machine, for example `America/Sao_Paulo (UTC-03:00)`.
+3. Click **Generate PDF**. The PDF opens, the toast says "Report generated." and the focus is on **Generate PDF**. Only
+   the tasks of the search and the filters are in it.
+4. Change **Status**, then click the arrow at the top left. The list is as it was, on the same page and scroll position,
+   with its own status, and the focus is on **Report**.
+5. Click **Board**, then **Report**. **Status** is **All**. The arrow returns to the board.
+
+### Time zone
+
+1. Open the report, Tab to **Time zone** and type `asia/tok` without opening the list: it shows `Asia/Tokyo (UTC+09:00)`.
+2. Press Alt+Down. The list shows many zones and scrolls. Press Escape: only the list closes.
+3. Generate. The dates in the PDF are those of Tokyo, and its second line says `Time zone: Asia/Tokyo`.
+
+### Errors and cancel
+
+1. With more than 1000 tasks that match (development database only), click **Generate PDF**. A red banner says that the
+   report is limited to 1000 tasks. Change an option: the banner goes away.
+2. Stop the API and click **Generate PDF**: "Cannot reach the server. Check your connection and try again.". Start the API
+   and click again.
+3. To see the report being made, hold the table in SQL Server Management Studio with
+   `BEGIN TRAN; SELECT COUNT(*) FROM dbo.TASK WITH (TABLOCKX);` and click **Generate PDF**. The fields are disabled, the
+   button says "Generating..." and a spinner and **Cancel** are at its left. Click **Cancel**: the screen is ready again
+   and no PDF opens. Run `ROLLBACK;`.
+
+### Keyboard
+
+1. Tab goes through the arrow, **Search**, **Status**, **Priority**, **Sort by**, **Time zone** and **Generate PDF**, and
+   never to the list behind.
+2. Press Enter in **Search** or on a closed select: the report is generated.
+3. Tab to the arrow and hold Enter for a second: you return to the list and the report does not open again. Hold Enter
+   on **Report**: the screen opens and no PDF is made.
+4. Press Escape: you return to the list. While generating, Escape only cancels, also when held down. With the list
+   of **Time zone** open, holding Escape closes only the list.
+
 ## API stopped and retry
 
 1. Stop the API in its window. Change **Sort by**. A red toast says "Cannot reach the server. Check your connection and
@@ -155,8 +197,8 @@ The toast stays 6 seconds; repeat the step if it goes away first. Stop the API.
 Set the scale in Windows (Settings > System > Display). Run the steps with the app closed and then with it open, so that
 both the start and the change of scale are seen.
 
-1. At 125% and at 150%, sign in and open the list, the board, the editor, the delete dialog and a toast, and drag
-   a card. No text is cut, nothing overlaps, selects are as high as the fields, icons are sharp.
+1. At 125% and at 150%, sign in and open the list, the board, the report, the editor, the delete dialog and a toast,
+   and drag a card. No text is cut, nothing overlaps, selects are as high as the fields, icons are sharp.
 2. With two monitors of different scaling, move the window from one to the other, on the login, on the list, on the
    board and with the editor open. The same checks apply.
 
@@ -164,8 +206,8 @@ both the start and the change of scale are seen.
 
 Open `Frontend/VCL/TaskManager.dproj` in Delphi 13 and open each of these in the designer (View as form): `Views.Main`,
 `Views.Login`, `Views.Home`, `Views.TaskToolbar`, `Views.TaskList`, `Views.TaskBoard`, `Views.BoardColumn`,
-`Views.TaskEditor`, `UI.Input`, `UI.Select`, `UI.Banner`, `UI.StateBlock`, `UI.TaskRow`, `UI.BoardCard`, `UI.Toast`,
-`UI.DeleteDialog`. Each opens with no error and no missing class.
+`Views.TaskEditor`, `Views.Report`, `UI.Input`, `UI.Select`, `UI.Banner`, `UI.StateBlock`, `UI.TaskRow`,
+`UI.BoardCard`, `UI.Toast`, `UI.DeleteDialog`. Each opens with no error and no missing class.
 Buttons, panels and selects look like plain Windows controls there. Close without saving.
 
 ## Sign out

@@ -1,6 +1,6 @@
 # FMX client: manual test
 
-About 15 minutes. Each step says what you should see. Setup and the development users are in the
+About 25 minutes. Each step says what you should see. Setup and the development users are in the
 [README](../README.md#running-the-fmx-client).
 
 ## Preparation
@@ -72,6 +72,25 @@ Keep the window at least 1024 pixels wide.
 7. Click **List**: the list opens. Close the app, open it and sign in again: the view chosen last
    is shown.
 
+### Report
+
+The PDF opens in the PDF viewer of Windows; close it to go on. The files are in `%TEMP%\TaskManager`.
+
+1. On the list, set **Priority** to Low, type `sample` in **Search** and click **Report**, under **New task**. **Task
+   report** covers the screen, with the focus in **Search** and the same search, status, priority and sorting.
+2. **Time zone** shows the zone of the machine, for example `America/Sao_Paulo (UTC-03:00)`.
+3. Click **Generate PDF**. The PDF opens with only the matching tasks, the toast says "Report generated." and the focus is
+   on **Generate PDF**.
+4. Choose `Asia/Tokyo` in **Time zone** and generate again. The dates are those of Tokyo and the second line of the PDF
+   says `Time zone: Asia/Tokyo`.
+5. Change **Status**, then click the arrow at the top left. The list is as it was, with its own status, and the focus is
+   on **Report**.
+6. Click **Board**, then **Report**. **Status** is **All**. Press Escape: you return to the board.
+7. Open the report, stop the API and click **Generate PDF**: "Cannot reach the server. Check your connection and try
+   again.". Start the API and click again: the PDF opens.
+8. With more than 1000 tasks that match (development database only), generate: a red banner says that the report is
+   limited to 1000 tasks. Change an option: the banner goes away.
+
 ### API stopped and retry
 
 1. Stop the API in its window. Change **Sort by**. A red toast says "Cannot reach the server. Check your connection and
@@ -122,6 +141,18 @@ Keep the window at least 1024 pixels wide.
 2. Change tabs, tap **Start** on a To do card and **Move back** on it in **Doing**. Each shows its toast.
 3. Where a tab has more than 20 tasks, scroll to its end and tap **Load more**.
 4. Press on a card and move the finger: the page only scrolls. There is no drag on Android.
+
+### Report on the phone
+
+The device needs an app that opens PDFs.
+
+1. Sign in and tap the document icon next to **Filters**. **Task report** opens with the keyboard closed, the current
+   search and filters, and the zone of the device in **Time zone**.
+2. Tap **Time zone**: the picker of Android opens. Choose `Asia/Tokyo`.
+3. Tap **Generate PDF**. The PDF opens in the viewer, with the dates of Tokyo. Press Back: the report screen is as before.
+4. Press Back again: the task screen returns.
+5. On a device with no PDF viewer, **Generate PDF** shows "No app on this device can open a PDF. Install a PDF viewer and
+   try again.".
 
 ## Cleanup
 

@@ -4,7 +4,7 @@
 
 A task manager with a REST API in Delphi and three clients that share its contract and design: a web app in Angular, an
 app in Delphi FMX for Windows and Android, and a desktop app in Delphi VCL for Windows. The two Delphi clients share their
-logic. The VCL client has no Kanban board yet.
+logic.
 
 **Angular (web)**
 
@@ -27,6 +27,8 @@ logic. The VCL client has no Kanban board yet.
 | <img src="docs/images/fmx-android-board.png" alt="Kanban board of the Android app" width="260"> | <img src="docs/images/fmx-android-list.png" alt="Task list of the Android app" width="260"> | <img src="docs/images/fmx-android-editor.png" alt="Task editor of the Android app" width="260"> |
 
 **Delphi VCL (Windows)**
+
+![Kanban board of the VCL app](docs/images/vcl-board.png)
 
 ![Task list of the VCL app](docs/images/vcl-list.png)
 
@@ -51,8 +53,8 @@ logic. The VCL client has no Kanban board yet.
 
 - Login with a JWT that renews itself during an 8-hour session, and sign out that ends the session on the server.
 - Task list with search, filters by status and priority, sorting and paging.
-- Kanban board with one column per status, in the web and FMX clients: drag a card to the next column in the browser or in
-  the FMX Windows app, or use its buttons on a phone and by keyboard.
+- Kanban board with one column per status, in all three clients: drag a card to the next column in the browser or in the
+  Windows apps, or use its buttons on a phone and by keyboard. Long columns grow with **Load more**.
 - Create, edit and delete tasks, and move them through To do, Doing and Done, one step at a time.
 - When two people move the same task at once, only one move is accepted and the other person is told.
 - The same screens on desktop and phone (the VCL client is desktop only), usable by keyboard only.
@@ -62,10 +64,10 @@ logic. The VCL client has no Kanban board yet.
 ## Architecture
 
 ```
-Angular client ----------------------------+
-                                           |
-FMX client ---+                            +--- HTTP / JSON, JWT ---> Delphi API (Horse) ---> SQL Server
-              +--- FrontendShared/ --------+     (docs/api-contract.md)
+Angular client ---------------------------------+
+                                                |
+FMX client ---+                                 +--- HTTP / JSON, JWT ---> Delphi API (Horse) ---> SQL Server
+              +--- Frontend/DelphiShared/ ------+     (docs/api-contract.md)
 VCL client ---+
 ```
 
@@ -75,7 +77,7 @@ only show data, facades hold the screen logic and services call the API. The Del
 the API on background threads. All depend on interfaces, so the screen logic is tested without a server.
 
 The controllers, services, models, theme and texts of the Delphi clients use no UI framework and are in
-`FrontendShared/`; `FrontendFMX/` and `Frontend/` hold their own views and drawing
+`Frontend/DelphiShared/`; `Frontend/FMX/` and `Frontend/VCL/` hold their own views and drawing
 ([decision 0010](docs/decisions/0010-vcl-client-shared-logic.md)).
 
 ## Status
@@ -83,10 +85,10 @@ The controllers, services, models, theme and texts of the Delphi clients use no 
 | Part | Status |
 |---|---|
 | `API/`: REST API (Delphi 13, Horse, FireDAC, SQL Server) | ready |
-| `FrontendWeb/`: Angular client | ready |
-| `FrontendFMX/`: FMX client for Windows and Android | ready; on Android tried on emulators only, not on a real phone |
-| `Frontend/`: VCL client for Windows | login, task list, editor and delete; no Kanban board yet |
-| `FrontendShared/`: logic of the two Delphi clients | used by both |
+| `Frontend/Web/`: Angular client | ready |
+| `Frontend/FMX/`: FMX client for Windows and Android | ready; on Android tried on emulators only, not on a real phone |
+| `Frontend/VCL/`: VCL client for Windows | ready |
+| `Frontend/DelphiShared/`: logic of the two Delphi clients | used by both |
 
 - [API contract](docs/api-contract.md)
 - [Design system](docs/design-system.md)
@@ -149,12 +151,12 @@ Driver for SQL Server is recommended.
 With Node 24 and the API running:
 
 ```powershell
-cd FrontendWeb
+cd Frontend/Web
 npm ci
 npm start
 ```
 
-Open `http://localhost:4200` and sign in with a development user. More in [FrontendWeb/README.md](FrontendWeb/README.md).
+Open `http://localhost:4200` and sign in with a development user. More in [Frontend/Web/README.md](Frontend/Web/README.md).
 
 ## Running the FMX client
 
@@ -170,13 +172,13 @@ build for Android accepts only `https`.
 
 ### Windows
 
-Open `FrontendFMX/TaskManagerFMX.dproj`, select the platform Windows 64-bit and run it. Or build it from PowerShell, at
+Open `Frontend/FMX/TaskManagerFMX.dproj`, select the platform Windows 64-bit and run it. Or build it from PowerShell, at
 the root of the repository:
 
 ```powershell
 $rs = "C:\Program Files (x86)\Embarcadero\Studio\37.0\bin\rsvars.bat"
-cmd /c "`"$rs`" && msbuild FrontendFMX\TaskManagerFMX.dproj /t:Build /p:Config=Debug /p:Platform=Win64 /v:minimal"
-.\FrontendFMX\Bin\Win64\Debug\TaskManagerFMX.exe
+cmd /c "`"$rs`" && msbuild Frontend\FMX\TaskManagerFMX.dproj /t:Build /p:Config=Debug /p:Platform=Win64 /v:minimal"
+.\Frontend\FMX\Bin\Win64\Debug\TaskManagerFMX.exe
 ```
 
 Sign in with a development user. A window narrower than 1024 pixels shows the phone layout.
@@ -187,15 +189,15 @@ Select the platform Android 64-bit and the Debug configuration, then deploy from
 device). From PowerShell, with `$rs` as above:
 
 ```powershell
-cmd /c "`"$rs`" && msbuild FrontendFMX\TaskManagerFMX.dproj /t:Build;Deploy /p:Config=Debug /p:Platform=Android64 /v:minimal"
+cmd /c "`"$rs`" && msbuild Frontend\FMX\TaskManagerFMX.dproj /t:Build;Deploy /p:Config=Debug /p:Platform=Android64 /v:minimal"
 ```
 
-The APK is in `FrontendFMX\Bin\Android64\Debug\TaskManagerFMX\bin`. The app is 64-bit ARM; it was tried on Android 14
+The APK is in `Frontend\FMX\Bin\Android64\Debug\TaskManagerFMX\bin`. The app is 64-bit ARM; it was tried on Android 14
 and 16 emulators, with x86_64 Google APIs images, which also run ARM apps. With one emulator running, `adb` (in the
 `platform-tools` folder of the Android SDK) installs it and forwards the API port, so the default address works:
 
 ```powershell
-adb install -r FrontendFMX\Bin\Android64\Debug\TaskManagerFMX\bin\TaskManagerFMX.apk
+adb install -r Frontend\FMX\Bin\Android64\Debug\TaskManagerFMX\bin\TaskManagerFMX.apk
 adb reverse tcp:9000 tcp:9000
 ```
 
@@ -209,21 +211,23 @@ which cannot be installed directly.
 ## Running the VCL client
 
 You need Delphi 13 and the API running. It is standard VCL with no third-party component, so there is nothing to install in
-the IDE. Open `Frontend/TaskManager.dproj`, select Windows 64-bit (or 32-bit) and run it. Or build it from PowerShell, at
+the IDE. Open `Frontend/VCL/TaskManager.dproj`, select Windows 64-bit (or 32-bit) and run it. Or build it from PowerShell, at
 the root of the repository:
 
 ```powershell
 $rs = "C:\Program Files (x86)\Embarcadero\Studio\37.0\bin\rsvars.bat"
-cmd /c "`"$rs`" && msbuild Frontend\TaskManager.dproj /t:Build /p:Config=Debug /p:Platform=Win64 /v:minimal"
-.\Frontend\Bin\Win64\Debug\TaskManager.exe
+cmd /c "`"$rs`" && msbuild Frontend\VCL\TaskManager.dproj /t:Build /p:Config=Debug /p:Platform=Win64 /v:minimal"
+.\Frontend\VCL\Bin\Win64\Debug\TaskManager.exe
 ```
 
 For 32-bit, use `/p:Platform=Win32`.
 
 - Sign in with a development user. The server address works as in the FMX client, and both Windows apps read and save it in
   the same `%APPDATA%\TaskManager\settings.ini`.
+- **List** and **Board** in the app bar switch the view. The choice is remembered in the same `settings.ini`, so the two
+  Windows apps open on the view chosen last in either.
 - There is no phone layout; the window cannot be made smaller than 900 x 440 (at 100% scaling).
-- A screen reader reads the fields, selects and buttons (Edit and Delete with the task), but not the other texts of a row.
+- A screen reader reads the fields, selects and buttons (Edit and Delete with the task), but not the other texts of a row or card.
 
 The [manual test script](docs/vcl-manual-test.md) covers it by hand.
 
@@ -247,15 +251,15 @@ In `API/Tests/`, all for Windows 64-bit:
 
 The Delphi clients have two DUnitX projects, for Windows 64-bit:
 
-- `FrontendFMX/Tests/TaskManagerFMXTests.dproj`: 441 tests of the shared services and controllers (in
-  `FrontendShared/Tests/`) and of the FMX screens. 440 pass and 1 is ignored: a network test that only runs when
+- `Frontend/FMX/Tests/TaskManagerFMXTests.dproj`: 444 tests of the shared services and controllers (in
+  `Frontend/DelphiShared/Tests/`) and of the FMX screens. 443 pass and 1 is ignored: a network test that only runs when
   `TASKMANAGER_TEST_LAN_NTLM=1`.
-- `Frontend/Tests/TaskManagerVCLTests.dproj`: 89 tests of the VCL screens and drawing.
+- `Frontend/VCL/Tests/TaskManagerVCLTests.dproj`: 126 tests of the VCL screens and drawing.
 
 A memory leak does not change the exit code, so also look for "unexpected memory leak" in the output. The manual test
 scripts cover the apps by hand: [FMX](docs/fmx-manual-test.md) (Windows and Android) and [VCL](docs/vcl-manual-test.md).
 
-In `FrontendWeb/`: `npm run lint`, `npm test` and `npm run build`. With the API running, `npm run e2e` tests the screens in
+In `Frontend/Web/`: `npm run lint`, `npm test` and `npm run build`. With the API running, `npm run e2e` tests the screens in
 Microsoft Edge, in desktop and phone sizes.
 
 GitHub Actions runs the lint, the unit tests and the build of the web client on every pull request and on every push to

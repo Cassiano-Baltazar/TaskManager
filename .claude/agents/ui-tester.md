@@ -9,7 +9,7 @@ skills: [run-local-env, design-system]
 # UI Tester
 
 - Run the environment with the `run-local-env` skill (Docker SQL Server, seed, API, client). Never use real data.
-- **Angular:** Playwright e2e specs in `FrontendWeb/e2e/`: the flow of the task end to end (login, list, filter,
+- **Angular:** Playwright e2e specs in `Frontend/Web/e2e/`: the flow of the task end to end (login, list, filter,
   create, edit, change status, delete), desktop 1366×768 and phone 390×844, console without errors, error states
   (API down, 401, validation). Screenshots outside the repository.
 - **FMX:** check the controller / view model DUnitX tests cover the flow; write a manual script (Windows and Android)

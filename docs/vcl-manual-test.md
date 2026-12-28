@@ -1,6 +1,6 @@
 # VCL client: manual test
 
-Windows only, about 15 minutes. Each step says what you should see. Setup and the development users are in the
+Windows only, about 25 minutes. Each step says what you should see. Setup and the development users are in the
 [README](../README.md#running-the-vcl-client).
 
 ## Preparation
@@ -25,7 +25,7 @@ Windows only, about 15 minutes. Each step says what you should see. Setup and th
 3. Press Ctrl+Z in the password field. Nothing comes back.
 4. Click **Server settings**. **Server address** appears with `http://localhost:9000` (or the address saved before).
 5. Enter the right password and press Enter. The list opens, with the user name and **Sign out** at the top and the focus
-   in **Search**. There is no **List** / **Board** switch.
+   in **Search**. The app bar has the **List** / **Board** switch, on the view used last (**List** the first time).
 
 ## Tasks
 
@@ -42,6 +42,9 @@ Windows only, about 15 minutes. Each step says what you should see. Setup and th
 9. Click the delete icon again and then **Delete**. Toast "Task deleted."; the task is gone.
 10. Open the editor or the delete dialog and click on the list or on **Sign out** behind it. Nothing happens.
 11. Create a task `R&D | web <test>`. The text shows as typed, in the row and in its tooltip.
+12. Create a task `Manualtest` followed by 90 letters `x`, with no space, and click its delete icon. The dialog wraps the
+    text inside its width, nothing is cut and **Cancel** and **Delete** stay below it. Click **Cancel**. On the board the
+    card shows it in two lines.
 
 ## Search, filters, sorting and paging
 
@@ -55,12 +58,82 @@ Windows only, about 15 minutes. Each step says what you should see. Setup and th
    Description: A to Z. The order follows.
 7. Turn the mouse wheel over a closed select: its value does not change. Over the list: the list scrolls.
 
+## Board
+
+Start on the list, with the 25 paging tasks of the preparation in the database.
+
+### Switch and columns
+
+1. In **Search** type `sample`, set **Priority** to Low and **Status** to To do, then click **Board**. Three columns,
+   **To do**, **Doing** and **Done**, each with its number of tasks. The search and **Priority** are kept, there is no
+   **Status** filter, and the task count is the sum of the three columns. The focus stays on **Board**.
+2. An empty column says "No tasks found". Click **Clear filters**: an empty column now says "No tasks".
+3. Click **List**. **Status** is **All**. Click **Board** again.
+4. Close the app, open it and sign in: the board is shown. The FMX Windows client opens on the board too. Click **List**
+   there, then start this app again: the list is shown. Click **Board**.
+
+### Load more
+
+1. **To do** shows 20 cards and **Load more** at its end. Turn the wheel over the column: only that column scrolls.
+2. Click **Load more**. The button reads "Loading..." and the next tasks are added. The button goes away when all are
+   shown.
+
+### Buttons
+
+1. Click **New task**, type `Manual test board` and press Enter. The task is in **To do**.
+2. On that card click **Start**, **Complete**, **Reopen** and **Move back**. Each shows its toast, the card goes to the
+   column of the new status and the focus stays with that task. A Done card says "Finished" with today's date; after
+   **Reopen** it says "Created" again.
+3. Click **Edit**, change nothing and click **Cancel**: the focus returns to **Edit** of that card.
+4. Click the delete icon, then **Cancel**, then the icon again and **Delete**. Toast "Task deleted."; the focus goes to
+   **New task**.
+
+### Drag with a real mouse
+
+1. Point at a card, outside its buttons: the pointer is a hand. Drag it from **To do** to **Doing**. A copy follows the
+   pointer, an empty slot stays behind, **Doing** has a dashed border and **Done** says "Move to Doing first.". Drop it:
+   toast "Task moved to Doing.", and the card is in **Doing**.
+2. Drag that card back to **To do**, and then to **Doing** again. Both moves are accepted.
+3. Drag a **To do** card over **Done**: the pointer shows that it cannot be dropped. Release: the card returns, no toast.
+4. Drag a card and press Escape. Drag again and press the right button. Drag again and press Alt+Tab. Each time the card
+   returns and nothing changes.
+5. Drag a card outside the window and release. Release another one over the toolbar. Both return.
+6. Press on a button of a card, move away and release: no drag, and nothing happens.
+
+### Keyboard and focus
+
+1. Without the mouse, Tab through the app bar (**List**, **Board**, **Sign out**), the toolbar and the columns. In a
+   card the order is **Edit**, delete, then the status buttons from left to right. A column scrolls to the focused card.
+2. Press **List** and **Board** with Enter and Space. The focus stays on the segment pressed.
+3. Tab to **Start** of a card and hold Enter for a second. The task moves one step only, and the focus is on
+   **Complete**.
+4. Tab to **Load more** (reload the view if it is gone) and press Enter: the focus stays on it, or goes to **New task**
+   when the button goes away.
+
+### API stopped on the board
+
+1. Stop the API in its window. Change **Sort by**. A red toast says the server cannot be reached and the cards stay.
+2. Drag a card to the next column. It moves at once, then returns with the same message.
+3. Click **List**, then **Board**. Each column says that its tasks could not be loaded, with **Try again**.
+4. Start the API and click **Try again** in one column: all three load.
+
 ## API stopped and retry
 
 1. Stop the API in its window. Change **Sort by**. A red toast says "Cannot reach the server. Check your connection and
    try again." and the list stays.
 2. Click **New task**, type `Offline test` and click **Save**. The same message appears in the editor and the text stays.
 3. Start the API and click **Save** again. Toast "Task created.".
+
+## Closing an error toast
+
+The toast stays 6 seconds; repeat the step if it goes away first. Stop the API.
+
+1. Click in **Search**, then change **Sort by** and click in **Search** again. Click the close button of the red toast:
+   it closes and the focus stays in **Search**.
+2. Change **Sort by** with the keyboard, then press Shift+Tab until the focus ring is on the close button of the toast,
+   and press Enter. The toast closes and the focus returns to the control that had it before the button. Repeat with
+   Space.
+3. Start the API again.
 
 ## Keyboard only
 
@@ -82,16 +155,17 @@ Windows only, about 15 minutes. Each step says what you should see. Setup and th
 Set the scale in Windows (Settings > System > Display). Run the steps with the app closed and then with it open, so that
 both the start and the change of scale are seen.
 
-1. At 125% and at 150%, sign in and open the list, the editor, the delete dialog and a toast. No text is cut, nothing
-   overlaps, selects are as high as the fields, icons are sharp.
-2. With two monitors of different scaling, move the window from one to the other, on the login, on the list and with the
-   editor open. The same checks apply.
+1. At 125% and at 150%, sign in and open the list, the board, the editor, the delete dialog and a toast, and drag
+   a card. No text is cut, nothing overlaps, selects are as high as the fields, icons are sharp.
+2. With two monitors of different scaling, move the window from one to the other, on the login, on the list, on the
+   board and with the editor open. The same checks apply.
 
 ## Forms in the IDE
 
-Open `Frontend/TaskManager.dproj` in Delphi 13 and open each of these in the designer (View as form): `Views.Main`,
-`Views.Login`, `Views.Home`, `Views.TaskToolbar`, `Views.TaskList`, `Views.TaskEditor`, `UI.Input`, `UI.Select`,
-`UI.Banner`, `UI.StateBlock`, `UI.TaskRow`, `UI.Toast`, `UI.DeleteDialog`. Each opens with no error and no missing class.
+Open `Frontend/VCL/TaskManager.dproj` in Delphi 13 and open each of these in the designer (View as form): `Views.Main`,
+`Views.Login`, `Views.Home`, `Views.TaskToolbar`, `Views.TaskList`, `Views.TaskBoard`, `Views.BoardColumn`,
+`Views.TaskEditor`, `UI.Input`, `UI.Select`, `UI.Banner`, `UI.StateBlock`, `UI.TaskRow`, `UI.BoardCard`, `UI.Toast`,
+`UI.DeleteDialog`. Each opens with no error and no missing class.
 Buttons, panels and selects look like plain Windows controls there. Close without saving.
 
 ## Sign out
@@ -106,5 +180,5 @@ Delete the sample tasks on the development database:
 
 ```sql
 DELETE FROM dbo.TASK WHERE DESCRIPTION LIKE N'Paging sample %' OR DESCRIPTION LIKE N'Manual test%'
-  OR DESCRIPTION = N'Offline test' OR DESCRIPTION = N'R&D | web <test>';
+  OR DESCRIPTION LIKE N'Manualtest%' OR DESCRIPTION = N'Offline test' OR DESCRIPTION = N'R&D | web <test>';
 ```

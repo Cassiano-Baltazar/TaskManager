@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: FrontendWeb
+        working-directory: Frontend/Web
     steps:
       # Actions are pinned by commit: a tag can be moved to other code.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,7 +29,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: FrontendWeb/package-lock.json
+          cache-dependency-path: Frontend/Web/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm test

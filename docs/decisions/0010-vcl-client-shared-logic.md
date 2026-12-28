@@ -1,7 +1,10 @@
 # 0010 - VCL client on the shared client logic
 
 - **Status:** Accepted
+- **Board:** added on 2026-12-28, so the last technical choice (always the list) and the last consequence (no view switch) no
+  longer apply
 - **Date:** 2026-12-27
+- **Folders:** moved by decision 0011 (`Frontend/` is now `Frontend/VCL/`, `FrontendShared/` is `Frontend/DelphiShared/`)
 - **Decided by:** user (scope); coordinator (shared folder); taskmanager-architect (technical choices)
 
 ## Context

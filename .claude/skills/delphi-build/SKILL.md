@@ -11,16 +11,16 @@ of `rsvars.bat`:
 ```powershell
 $rs = "C:\Program Files (x86)\Embarcadero\Studio\37.0\bin\rsvars.bat"
 cmd /c "`"$rs`" && msbuild API\TaskManagerAPI.dproj /t:Build /p:Config=Debug /p:Platform=Win64 /v:minimal"
-cmd /c "`"$rs`" && msbuild FrontendFMX\TaskManagerFMX.dproj /t:Build /p:Config=Debug /p:Platform=Win64 /v:minimal"
-cmd /c "`"$rs`" && msbuild FrontendFMX\TaskManagerFMX.dproj /t:Build /p:Config=Debug /p:Platform=Android64 /v:minimal"
-cmd /c "`"$rs`" && msbuild Frontend\TaskManager.dproj /t:Build /p:Config=Debug /p:Platform=Win64 /v:minimal"
-cmd /c "`"$rs`" && msbuild Frontend\TaskManager.dproj /t:Build /p:Config=Debug /p:Platform=Win32 /v:minimal"
+cmd /c "`"$rs`" && msbuild Frontend\FMX\TaskManagerFMX.dproj /t:Build /p:Config=Debug /p:Platform=Win64 /v:minimal"
+cmd /c "`"$rs`" && msbuild Frontend\FMX\TaskManagerFMX.dproj /t:Build /p:Config=Debug /p:Platform=Android64 /v:minimal"
+cmd /c "`"$rs`" && msbuild Frontend\VCL\TaskManager.dproj /t:Build /p:Config=Debug /p:Platform=Win64 /v:minimal"
+cmd /c "`"$rs`" && msbuild Frontend\VCL\TaskManager.dproj /t:Build /p:Config=Debug /p:Platform=Win32 /v:minimal"
 ```
 
-- A change in `FrontendShared/` affects both Delphi clients: build both and run both test projects.
+- A change in `Frontend/DelphiShared/` affects both Delphi clients: build both and run both test projects.
 
 - An installable Android package needs `/t:Build;Deploy` (the FMX client has its own `.deployproj`); the Debug
-  APK is in `FrontendFMX\Bin\Android64\Debug\TaskManagerFMX\bin`. A Release build gives an unsigned AAB,
+  APK is in `Frontend\FMX\Bin\Android64\Debug\TaskManagerFMX\bin`. A Release build gives an unsigned AAB,
   which cannot be installed directly.
 - After the IDE saves a project, read the diff of its `.dproj`: it switches permissions on by itself (camera,
   location, phone, storage). The FMX client keeps every `AUP_*` it does not need set to `false`; check that the

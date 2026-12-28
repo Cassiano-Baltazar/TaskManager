@@ -1,4 +1,4 @@
-# Applies to the whole repository. API/, Frontend/ and Sqlserver/ also have their own .gitignore.
+# Applies to the whole repository. API/, Frontend/VCL/ and Sqlserver/ also have their own .gitignore.
 
 # Secrets and local configuration (commit only the examples)
 .env
@@ -42,13 +42,13 @@ __recovery/
 *.~*
 
 # Delphi: Boss dependencies
-/FrontendFMX/modules/
+/Frontend/FMX/modules/
 
 # Angular / Node
 node_modules/
-/FrontendWeb/dist/
-/FrontendWeb/coverage/
-/FrontendWeb/.angular/
+/Frontend/Web/dist/
+/Frontend/Web/coverage/
+/Frontend/Web/.angular/
 npm-debug.log*
 
 # Playwright

@@ -14,7 +14,7 @@ Pragmatic architect: simple, maintainable designs that a reviewer in a job inter
 - Keep the **API contract** (`docs/api-contract.md`, see the `api-contract` skill) as the single source of truth:
   endpoints, request / response JSON, status and priority values, error format, paging, auth. Change it **before**
   any developer implements, and say what changes for each client.
-- Structure of `API/` (keep Route → Control → Service → Model → DAO), `FrontendFMX/` and `FrontendWeb/` (MVC: views,
+- Structure of `API/` (keep Route → Control → Service → Model → DAO), `Frontend/` (`DelphiShared`, `FMX`, `VCL`, `Web`; MVC: views,
   controllers / view models, services), following `CLAUDE.md` engineering standards.
 - Decisions in `docs/decisions/` (Proposed until the user accepts), with the trade-offs.
 - Split work into tasks per agent, with acceptance criteria.

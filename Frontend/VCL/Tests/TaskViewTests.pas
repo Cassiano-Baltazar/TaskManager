@@ -78,7 +78,7 @@ type
     [Test]
     procedure Rows_AreReusedAndHidden;
     [Test]
-    procedure BusyRow_DisablesItsActions;
+    procedure BusyRow_KeepsTheFocusAndDoesNothing;
     [Test]
     procedure Paging_UnavailableButtonDoesNothing;
     [Test]
@@ -128,7 +128,7 @@ type
 implementation
 
 uses
-  System.SysUtils, Vcl.Graphics, UI.Texts, UI.Theme, UI.Drawing, UI.ActivationKey;
+  System.SysUtils, Vcl.Graphics, UI.Texts, Vcl.WinXCtrls, UI.Theme, UI.Drawing, UI.ActivationKey;
 
 const
   /// <summary> As an address is: nowhere to break the line but inside it. </summary>
@@ -474,18 +474,26 @@ begin
   Assert.AreEqual(0, VisibleRows);
 end;
 
-procedure TTaskViewTests.BusyRow_DisablesItsActions;
+procedure TTaskViewTests.BusyRow_KeepsTheFocusAndDoesNothing;
 begin
   ShowPage([1, 2]);
+  Assert.IsTrue(Row(1).BusyIndicator.IndicatorColor <> aicCustom, 'an idle row loaded its spinner again');
+  FForm.ActiveControl := Row(1).ActionButton;
   ListView.SetTaskBusy(2, True);
-  Assert.IsTrue(Row(0).ActionButton.Enabled);
-  Assert.IsFalse(Row(1).ActionButton.Enabled);
-  Assert.IsFalse(Row(1).EditButton.Enabled);
-  Assert.IsFalse(Row(1).DeleteButton.Enabled);
+  Assert.IsTrue(Row(1).BusyIndicator.IndicatorColor = aicCustom);
+  Assert.IsTrue(Row(0).ActionButton.Available);
+  Assert.IsTrue(Row(1).ActionButton.Enabled, 'disabled');
+  Assert.IsTrue(FForm.ActiveControl = Row(1).ActionButton, 'the focus is lost');
+  Assert.IsFalse(Row(1).ActionButton.Available);
+  Assert.IsFalse(Row(1).EditButton.Available);
+  Assert.IsFalse(Row(1).DeleteButton.Available);
   Assert.IsTrue(Row(1).BusyIndicator.Visible);
   Assert.AreEqual('', Row(1).ActionButton.Caption);
+  Row(1).ActionButton.Click;
+  Row(1).DeleteButton.Click;
+  Assert.AreEqual('', FActions.Calls);
   ListView.SetTaskBusy(2, False);
-  Assert.IsTrue(Row(1).ActionButton.Enabled);
+  Assert.IsTrue(Row(1).ActionButton.Available);
   Assert.IsFalse(Row(1).BusyIndicator.Visible);
   Assert.AreEqual(STextActionStart, Row(1).ActionButton.Caption);
 end;

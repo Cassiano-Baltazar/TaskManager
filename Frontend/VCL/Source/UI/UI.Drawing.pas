@@ -11,7 +11,7 @@ function ToColor(Value: TAlphaColor): TColor;
 /// <summary> A filled rectangle with rounded corners and its border inside the bounds. A
 /// transparent colour draws nothing. </summary>
 procedure DrawSurface(DC: HDC; const Bounds: TRect; Radius: Integer; Fill, Border: TAlphaColor;
-  BorderWidth: Integer);
+  BorderWidth: Integer; Dashed: Boolean = False);
 /// <summary> Scales the 24 x 24 grid of the icon to the bounds. </summary>
 procedure DrawIcon(DC: HDC; const Bounds: TRect; const PathData: string; Color: TAlphaColor);
 /// <summary> A status or priority chip, design system section 3.4, scaled to the height of the
@@ -61,7 +61,7 @@ begin
 end;
 
 procedure DrawSurface(DC: HDC; const Bounds: TRect; Radius: Integer; Fill, Border: TAlphaColor;
-  BorderWidth: Integer);
+  BorderWidth: Integer; Dashed: Boolean);
 var
   Graphics: TGPGraphics;
   Path: TGPGraphicsPath;
@@ -84,6 +84,8 @@ begin
     if BorderWidth > 0 then
     begin
       Pen := TGPPen.Create(Cardinal(Border), BorderWidth);
+      if Dashed then
+        Pen.SetDashStyle(DashStyleDash);
       Graphics.DrawPath(Pen, Path);
     end;
   finally

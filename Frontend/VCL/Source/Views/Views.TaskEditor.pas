@@ -198,11 +198,7 @@ begin
   CancelButton.Enabled := not (Activity in [eaSaving, eaMovingBack]);
   SaveButton.Caption := SaveCaptions[Activity = eaSaving];
   MoveBackButton.Caption := MoveBackCaptions[Activity = eaMovingBack];
-  // Not with the theme: a change of color draws at once.
-  LoadingIndicator.IndicatorColor := aicCustom;
-  LoadingIndicator.IndicatorCustomColor := ToColor(ColorPrimary);
-  LoadingIndicator.Visible := Activity = eaLoading;
-  LoadingIndicator.Animate := Activity = eaLoading;
+  ShowSpinning(LoadingIndicator, Activity = eaLoading);
 end;
 
 procedure TTaskEditorView.ShowCounter(const Text: string);

@@ -25,6 +25,24 @@ object HomeView: THomeView
       ShowAccelChar = False
       Transparent = True
     end
+    object ListSegment: TButton
+      Left = 147
+      Top = 6
+      Width = 64
+      Height = 44
+      Caption = 'List'
+      TabOrder = 0
+      OnClick = SegmentClick
+    end
+    object BoardSegment: TButton
+      Left = 211
+      Top = 6
+      Width = 64
+      Height = 44
+      Caption = 'Board'
+      TabOrder = 1
+      OnClick = SegmentClick
+    end
     object UserNameText: TLabel
       Left = 998
       Top = 18
@@ -43,7 +61,7 @@ object HomeView: THomeView
       Width = 96
       Height = 44
       Caption = 'Sign out'
-      TabOrder = 0
+      TabOrder = 2
       OnClick = SignOutClick
     end
   end
@@ -55,6 +73,15 @@ object HomeView: THomeView
     Align = alClient
     TabOrder = 1
   end
+  inline Board: TTaskBoardView
+    Left = 0
+    Top = 56
+    Width = 1366
+    Height = 712
+    Align = alClient
+    TabOrder = 2
+    Visible = False
+  end
   object Scrim: TPanel
     Left = 0
     Top = 0
@@ -62,7 +89,7 @@ object HomeView: THomeView
     Height = 768
     BevelOuter = bvNone
     ShowCaption = False
-    TabOrder = 3
+    TabOrder = 4
     Visible = False
   end
   inline Editor: TTaskEditorView
@@ -70,7 +97,7 @@ object HomeView: THomeView
     Top = 148
     Width = 480
     Height = 472
-    TabOrder = 4
+    TabOrder = 5
     Visible = False
   end
   inline DeleteDialog: TUIDeleteDialog
@@ -78,7 +105,7 @@ object HomeView: THomeView
     Top = 292
     Width = 480
     Height = 184
-    TabOrder = 5
+    TabOrder = 6
     Visible = False
   end
   inline Toast: TUIToast
@@ -86,7 +113,7 @@ object HomeView: THomeView
     Top = 708
     Width = 480
     Height = 44
-    TabOrder = 2
+    TabOrder = 3
     Visible = False
   end
 end

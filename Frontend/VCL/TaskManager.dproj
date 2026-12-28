@@ -70,7 +70,6 @@
         <DelphiCompile Include="$(MainSource)">
             <MainSource>MainSource</MainSource>
         </DelphiCompile>
-        <DCCReference Include="Source\App.ListOnlySettings.pas"/>
         <DCCReference Include="Source\UI\UI.WrapLabel.pas"/>
         <DCCReference Include="Source\UI\UI.IconPath.pas"/>
         <DCCReference Include="Source\UI\UI.Drawing.pas"/>
@@ -130,6 +129,23 @@
         </DCCReference>
         <DCCReference Include="Source\Views\Views.TaskList.pas">
             <Form>TaskListView</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="Source\UI\UI.BoardCard.pas">
+            <Form>UIBoardCard</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="Source\Views\Views.BoardColumn.pas">
+            <Form>BoardColumnView</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="Source\Views\Views.TaskBoardFocus.pas"/>
+        <DCCReference Include="Source\Views\Views.TaskBoardDrag.pas"/>
+        <DCCReference Include="Source\Views\Views.TaskBoard.pas">
+            <Form>TaskBoardView</Form>
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>

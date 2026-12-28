@@ -64,7 +64,8 @@ implementation
 {$R *.dfm}
 
 uses
-  System.Math, System.SysUtils, UI.Theme, UI.Texts, UI.TaskLooks, UI.Drawing, UI.Icons;
+  System.Math, System.SysUtils, UI.Theme, UI.Texts, UI.TaskLooks, UI.Drawing, UI.Icons,
+  UI.Controls;
 
 const
   WidthChipColumn = 112;
@@ -136,14 +137,11 @@ end;
 // The spinner stands where the caption of the status action was.
 procedure TUITaskRow.ShowBusy(Value: Boolean);
 begin
-  ActionButton.Enabled := not Value;
-  EditButton.Enabled := not Value;
-  DeleteButton.Enabled := not Value;
-  // Not with the theme: a change of color draws at once, and then the row has no window yet.
-  BusyIndicator.IndicatorColor := aicCustom;
-  BusyIndicator.IndicatorCustomColor := ToColor(ColorPrimary);
-  BusyIndicator.Visible := Value;
-  BusyIndicator.Animate := Value;
+  // Not disabled, so that they keep the focus.
+  ActionButton.Available := not Value;
+  EditButton.Available := not Value;
+  DeleteButton.Available := not Value;
+  ShowSpinning(BusyIndicator, Value);
   if Value then
     ActionButton.Caption := ''
   else

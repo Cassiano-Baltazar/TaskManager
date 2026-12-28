@@ -68,8 +68,6 @@ type
     [Test]
     procedure ListThatFails_CanBeTriedAgain;
     [Test]
-    procedure RememberedBoard_LoadsTheListAndStaysRemembered;
-    [Test]
     procedure HeldEnter_SubmitsOnceUntilReleased;
     [Test]
     procedure ServerSettings_RefuseAnAddressThatIsNotOne;
@@ -129,8 +127,8 @@ implementation
 
 uses
   System.IOUtils, System.RegularExpressions, System.Generics.Collections, Vcl.StdCtrls,
-  Services.Session,
-  UI.ActivationKey, UI.Texts, App.ListOnlySettings;
+  Services.Session, Services.Settings,
+  UI.ActivationKey, UI.Texts;
 
 const
   LoginAnswer =
@@ -145,7 +143,7 @@ const
 function TTestMainForm.CreateServices: TAppServices;
 begin
   Result.Transport := Transport;
-  Result.Settings := TListOnlySettings.Create(SettingsFile);
+  Result.Settings := TIniSettings.Create(SettingsFile);
   Result.Store := TSessionStore.Create;
   Result.Runner := Runner;
 end;
@@ -170,7 +168,7 @@ begin
   TTestMainForm.Runner := TFakeRunner.Create;
   TTestMainForm.SettingsFile := TPath.Combine(TPath.GetTempPath,
     TPath.GetGUIDFileName + '.ini');
-  TFile.WriteAllText(TTestMainForm.SettingsFile, '[View]'#13#10'Mode=board'#13#10);
+  TFile.WriteAllText(TTestMainForm.SettingsFile, '[View]'#13#10'Mode=list'#13#10);
 end;
 
 procedure TMainFormTests.TearDown;
@@ -386,30 +384,6 @@ begin
   Assert.AreEqual(STextListCountOne, FForm.HomeView.TaskList.Toolbar.CountText.Caption);
 end;
 
-procedure TMainFormTests.RememberedBoard_LoadsTheListAndStaysRemembered;
-var
-  Lists: Integer;
-  Request: string;
-begin
-  Start;
-  Request := '';
-  Lists := 0;
-  FTransport.Handler :=
-    function(Call: THttpRequest): THttpResponse
-    begin
-      if Call.Url.Contains('/tasks') then
-      begin
-        Inc(Lists);
-        Request := Call.Url;
-      end;
-      Result := Answer(Call);
-    end;
-  SignIn;
-  Assert.AreEqual(1, Lists);
-  Assert.IsFalse(Request.Contains('status='), Request);
-  Assert.IsTrue(TFile.ReadAllText(TTestMainForm.SettingsFile).Contains('Mode=board'));
-end;
-
 procedure TMainFormTests.HeldEnter_SubmitsOnceUntilReleased;
 begin
   FLoginStatus := 401;
@@ -509,7 +483,7 @@ begin
   Start;
   SignIn;
   Assert.IsTrue(FForm.ActiveControl = FForm.HomeView.TaskList.Toolbar.SearchInput.Edit);
-  Assert.AreEqual('SignOutButton Edit Combo Combo Combo NewButton ActionButton EditButton ' +
+  Assert.AreEqual('ListSegment BoardSegment SignOutButton Edit Combo Combo Combo NewButton ActionButton EditButton ' +
     'DeleteButton ', TabStops);
 end;
 
@@ -537,14 +511,15 @@ end;
 
 procedure TMainFormTests.EveryForm_HoldsOnlyStandardClassesAndOwnFrames;
 const
-  Forms: array[0..12] of string = ('TMAINFORM', 'TLOGINVIEW', 'THOMEVIEW', 'TTASKLISTVIEW',
+  Forms: array[0..15] of string = ('TMAINFORM', 'TLOGINVIEW', 'THOMEVIEW', 'TTASKLISTVIEW',
     'TUIINPUT', 'TUIBANNER', 'TUITOAST', 'TUISTATEBLOCK', 'TUISELECT', 'TUITASKROW',
-    'TTASKTOOLBARVIEW', 'TTASKEDITORVIEW', 'TUIDELETEDIALOG');
-  Allowed: array[0..23] of string = ('TMainForm', 'TLoginView', 'THomeView', 'TTaskListView',
+    'TTASKTOOLBARVIEW', 'TTASKEDITORVIEW', 'TUIDELETEDIALOG', 'TTASKBOARDVIEW',
+    'TBOARDCOLUMNVIEW', 'TUIBOARDCARD');
+  Allowed: array[0..26] of string = ('TMainForm', 'TLoginView', 'THomeView', 'TTaskListView',
     'TUIInput', 'TUIBanner', 'TUIToast', 'TUIStateBlock', 'TApplicationEvents', 'TScrollBox',
     'TPanel', 'TLabel', 'TButton', 'TPaintBox', 'TEdit', 'TStaticText', 'TTimer',
     'TActivityIndicator', 'TTaskToolbarView', 'TUISelect', 'TUITaskRow', 'TComboBox',
-    'TTaskEditorView', 'TUIDeleteDialog');
+    'TTaskEditorView', 'TUIDeleteDialog', 'TTaskBoardView', 'TBoardColumnView', 'TUIBoardCard');
 var
   Name: string;
   Resource: TResourceStream;

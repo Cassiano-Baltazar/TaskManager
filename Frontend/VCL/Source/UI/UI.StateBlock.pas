@@ -54,14 +54,11 @@ begin
   MessageText.Font.Height := -ScaleValue(FontSizeLabel);
   MessageText.Font.Color := ToColor(ColorTextMuted);
   ShowSpinner(False);
-  Spinner.IndicatorColor := aicCustom;
-  Spinner.IndicatorCustomColor := ToColor(ColorPrimary);
 end;
 
 procedure TUIStateBlock.ShowSpinner(Value: Boolean);
 begin
-  Spinner.Visible := Value;
-  Spinner.Animate := Value;
+  ShowSpinning(Spinner, Value);
 end;
 
 procedure TUIStateBlock.ShowLoading(const Text: string);

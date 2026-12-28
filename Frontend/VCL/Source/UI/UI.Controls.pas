@@ -5,7 +5,7 @@ unit UI.Controls;
 interface
 
 uses
-  System.Types, Winapi.Windows, Vcl.Controls, Vcl.Graphics, Vcl.Forms;
+  System.Types, Winapi.Windows, Vcl.Controls, Vcl.Graphics, Vcl.Forms, Vcl.WinXCtrls;
 
 type
   /// <summary> Places the visible parts one under the other. A hidden part takes no room.
@@ -31,11 +31,16 @@ function WrappedHeight(const Text: string; Font: TFont; Width: Integer): Integer
 procedure RoundCorners(Control: TWinControl; Radius: Integer);
 /// <summary> VCL raises on a focus change to a hidden or disabled control. </summary>
 procedure FocusIfPossible(Control: TWinControl);
+/// <summary> What holds the focus, or a part of it, is about to stand for something else.
+/// </summary>
+procedure TakeFocusFrom(Control: TWinControl);
+/// <summary> Shows a spinner in the primary color, or hides it. </summary>
+procedure ShowSpinning(Indicator: TActivityIndicator; Value: Boolean);
 
 implementation
 
 uses
-  UI.WrapLabel;
+  UI.WrapLabel, UI.Theme, UI.Drawing;
 
 constructor TColumnStack.Create(Left, Top, Width: Integer);
 begin
@@ -93,6 +98,30 @@ begin
     2 * Radius);
   // The window owns the region from here on.
   SetWindowRgn(Control.Handle, Region, True);
+end;
+
+procedure TakeFocusFrom(Control: TWinControl);
+var
+  Form: TCustomForm;
+begin
+  Form := GetParentForm(Control);
+  if (Form <> nil) and (Form.ActiveControl <> nil) and
+    Control.ContainsControl(Form.ActiveControl) then
+    Form.ActiveControl := nil;
+end;
+
+// The color is set only to spin, as each change of it loads every frame again (about 0.1 s), and
+// the custom color first, to load them once. Not with the theme of a screen: the change draws at
+// once, and then the control has no window yet.
+procedure ShowSpinning(Indicator: TActivityIndicator; Value: Boolean);
+begin
+  if Value then
+  begin
+    Indicator.IndicatorCustomColor := ToColor(ColorPrimary);
+    Indicator.IndicatorColor := aicCustom;
+  end;
+  Indicator.Visible := Value;
+  Indicator.Animate := Value;
 end;
 
 // SetFocus of a form that is not on screen raises, while its active control can be chosen.

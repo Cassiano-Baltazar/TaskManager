@@ -26,6 +26,8 @@ type
     FController: ITaskViewController;
     FOnClearing: TNotifyEvent;
     FOnNewTask: TNotifyEvent;
+    FHasStatusFilter: Boolean;
+    procedure SetHasStatusFilter(Value: Boolean);
     procedure ApplyTheme;
     procedure WireParts;
     procedure SetupSelects;
@@ -49,6 +51,8 @@ type
     procedure ShowReloading(Value: Boolean);
     procedure ShowQuery(const SearchText: string; const Query: TTaskQuery; CanClear: Boolean);
     procedure ClearFilters;
+    /// <summary> The board has none: its columns are the statuses. </summary>
+    property HasStatusFilter: Boolean write SetHasStatusFilter;
     /// <summary> Before the filters are cleared. </summary>
     property OnClearing: TNotifyEvent read FOnClearing write FOnClearing;
     property OnNewTask: TNotifyEvent read FOnNewTask write FOnNewTask;
@@ -72,8 +76,15 @@ const
 constructor TTaskToolbarView.Create(AOwner: TComponent);
 begin
   inherited;
+  FHasStatusFilter := True;
   ApplyTheme;
   WireParts;
+end;
+
+procedure TTaskToolbarView.SetHasStatusFilter(Value: Boolean);
+begin
+  FHasStatusFilter := Value;
+  StatusSelect.Visible := Value;
 end;
 
 procedure TTaskToolbarView.ApplyTheme;
@@ -86,8 +97,6 @@ begin
   CountText.Font.Color := ToColor(ColorTextMuted);
   CountText.Caption := '';
   ReloadIndicator.Visible := False;
-  ReloadIndicator.IndicatorColor := aicCustom;
-  ReloadIndicator.IndicatorCustomColor := ToColor(ColorPrimary);
 end;
 
 procedure TTaskToolbarView.WireParts;
@@ -118,7 +127,7 @@ end;
 // Search takes what the selects and New task leave.
 procedure TTaskToolbarView.PlaceFirstRow(AvailableWidth: Integer);
 var
-  Left, Gap: Integer;
+  Left, Gap, SearchWidth: Integer;
 
   procedure PlaceSelect(Select: TUISelect; SelectWidth: Integer);
   begin
@@ -129,11 +138,15 @@ var
 
 begin
   Gap := ScaleValue(Space4);
-  SearchInput.Arrange(AvailableWidth - 2 * ScaleValue(WidthFilterSelect) -
-    ScaleValue(WidthSortSelect) - ScaleValue(WidthNewButton) - 4 * Gap);
+  SearchWidth := AvailableWidth - ScaleValue(WidthFilterSelect) -
+    ScaleValue(WidthSortSelect) - ScaleValue(WidthNewButton) - 3 * Gap;
+  if FHasStatusFilter then
+    Dec(SearchWidth, ScaleValue(WidthFilterSelect) + Gap);
+  SearchInput.Arrange(SearchWidth);
   SearchInput.SetBounds(0, 0, SearchInput.Width, SearchInput.Height);
   Left := SearchInput.Width + Gap;
-  PlaceSelect(StatusSelect, WidthFilterSelect);
+  if FHasStatusFilter then
+    PlaceSelect(StatusSelect, WidthFilterSelect);
   PlaceSelect(PrioritySelect, WidthFilterSelect);
   PlaceSelect(SortSelect, WidthSortSelect);
   NewButton.SetBounds(Left, ScaleValue(HeightSelect - HeightControl),
@@ -187,8 +200,7 @@ end;
 
 procedure TTaskToolbarView.ShowReloading(Value: Boolean);
 begin
-  ReloadIndicator.Visible := Value;
-  ReloadIndicator.Animate := Value;
+  ShowSpinning(ReloadIndicator, Value);
 end;
 
 procedure TTaskToolbarView.ShowQuery(const SearchText: string; const Query: TTaskQuery;

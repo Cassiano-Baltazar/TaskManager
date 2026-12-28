@@ -16,6 +16,8 @@ type
     FFill: TAlphaColor;
     FBorder: TAlphaColor;
     FRadius: Integer;
+    FThickness: Integer;
+    FIsDashed: Boolean;
     FIsBar: Boolean;
     FOpacity: Byte;
     procedure MakeTranslucent;
@@ -26,6 +28,10 @@ type
   public
     /// <summary> A card: a border all around, the radius in units of 96 PPI. </summary>
     procedure SetupCard(Fill, Border: TAlphaColor; Radius: Integer);
+    /// <summary> A card with a border of this thickness, in units of 96 PPI, or a dashed
+    /// one. </summary>
+    procedure SetupOutline(Fill, Border: TAlphaColor; Radius, Thickness: Integer;
+      Dashed: Boolean);
     /// <summary> A bar: a line at the bottom only. </summary>
     procedure SetupBar(Fill, Divider: TAlphaColor);
     /// <summary> A translucent sheet over what is behind it; the alpha of the fill is its
@@ -53,7 +59,15 @@ end;
 
 procedure TPanel.SetupCard(Fill, Border: TAlphaColor; Radius: Integer);
 begin
+  SetupOutline(Fill, Border, Radius, UI.Theme.BorderWidth, False);
+end;
+
+procedure TPanel.SetupOutline(Fill, Border: TAlphaColor; Radius, Thickness: Integer;
+  Dashed: Boolean);
+begin
   FRadius := Radius;
+  FThickness := Thickness;
+  FIsDashed := Dashed;
   FIsBar := False;
   UseFill(Fill, Border);
 end;
@@ -110,7 +124,7 @@ begin
   Canvas.Brush.Color := TControlAccess(Parent).Color;
   Canvas.FillRect(ClientRect);
   DrawSurface(Canvas.Handle, ClientRect, ScaleValue(FRadius), FFill, FBorder,
-    ScaleValue(UI.Theme.BorderWidth));
+    ScaleValue(FThickness), FIsDashed);
 end;
 
 end.

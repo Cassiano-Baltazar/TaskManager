@@ -77,6 +77,9 @@ type
     /// <summary> A new user: nothing left of the last one, and the search ready to be typed in.
     /// </summary>
     procedure StartSession;
+    /// <summary> Another view takes its place: nothing is left to be given back the focus, and
+    /// it opens at the top. </summary>
+    procedure Leave;
     /// <summary> Gives the focus back when a change of the screen took it. </summary>
     procedure RestoreFocus;
   end;
@@ -367,13 +370,18 @@ end;
 
 procedure TTaskListView.StartSession;
 begin
-  FFocus.Forget;
+  Leave;
   // What the last user searched for is not to be undone back.
   Toolbar.ClearSearch;
-  ScrollToTop;
   // A screen that was hidden while the window changed has not been arranged.
   Arrange;
   Toolbar.SearchInput.FocusInput;
+end;
+
+procedure TTaskListView.Leave;
+begin
+  FFocus.Forget;
+  ScrollToTop;
 end;
 
 procedure TTaskListView.RestoreFocus;

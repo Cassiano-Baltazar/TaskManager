@@ -47,8 +47,7 @@ implementation
 {$R *.dfm}
 
 uses
-  System.Math, UI.Theme, UI.Texts, UI.Drawing, UI.ActivationKey, Services.Settings,
-  App.ListOnlySettings;
+  System.Math, UI.Theme, UI.Texts, UI.Drawing, UI.ActivationKey;
 
 const
   // In units of 96 PPI; smaller than this the list and the toolbar do not fit.
@@ -67,18 +66,20 @@ begin
   Views.App := Self;
   Views.Login := LoginView;
   Views.TaskList := HomeView.ListView;
+  Views.Board := HomeView.BoardView;
+  Views.TaskScreen := HomeView.ScreenView;
   Views.DeleteQuestion := HomeView.DeleteQuestion;
   Views.Editor := HomeView.EditorView;
   Views.Notifier := HomeView.Notifier;
   FApp := TAppComposition.Create(Views, CreateServices);
   LoginView.Attach(FApp.Login);
   HomeView.Attach(FApp.TaskList, FApp.TaskActions, FApp.TaskEditor);
+  HomeView.AttachBoard(FApp.TaskScreen, FApp.Board);
 end;
 
 function TMainForm.CreateServices: TAppServices;
 begin
   Result := TAppServices.ForTheDevice;
-  Result.Settings := TListOnlySettings.Create(TIniSettings.DefaultFileName);
 end;
 
 procedure TMainForm.ApplyTheme;
@@ -148,10 +149,11 @@ begin
     TActivationKey.Release;
 end;
 
-// Keys held now are released in another window.
+// Keys held now are released in another window, and so is the button that drags a card.
 procedure TMainForm.ApplicationDeactivate(Sender: TObject);
 begin
   TActivationKey.Release;
+  HomeView.CancelDrag;
 end;
 
 // VCL takes a "|" in a hint for the end of the text; the hint of a task is what its user wrote.

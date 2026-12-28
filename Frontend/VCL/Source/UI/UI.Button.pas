@@ -12,7 +12,8 @@ uses
   Vcl.StdCtrls, Vcl.Graphics, Vcl.Forms;
 
 type
-  TButtonKind = (btPrimary, btSecondary, btDanger, btLink, btIcon, btIconOnDanger);
+  /// <summary> A segment is one half of the view switch and can be the selected one. </summary>
+  TButtonKind = (btPrimary, btSecondary, btDanger, btLink, btIcon, btIconOnDanger, btSegment);
 
   TButton = class(Vcl.StdCtrls.TButton)
   private
@@ -23,6 +24,10 @@ type
     FIsUnavailable: Boolean;
     FIsHovered: Boolean;
     FFocusedBefore: TWinControl;
+    FIsFirstSegment: Boolean;
+    FSelected: Boolean;
+    procedure SetSelected(Value: Boolean);
+    procedure PaintSegment(Canvas: TCanvas; IsHot, HasFocus: Boolean);
     function GetAvailable: Boolean;
     procedure SetAvailable(Value: Boolean);
     function FillColor(IsHot: Boolean): TAlphaColor;
@@ -49,6 +54,11 @@ type
     constructor Create(AOwner: TComponent); override;
     procedure Click; override;
     procedure Setup(Kind: TButtonKind; const Text: string);
+    /// <summary> One half of a pair joined in the middle: rounded on the outer side only.
+    /// </summary>
+    procedure SetupSegment(const Text: string; IsFirst: Boolean);
+    /// <summary> Of a segment. </summary>
+    property Selected: Boolean read FSelected write SetSelected;
     /// <summary> The icon stands before the text. </summary>
     procedure SetupWithIcon(Kind: TButtonKind; const Text, PathData: string);
     /// <summary> Only the icon is painted; the accessible name is the caption. </summary>
@@ -102,6 +112,18 @@ begin
   Invalidate;
 end;
 
+procedure TButton.SetupSegment(const Text: string; IsFirst: Boolean);
+begin
+  FIsFirstSegment := IsFirst;
+  Setup(btSegment, Text);
+end;
+
+procedure TButton.SetSelected(Value: Boolean);
+begin
+  FSelected := Value;
+  Invalidate;
+end;
+
 procedure TButton.SetupIcon(Kind: TButtonKind; const PathData, HintText, AccessibleName: string);
 begin
   FKind := Kind;
@@ -142,17 +164,24 @@ const
     (ColorDanger, ColorDangerHover),
     (TAlphaColors.Null, ColorPrimarySubtle),
     (TAlphaColors.Null, ColorPrimarySubtle),
-    (TAlphaColors.Null, ColorDangerHover));
+    (TAlphaColors.Null, ColorDangerHover),
+    (ColorSurface, ColorPrimarySubtle));
 begin
-  Result := Fills[FKind, IsHot];
+  if FSelected then
+    Result := ColorPrimary
+  else
+    Result := Fills[FKind, IsHot];
 end;
 
 function TButton.ContentColor: TAlphaColor;
 const
   Colors: array[TButtonKind] of TAlphaColor = (ColorOnPrimary, ColorPrimary,
-    ColorOnPrimary, ColorPrimary, ColorTextMuted, ColorOnPrimary);
+    ColorOnPrimary, ColorPrimary, ColorTextMuted, ColorOnPrimary, ColorText);
 begin
-  Result := Colors[FKind];
+  if FSelected then
+    Result := ColorOnPrimary
+  else
+    Result := Colors[FKind];
 end;
 
 // The primary color would not show on the red of the toast.
@@ -170,12 +199,55 @@ begin
   Canvas.FillRect(ClientRect);
 end;
 
+// The inner corners are pushed out of the button, which clips them; the first half draws the
+// line between the two.
+procedure TButton.PaintSegment(Canvas: TCanvas; IsHot, HasFocus: Boolean);
+var
+  Area, Divider: TRect;
+  Radius, Line: Integer;
+begin
+  Area := ClientRect;
+  Radius := ScaleValue(RadiusMd);
+  Line := ScaleValue(UI.Theme.BorderWidth);
+  if FIsFirstSegment then
+    Inc(Area.Right, Radius)
+  else
+    Dec(Area.Left, Radius);
+  DrawSurface(Canvas.Handle, Area, Radius, FillColor(IsHot), ColorBorderStrong, Line);
+  if FIsFirstSegment then
+  begin
+    Divider := ClientRect;
+    Divider.Left := Divider.Right - Line;
+    Canvas.Brush.Color := ToColor(ColorBorderStrong);
+    Canvas.FillRect(Divider);
+  end;
+  if not HasFocus then
+    Exit;
+  Area := ClientRect;
+  if FSelected then
+  begin
+    DrawSurface(Canvas.Handle, Area, Radius, ColorSurface, ColorPrimary,
+      ScaleValue(FocusWidth));
+    Area.Inflate(-2 * ScaleValue(FocusWidth), -2 * ScaleValue(FocusWidth));
+    DrawSurface(Canvas.Handle, Area, Radius - ScaleValue(FocusWidth), ColorPrimary,
+      TAlphaColors.Null, 0);
+  end
+  else
+    DrawSurface(Canvas.Handle, Area, Radius, TAlphaColors.Null, ColorPrimary,
+      ScaleValue(FocusWidth));
+end;
+
 // The ring of a filled button stands at its edge, with a gap inside; the others get a border.
 procedure TButton.PaintSurface(Canvas: TCanvas; IsHot, HasFocus: Boolean);
 var
   Area: TRect;
   Radius: Integer;
 begin
+  if FKind = btSegment then
+  begin
+    PaintSegment(Canvas, IsHot, HasFocus);
+    Exit;
+  end;
   Area := ClientRect;
   Radius := ScaleValue(RadiusMd);
   if HasFocus and (FKind in [btPrimary, btDanger]) then

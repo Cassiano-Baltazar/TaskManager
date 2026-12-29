@@ -1,5 +1,6 @@
-/// <summary> What stands over the task list: search, filters, sorting, New task and the number of
-/// tasks, design system sections 4.2 and 4.3. It only shows and forwards. </summary>
+/// <summary> What stands over the task list: search, filters, sorting, New task, Report and the
+/// number of tasks, design system sections 3.15, 4.2 and 4.3. It only shows and forwards.
+/// </summary>
 unit Views.TaskToolbar;
 
 interface
@@ -15,6 +16,7 @@ type
     PrioritySelect: TUISelect;
     SortSelect: TUISelect;
     NewButton: TButton;
+    ReportButton: TButton;
     ClearButton: TButton;
     CountText: TLabel;
     ReloadIndicator: TActivityIndicator;
@@ -22,10 +24,12 @@ type
     procedure SearchTimerTimer(Sender: TObject);
     procedure ClearClick(Sender: TObject);
     procedure NewClick(Sender: TObject);
+    procedure ReportClick(Sender: TObject);
   private
     FController: ITaskViewController;
     FOnClearing: TNotifyEvent;
     FOnNewTask: TNotifyEvent;
+    FOnReport: TNotifyEvent;
     FHasStatusFilter: Boolean;
     procedure SetHasStatusFilter(Value: Boolean);
     procedure ApplyTheme;
@@ -56,6 +60,7 @@ type
     /// <summary> Before the filters are cleared. </summary>
     property OnClearing: TNotifyEvent read FOnClearing write FOnClearing;
     property OnNewTask: TNotifyEvent read FOnNewTask write FOnNewTask;
+    property OnReport: TNotifyEvent read FOnReport write FOnReport;
   end;
 
 implementation
@@ -93,6 +98,9 @@ begin
   SearchInput.Edit.TextHint := STextListSearchHint;
   ClearButton.Setup(btLink, STextListClearFilters);
   NewButton.SetupWithIcon(btPrimary, STextListNewTask, IconAdd);
+  ReportButton.SetupWithIcon(btSecondary, STextListReport, IconDescription);
+  // Or a second click would act on the screen that the first one opened.
+  ReportButton.CountsOnce := True;
   CountText.Font.Height := -ScaleValue(FontSizeLabel);
   CountText.Font.Color := ToColor(ColorTextMuted);
   CountText.Caption := '';
@@ -110,12 +118,9 @@ end;
 
 procedure TTaskToolbarView.SetupSelects;
 begin
-  StatusSelect.Setup(STextListStatus, [STextListAll, STextStatusTodo, STextStatusDoing,
-    STextStatusDone]);
-  PrioritySelect.Setup(STextListPriority, [STextListAll, STextPriorityLow,
-    STextPriorityMedium, STextPriorityHigh]);
-  SortSelect.Setup(STextListSort, [SortCaption(soNewest), SortCaption(soOldest),
-    SortCaption(soPriorityHigh), SortCaption(soPriorityLow), SortCaption(soDescription)]);
+  StatusSelect.Setup(STextListStatus, StatusFilterCaptions);
+  PrioritySelect.Setup(STextListPriority, PriorityFilterCaptions);
+  SortSelect.Setup(STextListSort, SortCaptions);
 end;
 
 procedure TTaskToolbarView.Attach(const Controller: ITaskViewController);
@@ -153,14 +158,16 @@ begin
     ScaleValue(WidthNewButton), ScaleValue(HeightControl));
 end;
 
-// Clear filters starts the second row and the count ends it.
+// Clear filters starts the second row; Report ends it, under New task, after the count.
 procedure TTaskToolbarView.PlaceSecondRow(AvailableWidth: Integer);
 var
   Top: Integer;
 begin
   Top := ScaleValue(HeightSelect + Space2);
   ClearButton.SetBounds(0, Top, ScaleValue(WidthClearButton), ScaleValue(HeightControl));
-  CountText.SetBounds(AvailableWidth - ScaleValue(WidthCount),
+  ReportButton.SetBounds(AvailableWidth - ScaleValue(WidthNewButton), Top,
+    ScaleValue(WidthNewButton), ScaleValue(HeightControl));
+  CountText.SetBounds(ReportButton.Left - ScaleValue(Space4 + WidthCount),
     Top + ScaleValue((HeightControl - LineHeightLabel) div 2), ScaleValue(WidthCount),
     ScaleValue(LineHeightLabel));
   PlaceSpinner;
@@ -269,6 +276,12 @@ procedure TTaskToolbarView.NewClick(Sender: TObject);
 begin
   if Assigned(FOnNewTask) then
     FOnNewTask(Self);
+end;
+
+procedure TTaskToolbarView.ReportClick(Sender: TObject);
+begin
+  if Assigned(FOnReport) then
+    FOnReport(Self);
 end;
 
 end.

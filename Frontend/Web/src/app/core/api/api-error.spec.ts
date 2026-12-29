@@ -53,4 +53,28 @@ describe('toApiError', () => {
     expect(of('plain text')).toBe('Refused.');
     expect(of({ message: 'From the API.' })).toBe('From the API.');
   });
+
+  const asBytes = (text: string) => new Uint8Array(new TextEncoder().encode(text)).buffer;
+
+  it('reads an error body that arrived as bytes, as a file request receives it', () => {
+    const body = { message: 'Too many tasks.', errors: [{ field: 'search', message: 'Long.' }] };
+    const error = toApiError(
+      new HttpErrorResponse({ status: 422, error: asBytes(JSON.stringify(body)) }),
+    );
+
+    expect(error).toEqual({
+      status: 422,
+      message: 'Too many tasks.',
+      fieldErrors: { search: 'Long.' },
+    });
+  });
+
+  it.each(['', 'Not Found', 'null', '<html></html>'])(
+    'uses the generic text for bytes that are not an error: "%s"',
+    (text) => {
+      const error = toApiError(new HttpErrorResponse({ status: 500, error: asBytes(text) }));
+
+      expect(error.message).toBe(UI_TEXTS['error.generic']);
+    },
+  );
 });

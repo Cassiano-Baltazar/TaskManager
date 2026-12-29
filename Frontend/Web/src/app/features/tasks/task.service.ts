@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../../core/api/api-url';
 import { Task, TaskDraft, TaskPage, TaskStatus } from './task.model';
-import { PAGE_SIZE, SORT_OPTIONS, TaskQuery } from './task-query';
+import { PAGE_SIZE, SORT_OPTIONS, Selection, TaskQuery } from './task-query';
 
 /**
  * The default codec of HttpParams leaves "+" as it is, and the API reads it as a space (contract 4.1).
@@ -22,7 +22,10 @@ export class TaskService {
   private readonly url = `${inject(API_BASE_URL)}/tasks`;
 
   list(query: TaskQuery, pageSize = PAGE_SIZE): Observable<TaskPage> {
-    return this.http.get<TaskPage>(this.url, { params: toParams(query, pageSize) });
+    const params = toFilterParams(query)
+      .set('pageIndex', query.pageIndex)
+      .set('pageSize', pageSize);
+    return this.http.get<TaskPage>(this.url, { params });
   }
 
   get(id: number): Observable<Task> {
@@ -46,20 +49,10 @@ export class TaskService {
   }
 }
 
-function toParams(
-  { search, status, priority, sort, pageIndex }: TaskQuery,
-  pageSize: number,
-): HttpParams {
+/** Search, filters and sort, as the list and the report send them (contract 4.1 and 4.8). */
+export function toFilterParams({ search, status, priority, sort }: Selection): HttpParams {
   const { sortBy, sortDirection } = SORT_OPTIONS[sort];
-  const values = {
-    search,
-    status,
-    priority,
-    sortBy,
-    sortDirection,
-    pageIndex,
-    pageSize,
-  };
+  const values = { search, status, priority, sortBy, sortDirection };
   return Object.entries(values)
     .filter(([, value]) => value !== null && value !== '')
     .reduce(

@@ -25,6 +25,7 @@ type
     FApp: TAppComposition;
     FStarted: Boolean;
     FEscapePressed: Boolean;
+    FIsEscapeHeld: Boolean;
     procedure ApplyTheme;
     procedure SignOutClick(Sender: TObject);
     { IAppView }
@@ -40,6 +41,7 @@ type
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     procedure KeyDown(var Key: Word; var KeyChar: WideChar; Shift: TShiftState); override;
+    procedure KeyUp(var Key: Word; var KeyChar: WideChar; Shift: TShiftState); override;
     /// <summary> Another button lets the capture go, so a drag cannot go on. </summary>
     procedure MouseUp(Button: TMouseButton; Shift: TShiftState; AFormX, AFormY: Single;
       DoClick: Boolean = True); override;
@@ -71,10 +73,12 @@ begin
   Views.DeleteQuestion := HomeView.DeleteView;
   Views.Editor := HomeView.EditorView;
   Views.Notifier := HomeView.Notifier;
+  Views.Report := HomeView.ReportView;
   FApp := TAppComposition.Create(Views, CreateServices);
   LoginView.Attach(FApp.Login);
   HomeView.Attach(FApp.TaskList, FApp.TaskActions, FApp.TaskEditor);
   HomeView.AttachBoard(FApp.TaskScreen, FApp.Board);
+  HomeView.AttachReport(FApp.Report);
 end;
 
 function TMainForm.CreateServices: TAppServices;
@@ -154,12 +158,24 @@ begin
     HomeView.CancelDrag;
 end;
 
+// A held Escape repeats the key-down: only the first counts, or what it closes would be followed
+// by what is under it.
 // While a card is dragged, Escape returns it before it means anything else, and no other key
 // reaches the controls under it.
 procedure TMainForm.KeyDown(var Key: Word; var KeyChar: WideChar; Shift: TShiftState);
 var
   IsTab: Boolean;
 begin
+  if Key = vkEscape then
+  begin
+    if FIsEscapeHeld then
+    begin
+      Key := 0;
+      KeyChar := #0;
+      Exit;
+    end;
+    FIsEscapeHeld := True;
+  end;
   if not HomeView.IsDragging then
   begin
     IsTab := Key = vkTab;
@@ -172,6 +188,14 @@ begin
     HomeView.CancelDrag;
   Key := 0;
   KeyChar := #0;
+end;
+
+// Here and not in KeyReleased, which is not called when a control uses the key.
+procedure TMainForm.KeyUp(var Key: Word; var KeyChar: WideChar; Shift: TShiftState);
+begin
+  if Key = vkEscape then
+    FIsEscapeHeld := False;
+  inherited;
 end;
 
 // Heard only when no control used the key: an open list closes on Escape and keeps it.
@@ -187,6 +211,7 @@ procedure TMainForm.FormDeactivated(Sender: TObject);
 begin
   TActivationKey.Release;
   FEscapePressed := False;
+  FIsEscapeHeld := False;
   HomeView.CancelDrag;
 end;
 

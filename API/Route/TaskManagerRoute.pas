@@ -17,7 +17,7 @@ implementation
 
 uses
   Horse, Horse.GBSwagger, GBSwagger.Model.Types, Horse.Compression, Middlewares, ServiceFactory, ErrorLog,
-  ServerLimits, HealthControl, AuthControl, TaskControl;
+  ServerLimits, HealthControl, AuthControl, TaskControl, TimeZoneControl;
 
 const
   BASE_PATH = '/' + API_NAME + '/v1';
@@ -84,6 +84,7 @@ begin
   THorseGBSwaggerRegister.RegisterPath(THealthControl);
   THorseGBSwaggerRegister.RegisterPath(TAuthControl);
   THorseGBSwaggerRegister.RegisterPath(TTaskControl);
+  THorseGBSwaggerRegister.RegisterPath(TTimeZoneControl);
   GRegistered := True;
 end;
 

@@ -1,12 +1,14 @@
-/// <summary> Select with label, design system section 3.3: the closed field is drawn here, the list
-/// that drops down is the one of the platform, from a combo box kept invisible over the field.
+/// <summary> Select with label and error message, design system section 3.3: the closed field
+/// is drawn here, the list that drops down is the one of the platform, from a combo box kept
+/// invisible over the field.
 /// </summary>
 unit UI.Select;
 
 interface
 
 uses
-  System.Classes, System.UITypes, FMX.Types, FMX.Controls, FMX.Forms, FMX.Objects, FMX.ListBox;
+  System.Classes, System.UITypes, FMX.Types, FMX.Controls, FMX.Forms, FMX.Layouts, FMX.Objects,
+  FMX.ListBox;
 
 type
   TUISelect = class(TFrame)
@@ -15,6 +17,9 @@ type
     ValueText: TText;
     Chevron: TPath;
     Combo: TComboBox;
+    ErrorRow: TLayout;
+    ErrorIcon: TPath;
+    ErrorText: TText;
     procedure ComboChanged(Sender: TObject);
     procedure ComboEntered(Sender: TObject);
     procedure ComboExited(Sender: TObject);
@@ -23,7 +28,11 @@ type
   private
     FOnChanged: TNotifyEvent;
     FOnSubmitKey: TNotifyEvent;
+    FError: string;
+    FHasFocus: Boolean;
     procedure ApplyTheme;
+    procedure SetError(const Value: string);
+    procedure UpdateBorder;
     procedure ShowFocus(Value: Boolean);
     procedure ShowValue;
     function GetItemIndex: Integer;
@@ -32,7 +41,10 @@ type
     constructor Create(AOwner: TComponent); override;
     function QueryInterface(const IID: TGUID; out Obj): HResult; override; stdcall;
     procedure Setup(const Caption: string; const Options: array of string);
+    /// <summary> Gives the frame the height its parts need at this width. </summary>
+    procedure Arrange(AvailableWidth: Single);
     property ItemIndex: Integer read GetItemIndex write SetItemIndex;
+    property Error: string read FError write SetError;
     property OnChanged: TNotifyEvent read FOnChanged write FOnChanged;
     /// <summary> Enter on the closed field, for a form that it submits. </summary>
     property OnSubmitKey: TNotifyEvent read FOnSubmitKey write FOnSubmitKey;
@@ -62,13 +74,15 @@ end;
 
 procedure TUISelect.ApplyTheme;
 begin
+  DisabledOpacity := UI.Theme.DisabledOpacity;
   CaptionText.TextSettings.Font.Size := FontSizeLabel;
   CaptionText.TextSettings.FontColor := ColorText;
   Box.Fill.Color := ColorSurface;
   ValueText.TextSettings.Font.Size := FontSizeBody;
   ValueText.TextSettings.FontColor := ColorText;
   SetIcon(Chevron, IconChevronRight, ColorTextMuted);
-  ShowFocus(False);
+  StyleFieldError(ErrorIcon, ErrorText);
+  UpdateBorder;
 end;
 
 procedure TUISelect.Setup(const Caption: string; const Options: array of string);
@@ -98,16 +112,26 @@ end;
 
 procedure TUISelect.ShowFocus(Value: Boolean);
 begin
-  if Value then
-  begin
-    Box.Stroke.Color := ColorPrimary;
-    Box.Stroke.Thickness := FocusWidth;
-  end
-  else
-  begin
-    Box.Stroke.Color := ColorBorderStrong;
-    Box.Stroke.Thickness := BorderWidth;
-  end;
+  FHasFocus := Value;
+  UpdateBorder;
+end;
+
+procedure TUISelect.UpdateBorder;
+begin
+  ShowFieldBorder(Box, FHasFocus, FError <> '');
+end;
+
+procedure TUISelect.SetError(const Value: string);
+begin
+  FError := Value;
+  ShowFieldErrorText(ErrorRow, ErrorText, Value);
+  UpdateBorder;
+end;
+
+procedure TUISelect.Arrange(AvailableWidth: Single);
+begin
+  SetBounds(Position.X, Position.Y, AvailableWidth, CaptionText.Height + Box.Margins.Top +
+    Box.Height + ArrangeFieldError(ErrorRow, ErrorText, AvailableWidth));
 end;
 
 function TUISelect.GetItemIndex: Integer;

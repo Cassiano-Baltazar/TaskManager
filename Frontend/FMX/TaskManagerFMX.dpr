@@ -61,6 +61,12 @@ uses
   UI.Controls in 'Source\UI\UI.Controls.pas',
   UI.Input in 'Source\UI\UI.Input.pas' {UIInput: TFrame},
   UI.Texts in '..\DelphiShared\Source\UI\UI.Texts.pas',
+  Services.Reports in '..\DelphiShared\Source\Services\Services.Reports.pas',
+  Services.PdfFile in '..\DelphiShared\Source\Services\Services.PdfFile.pas',
+  Services.TimeZone in '..\DelphiShared\Source\Services\Services.TimeZone.pas',
+  Controllers.ReportZones in '..\DelphiShared\Source\Controllers\Controllers.ReportZones.pas',
+  Controllers.TaskReport in '..\DelphiShared\Source\Controllers\Controllers.TaskReport.pas',
+  Views.Report in 'Source\Views\Views.Report.pas' {ReportView: TFrame},
   UI.Theme in '..\DelphiShared\Source\UI\UI.Theme.pas';
 
 {$R *.res}

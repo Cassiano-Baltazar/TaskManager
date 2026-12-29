@@ -14,6 +14,7 @@ uses
   TaskViewTests in 'TaskViewTests.pas',
   MainFormTests in 'MainFormTests.pas',
   BoardViewTests in 'BoardViewTests.pas',
+  ReportViewTests in 'ReportViewTests.pas',
   UI.WrapLabel in '..\Source\UI\UI.WrapLabel.pas',
   UI.IconPath in '..\Source\UI\UI.IconPath.pas',
   UI.Drawing in '..\Source\UI\UI.Drawing.pas',
@@ -37,6 +38,7 @@ uses
   Views.TaskBoardFocus in '..\Source\Views\Views.TaskBoardFocus.pas',
   Views.TaskBoardDrag in '..\Source\Views\Views.TaskBoardDrag.pas',
   Views.TaskBoard in '..\Source\Views\Views.TaskBoard.pas' {TaskBoardView: TFrame},
+  Views.Report in '..\Source\Views\Views.Report.pas' {ReportView: TFrame},
   Views.Home in '..\Source\Views\Views.Home.pas' {HomeView: TFrame},
   Views.Main in '..\Source\Views\Views.Main.pas' {MainForm},
   App.Composition in '..\..\DelphiShared\Source\App.Composition.pas',
@@ -72,6 +74,11 @@ uses
   UI.ActivationKey in '..\..\DelphiShared\Source\UI\UI.ActivationKey.pas',
   UI.Icons in '..\..\DelphiShared\Source\UI\UI.Icons.pas',
   UI.TaskLooks in '..\..\DelphiShared\Source\UI\UI.TaskLooks.pas',
+  Services.Reports in '..\..\DelphiShared\Source\Services\Services.Reports.pas',
+  Services.PdfFile in '..\..\DelphiShared\Source\Services\Services.PdfFile.pas',
+  Services.TimeZone in '..\..\DelphiShared\Source\Services\Services.TimeZone.pas',
+  Controllers.ReportZones in '..\..\DelphiShared\Source\Controllers\Controllers.ReportZones.pas',
+  Controllers.TaskReport in '..\..\DelphiShared\Source\Controllers\Controllers.TaskReport.pas',
   UI.Texts in '..\..\DelphiShared\Source\UI\UI.Texts.pas',
   UI.Theme in '..\..\DelphiShared\Source\UI\UI.Theme.pas';
 

@@ -1,0 +1,165 @@
+<header class="bar">
+  <button
+    #back
+    type="button"
+    class="icon-btn"
+    [title]="texts['action.back']"
+    [attr.aria-label]="texts['action.back']"
+    (click)="leave()"
+  >
+    <app-icon name="arrowBack" />
+  </button>
+  <h1 class="bar__title">{{ texts['report.title'] }}</h1>
+</header>
+
+<main class="scroll">
+  <div class="card">
+    <p class="muted">{{ texts['report.hint'] }}</p>
+
+    <fieldset class="options" [disabled]="report.generating()">
+      <div class="field">
+        <label class="field__label" for="report-search">{{ texts['list.search'] }}</label>
+        <input
+          id="report-search"
+          #search
+          type="search"
+          class="control"
+          autocomplete="off"
+          [class.control--invalid]="report.fieldErrors().search"
+          [attr.aria-invalid]="!!report.fieldErrors().search"
+          [attr.aria-describedby]="report.fieldErrors().search ? 'report-search-error' : null"
+          [maxlength]="searchMaxLength"
+          [placeholder]="texts['list.searchHint']"
+          [ngModel]="report.filters.searchText()"
+          (ngModelChange)="report.setSearch($event)"
+        />
+        <app-field-error id="report-search-error" [message]="report.fieldErrors().search ?? null" />
+      </div>
+
+      <div class="options__pair">
+        <div class="field">
+          <label class="field__label" for="report-status">{{ texts['list.status'] }}</label>
+          <select
+            id="report-status"
+            #status
+            class="control"
+            [class.control--invalid]="report.fieldErrors().status"
+            [attr.aria-invalid]="!!report.fieldErrors().status"
+            [attr.aria-describedby]="report.fieldErrors().status ? 'report-status-error' : null"
+            [ngModel]="report.filters.selection().status"
+            (ngModelChange)="report.setStatus($event)"
+          >
+            <option [ngValue]="null">{{ texts['list.all'] }}</option>
+            @for (option of statuses; track option.value) {
+              <option [ngValue]="option.value">{{ option.label }}</option>
+            }
+          </select>
+          <app-field-error
+            id="report-status-error"
+            [message]="report.fieldErrors().status ?? null"
+          />
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="report-priority">{{ texts['list.priority'] }}</label>
+          <select
+            id="report-priority"
+            #priority
+            class="control"
+            [class.control--invalid]="report.fieldErrors().priority"
+            [attr.aria-invalid]="!!report.fieldErrors().priority"
+            [attr.aria-describedby]="report.fieldErrors().priority ? 'report-priority-error' : null"
+            [ngModel]="report.filters.selection().priority"
+            (ngModelChange)="report.setPriority($event)"
+          >
+            <option [ngValue]="null">{{ texts['list.all'] }}</option>
+            @for (option of priorities; track option.value) {
+              <option [ngValue]="option.value">{{ option.label }}</option>
+            }
+          </select>
+          <app-field-error
+            id="report-priority-error"
+            [message]="report.fieldErrors().priority ?? null"
+          />
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="report-sort">{{ texts['list.sort'] }}</label>
+        <select
+          id="report-sort"
+          #sort
+          class="control"
+          [class.control--invalid]="report.fieldErrors().sort"
+          [attr.aria-invalid]="!!report.fieldErrors().sort"
+          [attr.aria-describedby]="report.fieldErrors().sort ? 'report-sort-error' : null"
+          [ngModel]="report.filters.selection().sort"
+          (ngModelChange)="report.setSort($event)"
+        >
+          @for (option of sorts; track option.value) {
+            <option [ngValue]="option.value">{{ option.label }}</option>
+          }
+        </select>
+        <app-field-error id="report-sort-error" [message]="report.fieldErrors().sort ?? null" />
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="report-zone">{{ texts['report.timeZone'] }}</label>
+        <select
+          id="report-zone"
+          #timeZone
+          class="control"
+          [class.control--invalid]="report.fieldErrors().timeZone"
+          [attr.aria-invalid]="!!report.fieldErrors().timeZone"
+          [attr.aria-describedby]="
+            (report.fieldErrors().timeZone ? 'report-zone-error ' : '') +
+              (report.zoneNotFound() ? 'report-zone-note' : '') || null
+          "
+          [disabled]="report.zonesLoading()"
+          [ngModel]="report.zone()"
+          (ngModelChange)="report.setZone($event)"
+        >
+          @for (option of report.zoneOptions(); track option.name) {
+            <option [value]="option.name">{{ option.label }}</option>
+          }
+        </select>
+        <app-field-error id="report-zone-error" [message]="report.fieldErrors().timeZone ?? null" />
+        @if (report.zoneNotFound()) {
+          <p id="report-zone-note" class="note muted">{{ texts['report.zoneNotFound'] }}</p>
+        }
+      </div>
+    </fieldset>
+
+    @if (report.banner(); as banner) {
+      <app-banner #banner [kind]="banner.kind" [text]="banner.text">
+        @if (banner.pdfUrl) {
+          <a #openPdf class="link" target="_blank" rel="noopener" [href]="banner.pdfUrl">
+            {{ texts['report.openPdf'] }}
+          </a>
+        }
+      </app-banner>
+    }
+
+    <p class="visually-hidden" role="status">
+      {{ report.generating() ? texts['report.generating'] : '' }}
+    </p>
+
+    <div class="actions">
+      @if (report.generating()) {
+        <span class="spinner" aria-hidden="true"></span>
+        <button type="button" class="btn btn--secondary" (click)="report.cancel()">
+          {{ texts['report.cancel'] }}
+        </button>
+      }
+      <button
+        #generate
+        type="button"
+        class="btn btn--primary actions__generate"
+        [attr.aria-disabled]="report.generating()"
+        (click)="pressGenerate($event)"
+      >
+        {{ texts[report.generating() ? 'report.generating' : 'report.generate'] }}
+      </button>
+    </div>
+  </div>
+</main>

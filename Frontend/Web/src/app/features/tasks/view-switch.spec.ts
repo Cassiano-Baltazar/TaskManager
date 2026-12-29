@@ -4,6 +4,8 @@ import { ViewSwitch } from './view-switch';
 
 describe('ViewSwitch', () => {
   beforeEach(() => localStorage.clear());
+  // Specs share the storage: what stays here would fail the ones that expect it empty.
+  afterEach(() => localStorage.clear());
 
   it('is a named group of two buttons that says which one is pressed', async () => {
     TestBed.configureTestingModule({ providers: [ViewMode] });

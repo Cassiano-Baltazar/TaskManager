@@ -2,11 +2,11 @@
 
 .toolbar {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto auto minmax(0, 1fr);
   grid-template-areas:
-    'search search'
-    'toggle count'
-    'filters filters';
+    'search search search'
+    'toggle report count'
+    'filters filters filters';
   align-items: center;
   gap: var(--space-3);
 
@@ -30,6 +30,10 @@
     }
   }
 
+  &__report-icon {
+    grid-area: report;
+  }
+
   &__count {
     display: flex;
     grid-area: count;
@@ -38,7 +42,8 @@
     gap: var(--space-2);
   }
 
-  &__new {
+  &__new,
+  &__report {
     display: none;
   }
 
@@ -52,12 +57,13 @@
     grid-template-columns: 1fr var(--width-select) var(--width-select) var(--width-sort) auto;
     grid-template-areas:
       'search status priority sort new'
-      'clear clear count count count';
+      'clear clear count count report';
     align-items: end;
     row-gap: var(--space-2);
     column-gap: var(--space-4);
 
-    &__toggle {
+    &__toggle,
+    &__report-icon {
       display: none;
     }
 
@@ -83,9 +89,19 @@
       justify-self: start;
     }
 
-    &__new {
+    &__new,
+    &__report {
       display: inline-flex;
+      width: var(--width-toolbar-action);
+      justify-self: end;
+    }
+
+    &__new {
       grid-area: new;
+    }
+
+    &__report {
+      grid-area: report;
     }
 
     &__count {
@@ -97,7 +113,7 @@
       grid-template-columns: 1fr var(--width-select) var(--width-sort) auto;
       grid-template-areas:
         'search priority sort new'
-        'clear count count count';
+        'clear count count report';
     }
   }
 }

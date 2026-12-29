@@ -26,8 +26,8 @@ type
     function Read(var Buffer; Count: Longint): Longint; override;
     function Write(const Buffer; Count: Longint): Longint; override;
     function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
-    /// <summary> The bytes as received, decoded as UTF-8. </summary>
-    function Text: string;
+    /// <summary> A copy of what was taken in. </summary>
+    function ReceivedBytes: TBytes;
   end;
 
   /// <summary> Cancels the call that takes longer than the deadline, also while its headers or
@@ -82,9 +82,9 @@ begin
   Result := FContent.Seek(Offset, Origin);
 end;
 
-function TLimitedStream.Text: string;
+function TLimitedStream.ReceivedBytes: TBytes;
 begin
-  Result := TEncoding.UTF8.GetString(FContent.Bytes, 0, FContent.Size);
+  Result := Copy(FContent.Bytes, 0, FContent.Size);
 end;
 
 constructor TCallDeadline.Create(const Cancel: TProc; DeadlineMs: Integer);

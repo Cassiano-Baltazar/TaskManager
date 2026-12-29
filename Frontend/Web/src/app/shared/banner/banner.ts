@@ -4,7 +4,7 @@ import { Icon } from '../icon/icon';
 @Component({
   selector: 'app-banner',
   imports: [Icon],
-  template: `<app-icon [name]="kind()" /> <span>{{ text() }}</span>`,
+  template: `<app-icon [name]="kind()" /> <span>{{ text() }}</span> <ng-content />`,
   styles: `
     :host {
       display: flex;

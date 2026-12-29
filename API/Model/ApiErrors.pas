@@ -48,6 +48,9 @@ type
 
   EConflict = class(EApiError);
 
+  // A valid request whose result cannot be produced.
+  EUnprocessable = class(EApiError);
+
 implementation
 
 constructor TFieldError.Create(const AField, AMessage: string);

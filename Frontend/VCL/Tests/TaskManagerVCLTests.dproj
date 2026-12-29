@@ -52,6 +52,7 @@
         <DCCReference Include="TaskViewTests.pas"/>
         <DCCReference Include="MainFormTests.pas"/>
         <DCCReference Include="BoardViewTests.pas"/>
+        <DCCReference Include="ReportViewTests.pas"/>
         <DCCReference Include="..\Source\UI\UI.WrapLabel.pas"/>
         <DCCReference Include="..\Source\UI\UI.IconPath.pas"/>
         <DCCReference Include="..\Source\UI\UI.Drawing.pas"/>
@@ -131,6 +132,11 @@
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
+        <DCCReference Include="..\Source\Views\Views.Report.pas">
+            <Form>ReportView</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="..\Source\Views\Views.Home.pas">
             <Form>HomeView</Form>
             <FormType>dfm</FormType>
@@ -173,6 +179,11 @@
         <DCCReference Include="..\..\DelphiShared\Source\UI\UI.ActivationKey.pas"/>
         <DCCReference Include="..\..\DelphiShared\Source\UI\UI.Icons.pas"/>
         <DCCReference Include="..\..\DelphiShared\Source\UI\UI.TaskLooks.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Services\Services.Reports.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Services\Services.PdfFile.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Services\Services.TimeZone.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Controllers\Controllers.ReportZones.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Controllers\Controllers.TaskReport.pas"/>
         <DCCReference Include="..\..\DelphiShared\Source\UI\UI.Texts.pas"/>
         <DCCReference Include="..\..\DelphiShared\Source\UI\UI.Theme.pas"/>
         <BuildConfiguration Include="Base">

@@ -8,6 +8,8 @@ describe('ViewMode', () => {
   };
 
   beforeEach(() => localStorage.clear());
+  // Specs share the storage: what stays here would fail the ones that expect it empty.
+  afterEach(() => localStorage.clear());
   afterEach(() => vi.restoreAllMocks());
 
   it('is the list by default, and writes nothing', () => {

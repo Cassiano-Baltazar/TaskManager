@@ -6,7 +6,8 @@ interface
 uses
   Controllers.App, Controllers.Login, Controllers.TaskList, Controllers.TaskActions,
   Controllers.TaskEditor, Controllers.TaskBoard, Controllers.TaskScreen, Controllers.Messages,
-  Services.Api, Services.Background, Services.Http, Services.Session, Services.Settings;
+  Controllers.TaskReport, Controllers.TaskFilters, Services.Api, Services.Background,
+  Services.Http, Services.Session, Services.Settings, Services.PdfFile, Services.TimeZone;
 
 type
   /// <summary> The screens the controllers drive. </summary>
@@ -19,6 +20,8 @@ type
     DeleteQuestion: IDeleteView;
     Editor: ITaskEditorView;
     Notifier: INotifier;
+    /// <summary> Nil only in a test that does not look at the report. </summary>
+    Report: IReportView;
   end;
 
   /// <summary> What reaches outside the app, so that a test can stand in for it. </summary>
@@ -27,6 +30,8 @@ type
     Settings: ISettings;
     Store: ISessionStore;
     Runner: IBackgroundRunner;
+    ReportFiles: IReportFiles;
+    DeviceZone: IDeviceTimeZone;
     class function ForTheDevice: TAppServices; static;
   end;
 
@@ -42,8 +47,12 @@ type
     FTaskScreen: ITaskScreenController;
     FTaskActions: ITaskActionsController;
     FTaskEditor: ITaskEditorController;
+    FReport: ITaskReportController;
     procedure ComposeTasks(const Api: IApiClient; const Views: TAppViews;
-      const Settings: ISettings);
+      const Services: TAppServices);
+    procedure ComposeReport(const Api: IApiClient; const Views: TAppViews;
+      const Services: TAppServices; const ScreenFilters: ITaskFilters);
+    procedure DeleteOldReports(const Files: IReportFiles);
   public
     constructor Create(const Views: TAppViews; const Services: TAppServices);
     destructor Destroy; override;
@@ -54,13 +63,14 @@ type
     property TaskScreen: ITaskScreenController read FTaskScreen;
     property TaskActions: ITaskActionsController read FTaskActions;
     property TaskEditor: ITaskEditorController read FTaskEditor;
+    property Report: ITaskReportController read FReport;
   end;
 
 implementation
 
 uses
-  Services.Http.Net, Services.Auth, Services.Tasks, Controllers.Screens, Controllers.TaskChanges,
-  Controllers.TaskFilters;
+  Services.Http.Net, Services.Auth, Services.Tasks, Services.Reports, Controllers.Screens,
+  Controllers.TaskChanges;
 
 const
   // Android blocks plain HTTP in a Release build (contract 2.8).
@@ -72,6 +82,8 @@ begin
   Result.Settings := TIniSettings.Create(TIniSettings.DefaultFileName);
   Result.Store := TSessionStore.Create;
   Result.Runner := TBackgroundRunner.Create;
+  Result.ReportFiles := TReportFiles.Create(TReportFiles.DefaultFolder);
+  Result.DeviceZone := TDeviceTimeZone.Create;
 end;
 
 constructor TAppComposition.Create(const Views: TAppViews; const Services: TAppServices);
@@ -89,13 +101,14 @@ begin
   FLogin.Attach(Views.Login);
   FApp := TAppController.Create(FStore, Auth, FRunner, FLogin);
   FApp.Attach(Views.App);
-  ComposeTasks(Api, Views, Services.Settings);
+  ComposeTasks(Api, Views, Services);
+  DeleteOldReports(Services.ReportFiles);
 end;
 
 // The list and the board share the filters and what is being sent; a change of a task goes
 // through the screen, to the view on it.
 procedure TAppComposition.ComposeTasks(const Api: IApiClient; const Views: TAppViews;
-  const Settings: ISettings);
+  const Services: TAppServices);
 var
   Service: ITaskService;
   Filters: ITaskFilters;
@@ -108,7 +121,8 @@ begin
   FTaskList.Attach(Views.TaskList);
   FBoard := TTaskBoardController.Create(Service, FRunner, Views.Notifier, Filters, Sending);
   FBoard.Attach(Views.Board);
-  FTaskScreen := TTaskScreenController.Create(FTaskList, FBoard, Filters, Sending, Settings);
+  FTaskScreen := TTaskScreenController.Create(FTaskList, FBoard, Filters, Sending,
+    Services.Settings);
   FTaskScreen.Attach(Views.TaskScreen);
   FTaskActions := TTaskActionsController.Create(Service, FRunner, Views.Notifier, FTaskScreen);
   FTaskActions.Attach(Views.DeleteQuestion);
@@ -118,6 +132,30 @@ begin
   FApp.Follow(FTaskScreen as ISignedInScreen);
   FApp.Follow(FTaskActions);
   FApp.Follow(FTaskEditor);
+  ComposeReport(Api, Views, Services, Filters);
+end;
+
+procedure TAppComposition.ComposeReport(const Api: IApiClient; const Views: TAppViews;
+  const Services: TAppServices; const ScreenFilters: ITaskFilters);
+var
+  Report: TReportServices;
+begin
+  Report.Reports := TReportService.Create(Api);
+  Report.Files := Services.ReportFiles;
+  Report.DeviceZone := Services.DeviceZone;
+  FReport := TTaskReportController.Create(Report, FRunner, Views.Notifier, ScreenFilters);
+  FReport.Attach(Views.Report);
+  FApp.Follow(FReport);
+end;
+
+// At the start of the app too, for a user who never generates another report.
+procedure TAppComposition.DeleteOldReports(const Files: IReportFiles);
+begin
+  FRunner.Run(
+    procedure
+    begin
+      Files.DeleteOld;
+    end, nil);
 end;
 
 // Calls still running are waited for, so that no task is left for finalization. Ending the
@@ -127,6 +165,7 @@ destructor TAppComposition.Destroy;
 begin
   FLogin.Detach;
   FApp.Detach;
+  FReport.Detach;
   FTaskEditor.Detach;
   FTaskActions.Detach;
   FTaskScreen.Detach;

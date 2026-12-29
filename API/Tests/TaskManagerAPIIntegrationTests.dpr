@@ -17,6 +17,8 @@ uses
   IntegrationContext in 'Integration\IntegrationContext.pas',
   AuthHttpTests in 'Integration\AuthHttpTests.pas',
   TaskHttpTests in 'Integration\TaskHttpTests.pas',
+  ReportHttpTests in 'Integration\ReportHttpTests.pas',
+  PdfReading in 'PdfReading.pas',
   ServerLimits in '..\Config\ServerLimits.pas',
   AppConfig in '..\Config\AppConfig.pas',
   WinCrypto in '..\Security\WinCrypto.pas',

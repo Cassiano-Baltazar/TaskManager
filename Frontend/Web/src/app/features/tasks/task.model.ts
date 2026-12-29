@@ -60,6 +60,10 @@ export const PRIORITY_LOOK: Record<TaskPriority, EnumLook> = {
 export const STATUSES = [TaskStatus.ToDo, TaskStatus.Doing, TaskStatus.Done] as const;
 export const PRIORITIES = [TaskPriority.Low, TaskPriority.Medium, TaskPriority.High] as const;
 
+/** The options of the selects, in the order of the screens. */
+export const STATUS_OPTIONS = STATUSES.map((value) => ({ value, ...STATUS_LOOK[value] }));
+export const PRIORITY_OPTIONS = PRIORITIES.map((value) => ({ value, ...PRIORITY_LOOK[value] }));
+
 /** The one step offered on a task in the list; Move back is in the editor and the board (contract 3.4). */
 export const STATUS_ACTION: Record<
   TaskStatus,

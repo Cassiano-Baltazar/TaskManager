@@ -107,6 +107,18 @@ const
   STextBoardEmptyColumn = 'No tasks';
   STextBoardDropRefused = 'Move to Doing first.';
 
+  STextListReport = 'Report';
+  STextReportTitle = 'Task report';
+  STextReportHint = 'One PDF with every task that matches, up to 1000.';
+  STextReportTimeZone = 'Time zone';
+  STextReportZoneOption = '{zone} (UTC{offset})';
+  STextReportZoneNotFound = 'Your time zone was not found. Choose it in the list.';
+  STextReportGenerate = 'Generate PDF';
+  STextReportGenerating = 'Generating...';
+  STextReportCancel = 'Cancel';
+  STextReportNoViewer = 'No app on this device can open a PDF. Install a PDF viewer and try again.';
+  STextToastReport = 'Report generated.';
+
 implementation
 
 end.

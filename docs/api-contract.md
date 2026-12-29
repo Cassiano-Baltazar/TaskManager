@@ -1,6 +1,6 @@
 # TaskManager API contract
 
-- **Status:** Accepted by the user on 2026-12-26
+- **Status:** Accepted by the user on 2026-12-26; report (sections 4.8 and 4.9) added on 2026-12-28, decision 0012
 - **Date:** 2026-12-26
 - **Owner:** `taskmanager-architect`
 
@@ -19,20 +19,24 @@ every client; a phone uses the PC's LAN address.
 | POST | `/auth/logout` | public (refresh token in the body) | 204 | 400, 500 |
 | GET | `/health` | public | 200 | - |
 | GET | `/tasks` | Bearer | 200 | 400, 401, 500 |
+| GET | `/tasks/report` | Bearer | 200 (PDF) | 400, 401, 422, 500 |
 | GET | `/tasks/{id}` | Bearer | 200 | 400, 401, 404, 500 |
 | POST | `/tasks` | Bearer | 201 | 400, 401, 500 |
 | PUT | `/tasks/{id}` | Bearer | 200 | 400, 401, 404, 500 |
 | PATCH | `/tasks/{id}/status` | Bearer | 200 | 400, 401, 404, 409, 500 |
 | DELETE | `/tasks/{id}` | Bearer | 204 | 400, 401, 404, 500 |
+| GET | `/time-zones` | Bearer | 200 | 401, 500 |
 
 Swagger is public and outside the base path, as today: `/TaskManagerAPI/swagger/index.html` and
 `/TaskManagerAPI/swagger/index.json`.
 
 Conventions:
 
-- JSON in UTF-8, camelCase names. Requests with a body send `Content-Type: application/json`.
+- JSON in UTF-8, camelCase names. Requests with a body send `Content-Type: application/json`. The only answer that is not
+  JSON is the PDF of `GET /tasks/report`; its errors are JSON like all others.
 - A single resource is returned directly; a list has `data` plus the paging fields. Success is told by the HTTP status.
-- On the Bearer endpoints, checks run in this order: token (401), input (400), existence (404), status rule (409).
+- On the Bearer endpoints, checks run in this order: token (401), input (400), existence (404), status rule (409) or
+  report limit (422).
   One exception: malformed JSON is refused with 400 before the token is checked, because the JSON middleware runs first.
 - Any endpoint answers 413 when the request declares a body above 1 MB, before every other check. 400 comes first only
   when the URL has unescaped control characters or is not valid UTF-8: `Request URL is not valid.`
@@ -265,7 +269,8 @@ Windows has no such restriction.
 | 1 | Doing | Medium |
 | 2 | Done | High |
 
-The API sends and receives the numbers; the labels belong to the clients.
+The API sends and receives the numbers; the labels belong to the clients. The exception is the report (section 4.8): the
+API writes these labels in the PDF.
 
 ### 3.4 Status rules
 
@@ -293,7 +298,7 @@ forward or back, so To do never goes straight to Done:
 ### 3.5 Dates
 
 - Every date is ISO 8601 in **UTC** with milliseconds and `Z`: `2026-12-26T17:30:00.000Z`. Clients convert to local time
-  only to display it. No request contains a date.
+  only to display it. No request contains a date. In the report (section 4.8) the API converts them, to the zone asked for.
 - `CREATED` and `FINISHED` come from `GETUTCDATE()`. The old API stored local time and labelled it `Z`; those rows are not
   converted, the development database is recreated.
 
@@ -406,6 +411,59 @@ Same body and same rules as `POST`; both fields are required. 200 with the updat
 
 200 with `{ "status": "ok" }`. It only says that the API is answering; it does not test the database.
 
+### 4.8 GET /tasks/report
+
+A PDF with every task that matches, without paging (decision 0012). Its content and look are in `docs/design-system.md`,
+section 4.11.
+
+| Parameter | Type | Default | Rule |
+|---|---|---|---|
+| `search`, `status`, `priority`, `sortBy`, `sortDirection` | | | exactly as in section 4.1, tie-breaker included |
+| `timeZone` | string | `UTC` | a name of `GET /time-zones` (section 4.9), written exactly as there |
+
+`GET /tasks/report?status=2&sortBy=priority&sortDirection=desc&timeZone=America%2FSao_Paulo` returns 200 with the bytes of
+the PDF and these headers:
+
+| Header | Value |
+|---|---|
+| `Content-Type` | `application/pdf` |
+| `Content-Disposition` | `inline; filename="tasks-20261228-1405.pdf"`, the generation time in the zone of the report |
+| `Cache-Control` | `no-store` |
+
+- **Limit: 1000 tasks.** Above it the answer is 422 (section 6) and no PDF; the report is never cut.
+- No matching task is not an error: 200, with a PDF that says so.
+- The rows, the totals and the check of the limit come from the same single read, so they always agree.
+- `timeZone` applies to every date of the PDF. Each date gets the offset its zone had at that moment, daylight saving
+  included. An empty value counts as not sent; an unknown name gives 400.
+- `pageIndex` and `pageSize` are unknown parameters here, so they are ignored.
+- The user name in the PDF is the `name` claim of the access token.
+- Sorting labels in the PDF: `Newest first`, `Oldest first`, `Priority: high to low`, `Priority: low to high`,
+  `Description: A to Z`, `Description: Z to A`.
+- Text typed by users is printed as it is, right-to-left text included. A character the font lacks, such as an emoji, shows
+  as a box. Control characters, line separators and the invisible marks that change the direction of the text become
+  spaces.
+- Clients do not read `Content-Disposition`: each one names its own file. So CORS exposes no extra header.
+- `report` is not an id: `PUT` and `DELETE` on this path get the plain text 405 of section 6.
+
+### 4.9 GET /time-zones
+
+The time zones a report can use, sorted by name, for the clients to offer. No parameters.
+
+```json
+{
+  "data": [
+    { "name": "America/Sao_Paulo", "offset": "-03:00" },
+    { "name": "UTC", "offset": "+00:00" }
+  ]
+}
+```
+
+- `name` is an IANA name: the geographic ones (`Africa/` to `Pacific/`) that the Windows of the API knows, old spellings
+  included (`Asia/Calcutta` and `Asia/Kolkata`), and `UTC`. About 480 entries.
+- `offset` is the one at the moment of the request, `+HH:MM` or `-HH:MM`. It is only for display: a report uses the
+  offset of each date.
+- A client selects the zone of its device when the list has it, otherwise `UTC`, and says so.
+
 ## 5. Validation
 
 | Input | Rule | Field message |
@@ -428,6 +486,7 @@ Same body and same rules as `POST`; both fields are required. 200 with the updat
 | `sortDirection` | `asc`, `desc` | `Sort direction must be asc or desc.` |
 | `pageIndex` | 1 to 1,000,000 | `Page index must be between 1 and 1000000.` |
 | `pageSize` | 1 to 100 | `Page size must be between 1 and 100.` |
+| `timeZone` | a name of `GET /time-zones` | `Time zone is not known.` |
 
 - `description` is trimmed before it is checked and saved. Length is counted in UTF-16 units, which is what Delphi
   `Length` and JavaScript `length` return.
@@ -491,6 +550,16 @@ If other users change the status while the request runs, three times in a row, t
 
 ```json
 { "success": false, "message": "Request body is too large.", "errors": [] }
+```
+
+**422**, a report with more than 1000 tasks:
+
+```json
+{
+  "success": false,
+  "message": "The report is limited to 1000 tasks. Use the search or the filters to narrow it down, and try again.",
+  "errors": []
+}
 ```
 
 **500**, including a database failure. The details go to the log only:
@@ -631,18 +700,34 @@ Checked on 2026-12-26 by reading the public source of each library at its latest
 | The logs have no bodies, tokens or passwords; compressed responses are read by `THTTPClient`; 40 logins and 95 lists in parallel all succeed | integration tests and both reviews |
 | The test vector, and about 125 ms per hash on this PC | computed with Windows CNG and with Node.js: same result |
 
+Checked on 2026-12-28 for the report (sections 4.8 and 4.9), on Windows 11 with small programs outside the repository:
+
+| Verified | How |
+|---|---|
+| Horse prefers `/tasks/report` over `/tasks/{id}`, whichever is registered first; `PUT` and `DELETE` on it give 405 | `horse` 95d29f0, run on 127.0.0.1 |
+| Binary bytes sent with `Send(TBytes)` arrive intact, and `horse-compression` leaves them alone | same program |
+| `mormot.ui.pdf` needs no printer and no desktop: 1000 rows took under 60 ms and gave about 95 KB in a window station that is not interactive, like that of a service | `mORMot2` 8b73f95, Win64 |
+| 32 threads generating at the same time, 1280 reports of 1000 rows: no error, no leaked GDI handle | same program |
+| Hebrew and Arabic come out in the right order and joined, with `UseUniscribe`; emoji, Chinese, Hindi and Thai come out as boxes with Arial | pages read by eye |
+| With `NO_USE_PDFSECURITY` and `ZLIBRTL` defined, `mormot.ui.pdf` compiles for Win32 and Win64 without the binaries that mORMot2 distributes apart from its repository | compiled from a copy without them |
+| `icu.dll` gives the IANA name of the zone of the machine, in 32 and 64 bits, but its rules are of 2021: 21 of 483 zones had a wrong offset in 2026. The rules of Win32, updated by Windows Update, had 7, through old name mappings (such as `America/Chihuahua` and `Asia/Almaty`), and lacked `Antarctica/Troll` | each zone compared with the 2026b data in Node.js |
+| Edge blocks a tab opened 8 seconds after the click, and allows it after half a second | Playwright, with popup blocking on |
+| `EL_SecureFileSharing` adds the `FileProvider`, with the cache folder, to the Android package, and no new permission | built the APK from a copy of the FMX client |
+| Android opens the PDF through the `FileProvider`, and a phone without a viewer is told apart | the FMX client on the Android 14 emulator |
+
 | Assumed | Check when |
 |---|---|
+| The API generates reports as a real Windows service (session 0) as it does in the test above | installing the service |
 | Android blocks cleartext in a Release build, for the HTTP client of Delphi too (Android documentation) | first Release build on a phone |
 
 New library: `horse-jwt` (with `delphi-jose-jwt`), for the token. `Horse.BasicAuthentication` is removed, and `horse-cors`
-is not added.
+is not added. For the report: `mORMot2` (`mormot.ui.pdf`), in the API only.
 
 ## 10. Out of scope
 
 Refresh token rotation, revoking an access token before its `exp`, a list of open sessions, "sign out everywhere", roles,
 user management, password change, task owners, login attempt limits (anyone who reaches the port can keep guessing
-passwords), edit conflict detection.
+passwords), edit conflict detection. For the report: charts, CSV or Excel, e-mail, filter by period.
 
 HTTPS is not configured in the API: over plain HTTP the password and the tokens can be read on the network, so any use
 outside a development network needs a TLS proxy in front of the API. The proxy must also limit the total time and the

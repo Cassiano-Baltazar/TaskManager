@@ -48,21 +48,21 @@ object TaskToolbarView: TTaskToolbarView
     Size.Width = 160.000000000000000000
     Size.Height = 68.000000000000000000
     Size.PlatformDefault = False
-    TabOrder = 2
+    TabOrder = 3
   end
   inline PrioritySelect: TUISelect
     Position.X = 808.000000000000000000
     Size.Width = 160.000000000000000000
     Size.Height = 68.000000000000000000
     Size.PlatformDefault = False
-    TabOrder = 3
+    TabOrder = 4
   end
   inline SortSelect: TUISelect
     Position.X = 980.000000000000000000
     Size.Width = 220.000000000000000000
     Size.Height = 68.000000000000000000
     Size.PlatformDefault = False
-    TabOrder = 4
+    TabOrder = 5
     inherited CaptionText: TText
       Size.Width = 220.000000000000000000
     end
@@ -86,7 +86,7 @@ object TaskToolbarView: TTaskToolbarView
     Size.Width = 120.000000000000000000
     Size.Height = 44.000000000000000000
     Size.PlatformDefault = False
-    TabOrder = 6
+    TabOrder = 8
     OnClick = ClearClick
     inherited Surface: TRectangle
       Fill.Color = claWhite
@@ -105,7 +105,7 @@ object TaskToolbarView: TTaskToolbarView
     Size.Width = 136.000000000000000000
     Size.Height = 44.000000000000000000
     Size.PlatformDefault = False
-    TabOrder = 5
+    TabOrder = 6
     OnClick = NewClick
     inherited Surface: TRectangle
       Size.Width = 136.000000000000000000
@@ -113,6 +113,44 @@ object TaskToolbarView: TTaskToolbarView
     inherited CaptionText: TText
       Size.Width = 136.000000000000000000
       Text = 'New task'
+    end
+  end
+  inline ReportButton: TUIButton
+    Cursor = crHandPoint
+    Position.X = 1064.000000000000000000
+    Position.Y = 72.000000000000000000
+    Size.Width = 136.000000000000000000
+    Size.Height = 44.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 7
+    OnClick = ReportClick
+    inherited Surface: TRectangle
+      Fill.Color = claWhite
+      Size.Width = 136.000000000000000000
+    end
+    inherited CaptionText: TText
+      Size.Width = 136.000000000000000000
+      Text = 'Report'
+      TextSettings.FontColor = xFF1D4ED8
+    end
+  end
+  inline ReportIconButton: TUIButton
+    Cursor = crHandPoint
+    Position.X = 148.000000000000000000
+    Position.Y = 80.000000000000000000
+    Size.Width = 44.000000000000000000
+    Size.Height = 44.000000000000000000
+    Size.PlatformDefault = False
+    Visible = False
+    TabOrder = 2
+    OnClick = ReportClick
+    inherited Surface: TRectangle
+      Fill.Color = claWhite
+      Size.Width = 44.000000000000000000
+    end
+    inherited CaptionText: TText
+      Size.Width = 44.000000000000000000
+      Text = ''
     end
   end
   object CountText: TText

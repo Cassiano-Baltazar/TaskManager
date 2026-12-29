@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the FileProvider may give a URI for: only the reports, in the private cache of the app.
+     It takes the place of the file Delphi generates, which would cover every folder of the app. -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="reports" path="TaskManager/" />
+</paths>

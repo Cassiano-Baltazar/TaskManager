@@ -30,7 +30,17 @@ type
     function SameSelection(const Other: TTaskQuery): Boolean;
     /// <summary> The parameters of GET /tasks, starting with "?". </summary>
     function ToQueryString: string;
+    /// <summary> The sorting and the filters, without the page, starting with "?": what the
+    /// report takes too (contract 4.8). </summary>
+    function SelectionQueryString: string;
+  private
+    function SortParameters: string;
+    function FilterParameters: string;
   end;
+
+/// <summary> Percent-encodes everything but the unreserved characters: the API reads "+" as a
+/// space. </summary>
+function EncodedQueryValue(const Value: string): string;
 
 implementation
 
@@ -64,8 +74,7 @@ begin
     (Priority = Other.Priority) and (Sort = Other.Sort);
 end;
 
-// Percent-encodes everything but the unreserved characters: the API reads "+" as a space.
-function Encoded(const Value: string): string;
+function EncodedQueryValue(const Value: string): string;
 const
   Unreserved = ['A'..'Z', 'a'..'z', '0'..'9', '-', '.', '_', '~'];
 var
@@ -79,20 +88,35 @@ begin
       Result := Result + '%' + IntToHex(Code, 2);
 end;
 
-function TTaskQuery.ToQueryString: string;
+function TTaskQuery.SortParameters: string;
 const
   SortFields: array[TSortOption] of string =
     ('created', 'created', 'priority', 'priority', 'description');
   SortDirections: array[TSortOption] of string = ('desc', 'asc', 'desc', 'asc', 'asc');
 begin
-  Result := Format('?sortBy=%s&sortDirection=%s&pageIndex=%d&pageSize=%d',
-    [SortFields[Sort], SortDirections[Sort], PageIndex, PageSize]);
+  Result := Format('?sortBy=%s&sortDirection=%s', [SortFields[Sort], SortDirections[Sort]]);
+end;
+
+function TTaskQuery.FilterParameters: string;
+begin
+  Result := '';
   if Search <> '' then
-    Result := Result + '&search=' + Encoded(Search);
+    Result := Result + '&search=' + EncodedQueryValue(Search);
   if Status <> NoFilter then
     Result := Result + '&status=' + Status.ToString;
   if Priority <> NoFilter then
     Result := Result + '&priority=' + Priority.ToString;
+end;
+
+function TTaskQuery.ToQueryString: string;
+begin
+  Result := SortParameters + Format('&pageIndex=%d&pageSize=%d', [PageIndex, PageSize]) +
+    FilterParameters;
+end;
+
+function TTaskQuery.SelectionQueryString: string;
+begin
+  Result := SortParameters + FilterParameters;
 end;
 
 end.

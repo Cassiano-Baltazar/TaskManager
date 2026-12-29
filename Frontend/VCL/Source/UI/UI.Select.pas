@@ -10,7 +10,7 @@ interface
 
 uses
   System.Classes, System.Types, System.UITypes, Winapi.Windows, Winapi.Messages, Vcl.Controls,
-  Vcl.Forms, Vcl.StdCtrls, Vcl.Graphics;
+  Vcl.Forms, Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.Graphics, UI.WrapLabel;
 
 const
   // Material "expand more", on the grid of the other icons.
@@ -19,6 +19,8 @@ const
 type
   TComboBox = class(Vcl.StdCtrls.TComboBox)
   private
+    FHasError: Boolean;
+    procedure SetHasError(Value: Boolean);
     procedure FitHeight;
     procedure PaintField(Canvas: TCanvas);
     procedure WMPaint(var Message: TWMPaint); message WM_PAINT;
@@ -33,6 +35,8 @@ type
     procedure AdjustDropDown; override;
   public
     procedure SetBounds(ALeft, ATop, AWidth, AHeight: Integer); override;
+    /// <summary> Draws the field as one in error. </summary>
+    property HasError: Boolean read FHasError write SetHasError;
   protected
     procedure ChangeScale(M, D: Integer; isDpiChange: Boolean); override;
   end;
@@ -40,12 +44,17 @@ type
   TUISelect = class(TFrame)
     Combo: TComboBox;
     CaptionText: TStaticText;
+    ErrorIcon: TPaintBox;
+    ErrorText: TLabel;
+    procedure ErrorIconPaint(Sender: TObject);
     procedure ComboChange(Sender: TObject);
     procedure ComboCloseUp(Sender: TObject);
     procedure ComboKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
   private
     FOnChanged: TNotifyEvent;
     FOnSubmitKey: TNotifyEvent;
+    FError: string;
+    procedure SetError(const Value: string);
     procedure CMEnabledChanged(var Message: TMessage); message CM_ENABLEDCHANGED;
     procedure ApplyTheme;
     procedure Report;
@@ -58,6 +67,8 @@ type
     /// <summary> Gives the frame this width and the height of its parts. </summary>
     procedure Arrange(AvailableWidth: Integer);
     property ItemIndex: Integer read GetItemIndex write SetItemIndex;
+    /// <summary> Under the field; Arrange gives it room. </summary>
+    property Error: string read FError write SetError;
     /// <summary> The user chose; setting ItemIndex does not tell. </summary>
     property OnChanged: TNotifyEvent read FOnChanged write FOnChanged;
     /// <summary> Enter on the closed list, where it submits the form instead of opening it.
@@ -70,7 +81,7 @@ implementation
 {$R *.dfm}
 
 uses
-  UI.Theme, UI.Drawing, UI.ActivationKey;
+  UI.Theme, UI.Drawing, UI.Controls, UI.Icons, UI.ActivationKey;
 
 type
   TControlAccess = class(TControl);
@@ -135,6 +146,12 @@ begin
     Border := ColorPrimary;
     BorderSize := FocusWidth;
   end;
+  // A disabled field looks disabled, in error or not, as the inputs do.
+  if FHasError and Enabled then
+  begin
+    Border := ColorDanger;
+    BorderSize := FocusWidth;
+  end;
   DrawSurface(Canvas.Handle, Area, ScaleValue(RadiusMd), ColorSurface, Border,
     ScaleValue(BorderSize));
   Size := ScaleValue(SizeIcon);
@@ -151,6 +168,12 @@ begin
     Value := Items[ItemIndex];
   DrawText(Canvas.Handle, PChar(Value), Length(Value), Area,
     DT_VCENTER or DT_SINGLELINE or DT_END_ELLIPSIS or DT_NOPREFIX);
+end;
+
+procedure TComboBox.SetHasError(Value: Boolean);
+begin
+  FHasError := Value;
+  Invalidate;
 end;
 
 procedure TComboBox.WMPaint(var Message: TWMPaint);
@@ -235,6 +258,22 @@ begin
   Combo.Font.Height := -ScaleValue(FontSizeBody);
   Combo.Font.Color := ToColor(ColorText);
   Combo.Cursor := crHandPoint;
+  ErrorText.Font.Height := -ScaleValue(FontSizeCaption);
+  ErrorText.Font.Color := ToColor(ColorDanger);
+end;
+
+procedure TUISelect.SetError(const Value: string);
+begin
+  FError := Value;
+  ErrorText.Caption := Value;
+  ErrorText.Visible := Value <> '';
+  ErrorIcon.Visible := Value <> '';
+  Combo.HasError := Value <> '';
+end;
+
+procedure TUISelect.ErrorIconPaint(Sender: TObject);
+begin
+  DrawIcon(ErrorIcon.Canvas.Handle, ErrorIcon.ClientRect, IconError, ColorDanger);
 end;
 
 procedure TUISelect.Setup(const Caption: string; const Options: array of string);
@@ -253,11 +292,18 @@ begin
   ItemIndex := 0;
 end;
 
+// The height depends on the width: a long error wraps.
 procedure TUISelect.Arrange(AvailableWidth: Integer);
+var
+  Needed: Integer;
 begin
   CaptionText.SetBounds(0, 0, AvailableWidth, ScaleValue(LineHeightLabel));
   Combo.SetBounds(0, ScaleValue(LineHeightLabel + Space1), AvailableWidth, Combo.Height);
-  SetBounds(Left, Top, AvailableWidth, ScaleValue(LineHeightLabel + Space1 + HeightControl));
+  Needed := ScaleValue(LineHeightLabel + Space1 + HeightControl);
+  if FError <> '' then
+    Needed := Needed + ScaleValue(Space1) + ArrangeFieldError(ErrorIcon, ErrorText,
+      Needed + ScaleValue(Space1), AvailableWidth, 0);
+  SetBounds(Left, Top, AvailableWidth, Needed);
 end;
 
 function TUISelect.GetItemIndex: Integer;

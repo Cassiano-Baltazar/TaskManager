@@ -87,6 +87,14 @@ uses
   Services.Auth in '..\..\DelphiShared\Source\Services\Services.Auth.pas',
   Controllers.Login in '..\..\DelphiShared\Source\Controllers\Controllers.Login.pas',
   Controllers.App in '..\..\DelphiShared\Source\Controllers\Controllers.App.pas',
+  Services.Reports in '..\..\DelphiShared\Source\Services\Services.Reports.pas',
+  Services.PdfFile in '..\..\DelphiShared\Source\Services\Services.PdfFile.pas',
+  Services.TimeZone in '..\..\DelphiShared\Source\Services\Services.TimeZone.pas',
+  Controllers.ReportZones in '..\..\DelphiShared\Source\Controllers\Controllers.ReportZones.pas',
+  Controllers.TaskReport in '..\..\DelphiShared\Source\Controllers\Controllers.TaskReport.pas',
+  Views.Report in '..\Source\Views\Views.Report.pas' {ReportView: TFrame},
+  ReportTests in '..\..\DelphiShared\Tests\ReportTests.pas',
+  ReportViewTests in 'ReportViewTests.pas',
   UI.Texts in '..\..\DelphiShared\Source\UI\UI.Texts.pas';
 
 var

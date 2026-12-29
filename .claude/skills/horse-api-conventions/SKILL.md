@@ -14,6 +14,7 @@ description: Conventions of the TaskManager Horse API (layers, routing, response
 | Model | `Model/` | business rules and validation (status transitions, required fields, finished date) | SQL, HTTP |
 | DAO | `DAO/` | SQL with FireDAC parameters, maps rows to entities | rules |
 | Entity | `Entity/` | request / response DTOs matching `api-contract` | logic |
+| Report | `Report/` | lays out and draws the PDF from the data the service gives it | SQL, HTTP, rules |
 
 Depend on interfaces (`ITaskService`, `ITaskRepository`...) created by small factories, so services can be tested with
 fakes in DUnitX.

@@ -11,6 +11,9 @@ type
   ITaskFilters = interface
     ['{B7D2094E-1F6A-4C83-95B7-0AE3C8D4126F}']
     procedure Reset;
+    /// <summary> Starts from a copy of another selection, at the first page. Its search is the
+    /// text as typed. </summary>
+    procedure Start(const Query: TTaskQuery);
     /// <summary> Each key: false when the text is the one already known. </summary>
     function TypeSearch(const Text: string): Boolean;
     function HasPendingSearch: Boolean;
@@ -37,6 +40,7 @@ type
   public
     constructor Create;
     procedure Reset;
+    procedure Start(const Query: TTaskQuery);
     function TypeSearch(const Text: string): Boolean;
     function HasPendingSearch: Boolean;
     procedure ApplySearch;
@@ -76,6 +80,16 @@ procedure TTaskFilters.Reset;
 begin
   FSearchText := '';
   FQuery := TTaskQuery.Initial;
+end;
+
+procedure TTaskFilters.Start(const Query: TTaskQuery);
+begin
+  Reset;
+  FSearchText := Query.Search;
+  FQuery.Status := Query.Status;
+  FQuery.Priority := Query.Priority;
+  FQuery.Sort := Query.Sort;
+  ApplySearch;
 end;
 
 function TTaskFilters.TypeSearch(const Text: string): Boolean;

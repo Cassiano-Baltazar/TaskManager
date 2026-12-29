@@ -36,6 +36,12 @@ export class TaskFilters {
     });
   }
 
+  /** Begins with a selection taken from elsewhere; nothing is applied. */
+  start(selection: Selection): void {
+    this.current.set(selection);
+    this.searchText.set(selection.search);
+  }
+
   typeSearch(text: string): void {
     this.searchText.set(text);
     this.typing.next();

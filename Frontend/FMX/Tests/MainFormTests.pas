@@ -6,7 +6,8 @@ interface
 
 uses
   DUnitX.TestFramework, System.SysUtils, System.Classes, System.Types, System.UITypes, FMX.Types,
-  FMX.Controls, FMX.Forms, FMX.ListBox, UI.Input, App.Composition, Services.Http, Services.Session, Views.Main, UI.TaskItem, Fakes;
+  FMX.Controls, FMX.Forms, FMX.ListBox, UI.Input, App.Composition, Services.Http,
+  Services.Session, Views.Main, UI.TaskItem, Services.PdfFile, Fakes;
 
 type
   /// <summary> Reads no file of the user's and calls no server. </summary>
@@ -16,6 +17,9 @@ type
     class var KeyboardOpen: Boolean;
     class var Departures: Integer;
     class var Runner: TFakeRunner;
+    /// <summary> Set by a test that looks at the reports; else each form has its own.
+    /// </summary>
+    class var ReportFiles: IReportFiles;
   protected
     function CreateServices: TAppServices; override;
     function KeyboardIsVisible: Boolean; override;
@@ -126,6 +130,10 @@ type
     [Test]
     procedure Escape_WithAListOpen_OnlyClosesTheList;
     [Test]
+    procedure HeldEscape_InTheEditorList_KeepsWhatWasTyped;
+    [Test]
+    procedure HeldEscape_OnTheDeleteDialog_ClosesOnlyTheDialog;
+    [Test]
     procedure Escape_WithTheFilterListOpen_KeepsThePanel;
     [Test]
     procedure Escape_InAField_ClosesTheEditor;
@@ -220,6 +228,10 @@ begin
   Result.Store := TSessionStore.Create;
   Runner := TFakeRunner.Create;
   Result.Runner := Runner;
+  Result.ReportFiles := ReportFiles;
+  if Result.ReportFiles = nil then
+    Result.ReportFiles := TFakeReportFiles.Create;
+  Result.DeviceZone := TFakeDeviceZone.Create;
 end;
 
 procedure StyleScrollBoxes(Parent: TFmxObject);
@@ -593,6 +605,43 @@ begin
   Assert.IsTrue(FForm.HomeView.Editor.Visible, 'the editor keeps what was typed');
   Stroke(vkEscape);
   Assert.IsFalse(FForm.HomeView.Editor.Visible);
+end;
+
+// The repeats of a held key arrive after the first one has closed the list.
+procedure TMainFormTests.HeldEscape_InTheEditorList_KeepsWhatWasTyped;
+var
+  Combo: TComboBox;
+  Repeats: Integer;
+begin
+  SignIn;
+  Click(FForm.HomeView.TaskList.Toolbar.NewButton);
+  TypeInto(FForm.HomeView.Editor.DescriptionInput, 'Draft');
+  Combo := FForm.HomeView.Editor.PrioritySelect.Combo;
+  Combo.SetFocus;
+  Combo.DropDown;
+  Assert.IsTrue(Combo.DroppedDown, 'the list did not open');
+  for Repeats := 1 to 3 do
+    KeyGoesDown(vkEscape, #0);
+  KeyGoesUp(vkEscape, #0);
+  Assert.IsFalse(Combo.DroppedDown);
+  Assert.IsTrue(FForm.HomeView.Editor.Visible, 'the editor closed');
+  Assert.AreEqual('Draft', FForm.HomeView.Editor.DescriptionInput.Text);
+end;
+
+procedure TMainFormTests.HeldEscape_OnTheDeleteDialog_ClosesOnlyTheDialog;
+var
+  Repeats: Integer;
+begin
+  SignInOnAPhone;
+  Click(FForm.HomeView.TaskList.Toolbar.FiltersButton);
+  Press(Item(5).DeleteButton);
+  for Repeats := 1 to 3 do
+    KeyGoesDown(vkEscape, #0);
+  KeyGoesUp(vkEscape, #0);
+  Assert.IsFalse(FForm.HomeView.Dialog.Visible);
+  Assert.IsTrue(FForm.HomeView.TaskList.Toolbar.StatusSelect.Visible, 'the filters closed');
+  Stroke(vkEscape);
+  Assert.IsFalse(FForm.HomeView.TaskList.Toolbar.StatusSelect.Visible);
 end;
 
 procedure TMainFormTests.Escape_WithTheFilterListOpen_KeepsThePanel;
@@ -1276,8 +1325,9 @@ begin
   if Resized then
     ResizeToAPhoneAndBack;
   AssertFocused(FForm.HomeView.TaskList.Toolbar.SearchInput.Edit, 'start');
-  Assert.AreEqual('StatusSelect PrioritySelect SortSelect NewButton ActionButton EditButton ' +
-    'DeleteButton ListSegment BoardSegment SignOutButton SearchInput ', TabbedTo(11));
+  Assert.AreEqual('StatusSelect PrioritySelect SortSelect NewButton ReportButton ' +
+    'ActionButton EditButton DeleteButton ListSegment BoardSegment SignOutButton SearchInput ',
+    TabbedTo(12));
 end;
 
 initialization

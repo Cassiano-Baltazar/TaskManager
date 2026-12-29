@@ -19,6 +19,7 @@
         <Base>true</Base>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Base)'!=''">
+        <DCC_Define>NO_USE_PDFSECURITY;ZLIBRTL;$(DCC_Define)</DCC_Define>
         <DCC_ConsoleTarget>true</DCC_ConsoleTarget>
         <DCC_Namespace>System;Xml;Data;Web;Winapi;System.Win;Data.Win;$(DCC_Namespace)</DCC_Namespace>
         <DCC_DcuOutput>.\DCU\TaskManagerAPITests\$(Platform)\$(Config)</DCC_DcuOutput>

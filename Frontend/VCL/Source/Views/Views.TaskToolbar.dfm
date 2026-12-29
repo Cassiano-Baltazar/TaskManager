@@ -41,18 +41,27 @@ object TaskToolbarView: TTaskToolbarView
     TabOrder = 4
     OnClick = NewClick
   end
+  object ReportButton: TButton
+    Left = 1064
+    Top = 76
+    Width = 136
+    Height = 44
+    Caption = 'Report'
+    TabOrder = 5
+    OnClick = ReportClick
+  end
   object ClearButton: TButton
     Left = 0
     Top = 76
     Width = 120
     Height = 44
     Caption = 'Clear filters'
-    TabOrder = 5
+    TabOrder = 6
     Visible = False
     OnClick = ClearClick
   end
   object CountText: TLabel
-    Left = 1060
+    Left = 908
     Top = 88
     Width = 140
     Height = 20
@@ -62,7 +71,7 @@ object TaskToolbarView: TTaskToolbarView
     Transparent = True
   end
   object ReloadIndicator: TActivityIndicator
-    Left = 1032
+    Left = 880
     Top = 88
     IndicatorSize = aisCustom
   end

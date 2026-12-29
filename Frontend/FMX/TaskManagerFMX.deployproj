@@ -6,7 +6,7 @@
     <!-- Puts the library, the manifest, the icon, the splash and the resource files that the build
          generated into the folder the package is made from. -->
     <Target Name="StageAndroidPackage" BeforeTargets="_AndroidMergeManifestFiles" Condition="'$(Platform)'=='Android64'">
-        <MakeDir Directories="$(APK_RootDir);$(APK_ResDir)\drawable;$(APK_ResDir)\drawable-xxxhdpi;$(APK_ResDir)\values;$(APK_ResDir)\values-night-v21;$(APK_ResDir)\values-v21;$(APK_ResDir)\values-v35;$(APK_LibraryDir)"/>
+        <MakeDir Directories="$(APK_RootDir);$(APK_ResDir)\drawable;$(APK_ResDir)\drawable-xxxhdpi;$(APK_ResDir)\values;$(APK_ResDir)\values-night-v21;$(APK_ResDir)\values-v21;$(APK_ResDir)\values-v35;$(APK_ResDir)\xml;$(APK_LibraryDir)"/>
         <Copy SourceFiles="$(GeneratedManifestFile)" DestinationFiles="$(ManifestFile)"/>
         <Copy SourceFiles="$(APK_OutputDir)lib$(MSBuildProjectName).so" DestinationFiles="$(APK_LibraryDir)\lib$(MSBuildProjectName).so"/>
         <Copy SourceFiles="$(BDS)\bin\Artwork\Android\FM_LauncherIcon_192x192.png" DestinationFiles="$(APK_ResDir)\drawable-xxxhdpi\ic_launcher.png"/>
@@ -16,6 +16,9 @@
         <Copy SourceFiles="$(APK_OutputDir)colors-night-v21.xml" DestinationFiles="$(APK_ResDir)\values-night-v21\colors.xml"/>
         <Copy SourceFiles="$(APK_OutputDir)styles-v21.xml" DestinationFiles="$(APK_ResDir)\values-v21\styles.xml"/>
         <Copy SourceFiles="$(APK_OutputDir)styles-v35.xml" DestinationFiles="$(APK_ResDir)\values-v35\styles.xml"/>
+        <!-- Ours, not the generated one: the FileProvider of Secure File Sharing hands out reports
+             only. -->
+        <Copy SourceFiles="provider_paths.xml" DestinationFiles="$(APK_ResDir)\xml\provider_paths.xml"/>
     </Target>
     <ProjectExtensions>
         <ProjectFileVersion>12</ProjectFileVersion>

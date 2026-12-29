@@ -1,0 +1,192 @@
+object ReportView: TReportView
+  Size.Width = 1366.000000000000000000
+  Size.Height = 768.000000000000000000
+  Size.PlatformDefault = False
+  Visible = False
+  object Background: TRectangle
+    Align = Contents
+    Fill.Color = xFFF3F4F6
+    Size.Width = 1366.000000000000000000
+    Size.Height = 768.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Kind = None
+  end
+  object AppBar: TRectangle
+    Align = Top
+    Fill.Color = claWhite
+    Sides = [Bottom]
+    Size.Width = 1366.000000000000000000
+    Size.Height = 56.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Color = xFFD1D5DB
+    inline BackButton: TUIButton
+      Cursor = crHandPoint
+      Position.X = 8.000000000000000000
+      Position.Y = 6.000000000000000000
+      Size.Width = 44.000000000000000000
+      Size.Height = 44.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 0
+      OnClick = BackClick
+      inherited Surface: TRectangle
+        Fill.Color = claWhite
+        Size.Width = 44.000000000000000000
+      end
+      inherited CaptionText: TText
+        Size.Width = 44.000000000000000000
+        Text = ''
+      end
+    end
+    object TitleText: TText
+      HitTest = False
+      Position.X = 60.000000000000000000
+      Position.Y = 12.000000000000000000
+      Size.Width = 400.000000000000000000
+      Size.Height = 32.000000000000000000
+      Size.PlatformDefault = False
+      Text = 'Task report'
+      TextSettings.Font.Size = 20.000000000000000000
+      TextSettings.HorzAlign = Leading
+    end
+  end
+  object Scroll: TVertScrollBox
+    Align = Client
+    Size.Width = 1366.000000000000000000
+    Size.Height = 712.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 1
+    object Card: TRectangle
+      Fill.Color = claWhite
+      Position.X = 443.000000000000000000
+      Position.Y = 24.000000000000000000
+      Size.Width = 480.000000000000000000
+      Size.Height = 520.000000000000000000
+      Size.PlatformDefault = False
+      Stroke.Color = xFFD1D5DB
+      XRadius = 12.000000000000000000
+      YRadius = 12.000000000000000000
+      object HintText: TText
+        HitTest = False
+        Position.X = 24.000000000000000000
+        Position.Y = 24.000000000000000000
+        Size.Width = 432.000000000000000000
+        Size.Height = 20.000000000000000000
+        Size.PlatformDefault = False
+        Text = 'One PDF with every task that matches, up to 1000.'
+        TextSettings.Font.Size = 14.000000000000000000
+        TextSettings.HorzAlign = Leading
+      end
+      inline SearchInput: TUIInput
+        Position.X = 24.000000000000000000
+        Position.Y = 60.000000000000000000
+        Size.Width = 432.000000000000000000
+        Size.Height = 68.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 0
+      end
+      inline StatusSelect: TUISelect
+        Position.X = 24.000000000000000000
+        Position.Y = 144.000000000000000000
+        Size.Width = 208.000000000000000000
+        Size.Height = 68.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 1
+      end
+      inline PrioritySelect: TUISelect
+        Position.X = 248.000000000000000000
+        Position.Y = 144.000000000000000000
+        Size.Width = 208.000000000000000000
+        Size.Height = 68.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 2
+      end
+      inline SortSelect: TUISelect
+        Position.X = 24.000000000000000000
+        Position.Y = 228.000000000000000000
+        Size.Width = 432.000000000000000000
+        Size.Height = 68.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 3
+      end
+      inline ZoneSelect: TUISelect
+        Position.X = 24.000000000000000000
+        Position.Y = 312.000000000000000000
+        Size.Width = 432.000000000000000000
+        Size.Height = 68.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 4
+      end
+      object ZoneNoteText: TText
+        HitTest = False
+        Position.X = 24.000000000000000000
+        Position.Y = 384.000000000000000000
+        Size.Width = 432.000000000000000000
+        Size.Height = 16.000000000000000000
+        Size.PlatformDefault = False
+        Text = ''
+        TextSettings.Font.Size = 12.000000000000000000
+        TextSettings.HorzAlign = Leading
+      end
+      inline Banner: TUIBanner
+        Position.X = 24.000000000000000000
+        Position.Y = 396.000000000000000000
+        Size.Width = 432.000000000000000000
+        Size.Height = 44.000000000000000000
+        Size.PlatformDefault = False
+        Visible = False
+        TabOrder = 5
+      end
+      object Spinner: TAniIndicator
+        Position.X = 160.000000000000000000
+        Position.Y = 468.000000000000000000
+        Size.Width = 20.000000000000000000
+        Size.Height = 20.000000000000000000
+        Size.PlatformDefault = False
+        Visible = False
+      end
+      inline CancelButton: TUIButton
+        Cursor = crHandPoint
+        Position.X = 188.000000000000000000
+        Position.Y = 456.000000000000000000
+        Size.Width = 100.000000000000000000
+        Size.Height = 44.000000000000000000
+        Size.PlatformDefault = False
+        Visible = False
+        TabOrder = 6
+        OnClick = CancelClick
+        inherited Surface: TRectangle
+          Fill.Color = claWhite
+          Size.Width = 100.000000000000000000
+        end
+        inherited CaptionText: TText
+          Size.Width = 100.000000000000000000
+          Text = 'Cancel'
+        end
+      end
+      inline GenerateButton: TUIButton
+        Cursor = crHandPoint
+        Position.X = 296.000000000000000000
+        Position.Y = 456.000000000000000000
+        Size.Width = 160.000000000000000000
+        Size.Height = 44.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 7
+        inherited Surface: TRectangle
+          Fill.Color = claWhite
+          Size.Width = 160.000000000000000000
+        end
+        inherited CaptionText: TText
+          Size.Width = 160.000000000000000000
+          Text = 'Generate PDF'
+        end
+      end
+    end
+    object PageEnd: TLayout
+      Position.Y = 544.000000000000000000
+      Size.Width = 1.000000000000000000
+      Size.Height = 24.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 1
+    end
+  end
+end

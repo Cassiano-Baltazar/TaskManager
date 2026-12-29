@@ -7,7 +7,8 @@ uses
   Controllers.Login, Controllers.App, Services.Http, Services.Session, Services.Background,
   Models.ApiFailure, Models.Task, Controllers.TaskList, Controllers.TaskEditor,
   Controllers.Messages, Controllers.TaskBoard, Controllers.TaskScreen, Models.ViewMode, Fakes,
-  AppControllerTests, TaskFakes, TaskBoardTests;
+  AppControllerTests, TaskFakes, TaskBoardTests, ReportTests, Services.PdfFile,
+  Controllers.TaskReport;
 
 type
   [TestFixture]
@@ -19,6 +20,10 @@ type
     procedure Destroy_AnswersStillOnTheWay_ReachNoView;
     [Test]
     procedure Destroy_DraggedMovePending_HoldsNoBoardView;
+    [Test]
+    procedure Create_DeletesTheOldReports;
+    [Test]
+    procedure Destroy_ReportStillOnTheWay_OpensNothing;
   end;
 
 implementation
@@ -94,6 +99,8 @@ begin
   Services.Settings := TFakeSettings.Create;
   Services.Store := Store;
   Services.Runner := TBackgroundRunner.Create;
+  Services.ReportFiles := TFakeReportFiles.Create;
+  Services.DeviceZone := TFakeDeviceZone.Create;
   Composition := TAppComposition.Create(Views, Services);
   Composition.App.Start;
   View.Inputs[lfUserName] := 'admin';
@@ -151,6 +158,8 @@ begin
   Services.Settings := TFakeSettings.Create;
   Services.Store := TSessionStore.Create;
   Services.Runner := Runner;
+  Services.ReportFiles := TFakeReportFiles.Create;
+  Services.DeviceZone := TFakeDeviceZone.Create;
   Composition := TAppComposition.Create(Views, Services);
   Services.Store.Start('http://api.test:9000', 'admin', 'access-1', 'refresh-1');
   Runner.HoldAnswers := True;
@@ -212,6 +221,8 @@ begin
   Services.Settings := TFakeSettings.Create;
   Services.Store := TSessionStore.Create;
   Services.Runner := Runner;
+  Services.ReportFiles := TFakeReportFiles.Create;
+  Services.DeviceZone := TFakeDeviceZone.Create;
   Composition := TAppComposition.Create(Views, Services);
   Services.Store.Start('http://api.test:9000', 'admin', 'access-1', 'refresh-1');
   Composition.TaskScreen.Open;
@@ -227,6 +238,78 @@ begin
   Runner.Flush;
   Assert.AreEqual('', Board.Log);
   Transport.Handler := nil;
+end;
+
+function ReportViews(const Report: IReportView): TAppViews;
+begin
+  Result.App := TFakeAppView.Create;
+  Result.Login := TFakeLoginView.Create;
+  Result.TaskList := TFakeTaskListView.Create;
+  Result.Board := TFakeBoardView.Create;
+  Result.TaskScreen := TFakeScreenView.Create;
+  Result.DeleteQuestion := TFakeDeleteView.Create;
+  Result.Editor := TFakeEditorView.Create;
+  Result.Notifier := TFakeNotifier.Create;
+  Result.Report := Report;
+end;
+
+function ReportServices(const Runner: IBackgroundRunner;
+  const Files: IReportFiles): TAppServices;
+var
+  Transport: TFakeTransport;
+begin
+  Transport := TFakeTransport.Create;
+  Transport.Handler :=
+    function(Request: THttpRequest): THttpResponse
+    begin
+      if Request.Url.EndsWith('/time-zones') then
+        Exit(Respond(200, '{"data":[{"name":"UTC","offset":"+00:00"}]}'));
+      Result := Respond(200, '%PDF-1.7 sample');
+    end;
+  Result.Transport := Transport;
+  Result.Settings := TFakeSettings.Create;
+  Result.Store := TSessionStore.Create;
+  Result.Runner := Runner;
+  Result.ReportFiles := Files;
+  Result.DeviceZone := TFakeDeviceZone.Create;
+end;
+
+procedure TAppCompositionTests.Create_DeletesTheOldReports;
+var
+  Files: TFakeReportFiles;
+  FilesReference: IReportFiles;
+begin
+  Files := TFakeReportFiles.Create;
+  FilesReference := Files;
+  TAppComposition.Create(ReportViews(nil),
+    ReportServices(TFakeRunner.Create, FilesReference)).Free;
+  Assert.AreEqual(1, Files.CleanUps);
+end;
+
+// The PDF is saved, and only its answer waits while the app closes.
+procedure TAppCompositionTests.Destroy_ReportStillOnTheWay_OpensNothing;
+var
+  Runner: TFakeRunner;
+  Files: TFakeReportFiles;
+  FilesReference: IReportFiles;
+  View: IReportView;
+  Services: TAppServices;
+  Composition: TAppComposition;
+begin
+  Runner := TFakeRunner.Create;
+  Files := TFakeReportFiles.Create;
+  FilesReference := Files;
+  View := TFakeReportView.Create;
+  Services := ReportServices(Runner, FilesReference);
+  Composition := TAppComposition.Create(ReportViews(View), Services);
+  Services.Store.Start('http://api.test:9000', 'admin', 'access-1', 'refresh-1');
+  Composition.Report.Show;
+  Runner.HoldAnswers := True;
+  Composition.Report.Generate;
+  Runner.HoldAnswers := False;
+  Composition.Free;
+  Assert.AreEqual<Integer>(1, Length(Files.Saved));
+  Assert.AreEqual<Integer>(0, Length(Files.Opened));
 end;
 
 initialization

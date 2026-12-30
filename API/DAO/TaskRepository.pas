@@ -33,6 +33,7 @@ const
   // Sorting and direction come only from these lists, never from the request.
   SORT_COLUMNS: array[TTaskSortField] of string = ('CREATED', 'PRIORITY', 'DESCRIPTION');
   DIRECTIONS: array[Boolean] of string = ('ASC', 'DESC');
+  DATE_COLUMNS: array[TTaskDateField] of string = ('CREATED', 'FINISHED');
   FINISHED_VALUES: array[TFinishedChange] of string = ('FINISHED', 'GETUTCDATE()', 'NULL');
 
 function ReadTask(AQuery: TFDQuery): TTaskItem;
@@ -74,6 +75,11 @@ begin
     Result := Result + ' AND STATUS = :STATUS';
   if AQuery.HasPriority then
     Result := Result + ' AND PRIORITY = :PRIORITY';
+  // A task without the date is in no period.
+  if AQuery.Period.HasFirstDay then
+    Result := Result + ' AND ' + DATE_COLUMNS[AQuery.Period.Field] + ' >= :PERIOD_FROM';
+  if AQuery.Period.HasLastDay then
+    Result := Result + ' AND ' + DATE_COLUMNS[AQuery.Period.Field] + ' < :PERIOD_BEFORE';
 end;
 
 procedure SetFilters(ATarget: TFDQuery; const AQuery: TTaskQuery);
@@ -84,6 +90,10 @@ begin
     ATarget.ParamByName('STATUS').AsSmallInt := Ord(AQuery.Status);
   if AQuery.HasPriority then
     ATarget.ParamByName('PRIORITY').AsSmallInt := Ord(AQuery.Priority);
+  if AQuery.Period.HasFirstDay then
+    ATarget.ParamByName('PERIOD_FROM').AsDateTime := AQuery.Period.FromUtc;
+  if AQuery.Period.HasLastDay then
+    ATarget.ParamByName('PERIOD_BEFORE').AsDateTime := AQuery.Period.BeforeUtc;
 end;
 
 procedure SetTaskData(ATarget: TFDQuery; const AData: TTaskData);

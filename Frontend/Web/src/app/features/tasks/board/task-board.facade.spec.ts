@@ -3,7 +3,7 @@ import { API } from '../../../core/auth/testing';
 import { ToastService } from '../../../shared/toast/toast.service';
 import { UI_TEXTS } from '../../../shared/ui-texts';
 import { TaskActionsFacade } from '../task-actions.facade';
-import { TaskFilters } from '../task-filters';
+import { SEARCH_DELAY_MS, TaskFilters } from '../task-filters';
 import { TaskStatus } from '../task.model';
 import { fail, task } from '../testing';
 import { TaskBoardFacade } from './task-board.facade';
@@ -474,6 +474,63 @@ describe('TaskBoardFacade', () => {
       expect(ids(ToDo)).toEqual([1, 2]);
       board.cancelDrag();
       expect(ids(ToDo)).toEqual([9]);
+    });
+  });
+
+  describe('period', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    const byFinishDate = () => {
+      open();
+      api.answer(tasks(1), [], []);
+      filters.setDateField('finished');
+      filters.typeDay('from', '2026-12-01');
+      vi.advanceTimersByTime(SEARCH_DELAY_MS);
+    };
+
+    it('is still applied when the board opens after the list', () => {
+      filters.typeDay('from', '2026-12-01');
+      vi.advanceTimersByTime(SEARCH_DELAY_MS);
+
+      open();
+
+      for (const status of [ToDo, Doing, TaskStatus.Done]) {
+        expect(api.column(status).request.params.get('dateFrom')).toBe('2026-12-01');
+      }
+    });
+
+    it('applies to the three columns, from their first 20', () => {
+      byFinishDate();
+
+      for (const status of [ToDo, Doing, TaskStatus.Done]) {
+        const { params } = api.column(status).request;
+        expect([params.get('dateFrom'), params.get('pageSize')]).toEqual(['2026-12-01', '20']);
+      }
+    });
+
+    it('says in To do and Doing that only Done tasks have a finish date', () => {
+      byFinishDate();
+      api.answer();
+
+      expect(board.columns.map((each) => each.emptyText())).toEqual([
+        UI_TEXTS['period.onlyDone'],
+        UI_TEXTS['period.onlyDone'],
+        UI_TEXTS['noResults.title'],
+      ]);
+      expect(totals()).toEqual([0, 0, 0]);
+    });
+
+    it('keeps the usual texts by creation date', () => {
+      open();
+      api.answer();
+      expect(column(ToDo).emptyText()).toBe(UI_TEXTS['board.emptyColumn']);
+
+      filters.typeDay('from', '2026-12-01');
+      vi.advanceTimersByTime(SEARCH_DELAY_MS);
+      api.answer();
+
+      expect(column(ToDo).emptyText()).toBe(UI_TEXTS['noResults.title']);
     });
   });
 });

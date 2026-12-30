@@ -7,7 +7,8 @@ interface
 
 uses
   System.Classes, Vcl.Controls, Vcl.Forms, Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.WinXCtrls, UI.Button,
-  UI.Input, UI.Select, Models.TaskQuery, Controllers.TaskChanges;
+  Vcl.WinXCalendars, UI.Input, UI.Select, UI.DatePicker, UI.PeriodFields, Models.TaskQuery,
+  Models.Period, Controllers.TaskChanges, Controllers.TaskFilters;
 
 type
   TTaskToolbarView = class(TFrame)
@@ -15,6 +16,7 @@ type
     StatusSelect: TUISelect;
     PrioritySelect: TUISelect;
     SortSelect: TUISelect;
+    PeriodFields: TUIPeriodFields;
     NewButton: TButton;
     ReportButton: TButton;
     ClearButton: TButton;
@@ -30,6 +32,7 @@ type
     FOnClearing: TNotifyEvent;
     FOnNewTask: TNotifyEvent;
     FOnReport: TNotifyEvent;
+    FOnHeightChanged: TNotifyEvent;
     FHasStatusFilter: Boolean;
     procedure SetHasStatusFilter(Value: Boolean);
     procedure ApplyTheme;
@@ -43,6 +46,12 @@ type
     procedure StatusChanged(Sender: TObject);
     procedure PriorityChanged(Sender: TObject);
     procedure SortChanged(Sender: TObject);
+    procedure DateFieldChosen(Value: TDateField);
+    procedure DayPicked(PeriodEnd: TPeriodEnd; Day: TDate);
+    procedure DayCleared(PeriodEnd: TPeriodEnd);
+    procedure PeriodSettled(Sender: TObject);
+    procedure PeriodSubmitted(Sender: TObject);
+    procedure PeriodResized(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;
     /// <summary> The frame must be on a window by now. </summary>
@@ -51,6 +60,9 @@ type
     procedure Arrange(AvailableWidth: Integer);
     /// <summary> Nothing of the last user is left in the search field. </summary>
     procedure ClearSearch;
+    /// <summary> Gives up the waits for the search and for the period. </summary>
+    procedure StopWaiting;
+    procedure ShowPeriod(const State: TPeriodState);
     procedure ShowCount(const Text: string);
     procedure ShowReloading(Value: Boolean);
     procedure ShowQuery(const SearchText: string; const Query: TTaskQuery; CanClear: Boolean);
@@ -61,6 +73,8 @@ type
     property OnClearing: TNotifyEvent read FOnClearing write FOnClearing;
     property OnNewTask: TNotifyEvent read FOnNewTask write FOnNewTask;
     property OnReport: TNotifyEvent read FOnReport write FOnReport;
+    /// <summary> A message of the period came or went: what is below has to move. </summary>
+    property OnHeightChanged: TNotifyEvent read FOnHeightChanged write FOnHeightChanged;
   end;
 
 implementation
@@ -73,9 +87,8 @@ uses
 const
   WidthFilterSelect = 160;
   WidthSortSelect = 220;
-  WidthClearButton = 120;
+  WidthClearButton = 96;
   WidthNewButton = 136;
-  WidthCount = 140;
   HeightSelect = LineHeightLabel + Space1 + HeightControl;
 
 constructor TTaskToolbarView.Create(AOwner: TComponent);
@@ -114,6 +127,12 @@ begin
   StatusSelect.OnChanged := StatusChanged;
   PrioritySelect.OnChanged := PriorityChanged;
   SortSelect.OnChanged := SortChanged;
+  PeriodFields.OnDateFieldChosen := DateFieldChosen;
+  PeriodFields.OnDayPicked := DayPicked;
+  PeriodFields.OnDayCleared := DayCleared;
+  PeriodFields.OnSettle := PeriodSettled;
+  PeriodFields.OnSubmit := PeriodSubmitted;
+  PeriodFields.OnResized := PeriodResized;
 end;
 
 procedure TTaskToolbarView.SetupSelects;
@@ -121,6 +140,7 @@ begin
   StatusSelect.Setup(STextListStatus, StatusFilterCaptions);
   PrioritySelect.Setup(STextListPriority, PriorityFilterCaptions);
   SortSelect.Setup(STextListSort, SortCaptions);
+  PeriodFields.Setup;
 end;
 
 procedure TTaskToolbarView.Attach(const Controller: ITaskViewController);
@@ -158,18 +178,23 @@ begin
     ScaleValue(WidthNewButton), ScaleValue(HeightControl));
 end;
 
-// Clear filters starts the second row; Report ends it, under New task, after the count.
+// The period starts the second row, and Clear filters follows it; Report ends the row, under New
+// task, after the count. The buttons stand level with the boxes of the period.
 procedure TTaskToolbarView.PlaceSecondRow(AvailableWidth: Integer);
 var
-  Top: Integer;
+  Top, CountLeft: Integer;
 begin
   Top := ScaleValue(HeightSelect + Space2);
-  ClearButton.SetBounds(0, Top, ScaleValue(WidthClearButton), ScaleValue(HeightControl));
+  PeriodFields.ArrangeRow;
+  PeriodFields.SetBounds(0, Top, PeriodFields.Width, PeriodFields.Height);
+  Inc(Top, ScaleValue(HeightSelect - HeightControl));
+  ClearButton.SetBounds(PeriodFields.BoundsRect.Right + ScaleValue(Space4), Top,
+    ScaleValue(WidthClearButton), ScaleValue(HeightControl));
   ReportButton.SetBounds(AvailableWidth - ScaleValue(WidthNewButton), Top,
     ScaleValue(WidthNewButton), ScaleValue(HeightControl));
-  CountText.SetBounds(ReportButton.Left - ScaleValue(Space4 + WidthCount),
-    Top + ScaleValue((HeightControl - LineHeightLabel) div 2), ScaleValue(WidthCount),
-    ScaleValue(LineHeightLabel));
+  CountLeft := ClearButton.BoundsRect.Right + ScaleValue(Space4);
+  CountText.SetBounds(CountLeft, Top + ScaleValue((HeightControl - LineHeightLabel) div 2),
+    ReportButton.Left - ScaleValue(Space4) - CountLeft, ScaleValue(LineHeightLabel));
   PlaceSpinner;
 end;
 
@@ -188,15 +213,27 @@ end;
 
 procedure TTaskToolbarView.Arrange(AvailableWidth: Integer);
 begin
-  SetBounds(Left, Top, AvailableWidth, ScaleValue(HeightSelect + Space2 + HeightControl));
+  Width := AvailableWidth;
   PlaceFirstRow(AvailableWidth);
   PlaceSecondRow(AvailableWidth);
+  Height := PeriodFields.BoundsRect.Bottom;
 end;
 
 procedure TTaskToolbarView.ClearSearch;
 begin
   SearchInput.Clear;
+  StopWaiting;
+end;
+
+procedure TTaskToolbarView.StopWaiting;
+begin
   SearchTimer.Enabled := False;
+  PeriodFields.StopWaiting;
+end;
+
+procedure TTaskToolbarView.ShowPeriod(const State: TPeriodState);
+begin
+  PeriodFields.ShowState(State);
 end;
 
 procedure TTaskToolbarView.ShowCount(const Text: string);
@@ -225,7 +262,7 @@ procedure TTaskToolbarView.ClearFilters;
 begin
   if Assigned(FOnClearing) then
     FOnClearing(Self);
-  SearchTimer.Enabled := False;
+  StopWaiting;
   FController.ClearFilters;
 end;
 
@@ -265,6 +302,38 @@ end;
 procedure TTaskToolbarView.SortChanged(Sender: TObject);
 begin
   FController.SetSort(TSortOption(SortSelect.ItemIndex));
+end;
+
+procedure TTaskToolbarView.DateFieldChosen(Value: TDateField);
+begin
+  FController.SetDateField(Value);
+end;
+
+procedure TTaskToolbarView.DayPicked(PeriodEnd: TPeriodEnd; Day: TDate);
+begin
+  FController.TypeDate(PeriodEnd, Day);
+end;
+
+procedure TTaskToolbarView.DayCleared(PeriodEnd: TPeriodEnd);
+begin
+  FController.ClearDate(PeriodEnd);
+end;
+
+procedure TTaskToolbarView.PeriodSettled(Sender: TObject);
+begin
+  FController.SettlePeriod;
+end;
+
+procedure TTaskToolbarView.PeriodSubmitted(Sender: TObject);
+begin
+  FController.ApplyPeriodNow;
+end;
+
+procedure TTaskToolbarView.PeriodResized(Sender: TObject);
+begin
+  Height := PeriodFields.BoundsRect.Bottom;
+  if Assigned(FOnHeightChanged) then
+    FOnHeightChanged(Self);
 end;
 
 procedure TTaskToolbarView.ClearClick(Sender: TObject);

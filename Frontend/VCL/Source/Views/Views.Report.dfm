@@ -102,12 +102,19 @@ object ReportView: TReportView
           Caption = 'Sort by'
         end
       end
-      inline ZoneSelect: TUISelect
+      inline PeriodFields: TUIPeriodFields
         Left = 24
         Top = 312
         Width = 432
-        Height = 68
+        Height = 152
         TabOrder = 4
+      end
+      inline ZoneSelect: TUISelect
+        Left = 24
+        Top = 480
+        Width = 432
+        Height = 68
+        TabOrder = 5
         inherited CaptionText: TStaticText
           Caption = 'Time zone'
         end
@@ -128,7 +135,7 @@ object ReportView: TReportView
         Top = 416
         Width = 432
         Height = 44
-        TabOrder = 5
+        TabOrder = 6
         Visible = False
       end
       object Spinner: TActivityIndicator
@@ -142,7 +149,7 @@ object ReportView: TReportView
         Width = 100
         Height = 44
         Caption = 'Cancel'
-        TabOrder = 6
+        TabOrder = 7
         Visible = False
         OnClick = CancelClick
       end
@@ -152,7 +159,7 @@ object ReportView: TReportView
         Width = 160
         Height = 44
         Caption = 'Generate PDF'
-        TabOrder = 7
+        TabOrder = 8
       end
     end
   end

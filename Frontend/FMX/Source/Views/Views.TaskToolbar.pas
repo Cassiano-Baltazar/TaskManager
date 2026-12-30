@@ -6,7 +6,8 @@ interface
 
 uses
   System.Classes, FMX.Types, FMX.Controls, FMX.Forms, FMX.Objects, FMX.StdCtrls, UI.Input,
-  UI.Select, UI.Button, Models.TaskQuery, Controllers.TaskChanges;
+  UI.Select, UI.Button, Views.PeriodFilter, Models.TaskQuery, Models.Period,
+  Controllers.TaskChanges, Controllers.TaskFilters;
 
 type
   TTaskToolbarView = class(TFrame)
@@ -15,6 +16,7 @@ type
     StatusSelect: TUISelect;
     PrioritySelect: TUISelect;
     SortSelect: TUISelect;
+    PeriodFilter: TPeriodFilterView;
     ClearButton: TUIButton;
     NewButton: TUIButton;
     ReportButton: TUIButton;
@@ -40,6 +42,7 @@ type
     procedure ApplyTheme;
     procedure WireParts;
     procedure ArrangeDesktop(AvailableWidth: Single);
+    procedure ArrangePeriodRow(AvailableWidth, Top: Single);
     procedure ArrangePhone(AvailableWidth: Single);
     procedure PlaceCount(Top, Left, Right: Single);
     procedure PlaceSpinner;
@@ -49,6 +52,12 @@ type
     procedure StatusChanged(Sender: TObject);
     procedure PriorityChanged(Sender: TObject);
     procedure SortChanged(Sender: TObject);
+    procedure DateFieldChosen(Value: TDateField);
+    procedure DayTyped(PeriodEnd: TPeriodEnd; Day: TDate);
+    procedure DayCleared(PeriodEnd: TPeriodEnd);
+    procedure PeriodSettled(Sender: TObject);
+    procedure PeriodSubmitted(Sender: TObject);
+    procedure PeriodResized(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;
     function QueryInterface(const IID: TGUID; out Obj): HResult; override; stdcall;
@@ -62,6 +71,11 @@ type
     procedure ShowReloading(Value: Boolean);
     procedure ShowQuery(const SearchText: string; const Query: TTaskQuery;
       const FiltersCaption: string; CanClear: Boolean);
+    procedure ShowPeriod(const State: TPeriodState);
+    /// <summary> Forgets the pause after the last key of a date. </summary>
+    procedure StopPeriodTimer;
+    /// <summary> False when there was no calendar open. </summary>
+    function CloseCalendar: Boolean;
     procedure ClearFilters;
     /// <summary> Closes the filter panel of the phone; false when there was none open. </summary>
     function CloseFilters: Boolean;
@@ -85,7 +99,6 @@ uses
 const
   WidthFilterSelect = 160;
   WidthSortSelect = 220;
-  WidthClearButton = 120;
   WidthFiltersButton = 136;
   WidthNewButton = 136;
   WidthCount = 140;
@@ -131,6 +144,13 @@ begin
   StatusSelect.OnChanged := StatusChanged;
   PrioritySelect.OnChanged := PriorityChanged;
   SortSelect.OnChanged := SortChanged;
+  PeriodFilter.OnDateFieldChosen := DateFieldChosen;
+  PeriodFilter.OnTyped := DayTyped;
+  PeriodFilter.OnCleared := DayCleared;
+  // Enter applies what the pause would.
+  PeriodFilter.OnSettle := PeriodSettled;
+  PeriodFilter.OnSubmit := PeriodSubmitted;
+  PeriodFilter.OnLayoutChanged := PeriodResized;
 end;
 
 procedure TTaskToolbarView.Attach(const Controller: ITaskViewController);
@@ -150,11 +170,11 @@ begin
     ArrangePhone(AvailableWidth);
 end;
 
-// New task ends the first row; Clear filters starts the second one, and Report ends it, after
-// the count.
+// New task ends the first row. The second one has the period, Clear filters, the count and
+// Report, the last three beside the boxes of the dates.
 procedure TTaskToolbarView.ArrangeDesktop(AvailableWidth: Single);
 var
-  SearchWidth, Left, CountTop: Single;
+  SearchWidth, Left: Single;
 
   procedure Place(Control: TControl; ControlWidth, Top, ControlHeight: Single);
   begin
@@ -180,16 +200,31 @@ begin
   Place(PrioritySelect, WidthFilterSelect, 0, SelectHeight);
   Place(SortSelect, WidthSortSelect, 0, SelectHeight);
   Place(NewButton, WidthNewButton, SelectHeight - HeightControl, HeightControl);
-  CountTop := SelectHeight + Space2;
+  ArrangePeriodRow(AvailableWidth, SelectHeight + Space2);
+end;
+
+// Under the fields: the period, then clearing, the count and the report beside its boxes.
+procedure TTaskToolbarView.ArrangePeriodRow(AvailableWidth, Top: Single);
+var
+  BoxTop, ClearWidth, CountLeft: Single;
+begin
+  PeriodFilter.Visible := True;
+  PeriodFilter.Arrange(paRow, AvailableWidth, Space4, False);
+  PeriodFilter.Position.Point := PointF(0, Top);
+  BoxTop := Top + SelectHeight - HeightControl;
+  ClearWidth := TextWidth(ClearButton.CaptionText) + 2 * Space3;
   ClearButton.Visible := FCanClear;
-  ClearButton.SetBounds(0, CountTop, WidthClearButton, HeightControl);
+  ClearButton.SetBounds(PeriodFilter.Width + Space4, BoxTop, ClearWidth, HeightControl);
+  CountLeft := PeriodFilter.Width + Space4;
+  if FCanClear then
+    CountLeft := CountLeft + ClearWidth + Space4;
   ReportIconButton.Visible := False;
   ReportButton.Visible := True;
-  ReportButton.SetBounds(AvailableWidth - WidthNewButton, CountTop, WidthNewButton,
+  ReportButton.SetBounds(AvailableWidth - WidthNewButton, BoxTop, WidthNewButton,
     HeightControl);
-  PlaceCount(CountTop + (HeightControl - LineHeightLabel) / 2, 0,
+  PlaceCount(BoxTop + (HeightControl - LineHeightLabel) / 2, CountLeft,
     ReportButton.Position.X - Space4);
-  Size.Size := TSizeF.Create(AvailableWidth, CountTop + HeightControl);
+  Size.Size := TSizeF.Create(AvailableWidth, Top + PeriodFilter.Height);
 end;
 
 procedure TTaskToolbarView.ArrangePhone(AvailableWidth: Single);
@@ -221,6 +256,8 @@ begin
   Stack(StatusSelect, FFiltersOpen and FHasStatusFilter, SelectHeight);
   Stack(PrioritySelect, FFiltersOpen, SelectHeight);
   Stack(SortSelect, FFiltersOpen, SelectHeight);
+  PeriodFilter.Arrange(paStacked, AvailableWidth, Space3, True);
+  Stack(PeriodFilter, FFiltersOpen, PeriodFilter.Height);
   Stack(ClearButton, FFiltersOpen and FCanClear, HeightControl);
   Size.Size := TSizeF.Create(AvailableWidth, Top - Space3);
 end;
@@ -289,7 +326,59 @@ begin
   if Assigned(FOnClearing) then
     FOnClearing(Self);
   SearchTimer.Enabled := False;
+  StopPeriodTimer;
   FController.ClearFilters;
+end;
+
+procedure TTaskToolbarView.ShowPeriod(const State: TPeriodState);
+begin
+  PeriodFilter.ShowState(State);
+end;
+
+procedure TTaskToolbarView.StopPeriodTimer;
+begin
+  PeriodFilter.StopTimer;
+end;
+
+function TTaskToolbarView.CloseCalendar: Boolean;
+begin
+  Result := PeriodFilter.CloseCalendar;
+end;
+
+procedure TTaskToolbarView.DateFieldChosen(Value: TDateField);
+begin
+  if FController <> nil then
+    FController.SetDateField(Value);
+end;
+
+procedure TTaskToolbarView.DayTyped(PeriodEnd: TPeriodEnd; Day: TDate);
+begin
+  if FController <> nil then
+    FController.TypeDate(PeriodEnd, Day);
+end;
+
+procedure TTaskToolbarView.DayCleared(PeriodEnd: TPeriodEnd);
+begin
+  if FController <> nil then
+    FController.ClearDate(PeriodEnd);
+end;
+
+procedure TTaskToolbarView.PeriodSettled(Sender: TObject);
+begin
+  if FController <> nil then
+    FController.SettlePeriod;
+end;
+
+// Enter asks again also for the period already applied, which may have failed to load.
+procedure TTaskToolbarView.PeriodSubmitted(Sender: TObject);
+begin
+  if FController <> nil then
+    FController.ApplyPeriodNow;
+end;
+
+procedure TTaskToolbarView.PeriodResized(Sender: TObject);
+begin
+  LayoutChanged;
 end;
 
 procedure TTaskToolbarView.SearchChanged(Sender: TObject);

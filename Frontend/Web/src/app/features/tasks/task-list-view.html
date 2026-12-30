@@ -20,7 +20,7 @@
     </app-state-block>
   }
   @case ('noMatch') {
-    <app-state-block [heading]="texts['noResults.title']" [message]="texts['noResults.message']">
+    <app-state-block [heading]="texts['noResults.title']" [message]="list.noMatchMessage()">
       <button type="button" class="btn btn--secondary" (click)="filters.clearFilters()">
         {{ texts['list.clearFilters'] }}
       </button>

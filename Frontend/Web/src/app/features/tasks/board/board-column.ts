@@ -2,9 +2,10 @@ import { DestroyRef, computed, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Observable, Subject, catchError, map, switchMap } from 'rxjs';
 import { firstMessage, toApiError } from '../../../core/api/api-error';
+import { UI_TEXTS } from '../../../shared/ui-texts';
 import { Task, TaskPage, TaskStatus } from '../task.model';
 import { ShownMove } from '../task-actions.facade';
-import { MAX_PAGE_SIZE, PAGE_SIZE, Selection, isFiltered } from '../task-query';
+import { MAX_PAGE_SIZE, PAGE_SIZE, Selection, isFiltered, onlyDoneHasDates } from '../task-query';
 import { TaskService } from '../task.service';
 
 export type ColumnView = 'loading' | 'failed' | 'empty' | 'tasks';
@@ -69,9 +70,14 @@ export class BoardColumn {
     const content = this.content();
     return content !== null && content.tasks.length < content.total;
   });
-  readonly isFiltered = computed(() => {
-    const content = this.content();
-    return content !== null && isFiltered({ ...content.selection, status: null });
+  readonly emptyText = computed(() => {
+    const selection = this.content()?.selection;
+    if (!selection) return UI_TEXTS['board.emptyColumn'];
+    if (this.status !== TaskStatus.Done && onlyDoneHasDates(selection)) {
+      return UI_TEXTS['period.onlyDone'];
+    }
+    const filtered = isFiltered({ ...selection, status: null });
+    return UI_TEXTS[filtered ? 'noResults.title' : 'board.emptyColumn'];
   });
   readonly view = computed<ColumnView>(() => {
     if (!this.content()) return this.failure() ? 'failed' : 'loading';

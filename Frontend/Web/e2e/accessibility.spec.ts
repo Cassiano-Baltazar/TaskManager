@@ -87,7 +87,10 @@ test('keeps the focus on the pager, and finds a place for it after Clear filters
 }) => {
   for (let index = 1; index <= 21; index++) await api.create(`${marker} item ${index}`);
   await signIn(page);
+  // The pager does nothing while a page is loading.
+  const searched = page.waitForResponse((response) => response.url().includes(`search=${marker}`));
   await search(page, marker);
+  await searched;
   const next = page.getByRole('button', { name: 'Next', exact: true });
 
   await next.press('Enter');

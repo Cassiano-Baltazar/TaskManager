@@ -6,7 +6,7 @@ import { API_BASE_URL } from '../../../core/api/api-url';
 import { API } from '../../../core/auth/testing';
 import { TaskFilters } from '../task-filters';
 import { ReportFile } from './report-file';
-import { MACHINE_TIME_ZONE } from './report.facade';
+import { MACHINE_TIME_ZONE } from '../task-zone';
 import { ReportPage } from './report.page';
 import { bytes, fakeObjectUrls } from './testing';
 import type { MockInstance } from 'vitest';
@@ -82,6 +82,9 @@ describe('ReportPage', () => {
       'Status',
       'Priority',
       'Sort by',
+      'Date',
+      'From',
+      'To',
       'Time zone',
     ]);
     expect(host().textContent).toContain('Your time zone was not found. Choose it in the list.');
@@ -209,5 +212,88 @@ describe('ReportPage', () => {
     expect(zone.getAttribute('aria-invalid')).toBe('true');
     const described = zone.getAttribute('aria-describedby')!.split(' ')[0];
     expect(find(`#${described}`).textContent!.trim()).toBe('No.');
+  });
+
+  describe('period', () => {
+    const fill = async (selector: string, value: string) => {
+      const field = find<HTMLInputElement>(selector);
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+
+    it('drops a date emptied with its clear button', async () => {
+      await open();
+      await fill('#report-period-from', '2026-12-01');
+      await fill('#report-period-to', '2026-12-31');
+
+      button('Clear From date').click();
+      await fixture.whenStable();
+      button('Generate PDF').click();
+
+      const [{ request }] = reportRequests();
+      expect([request.params.get('dateFrom'), request.params.get('dateTo')]).toEqual([
+        null,
+        '2026-12-31',
+      ]);
+    });
+
+    it('sends the date chosen', async () => {
+      await open();
+      await fill('#report-period-from', '2026-12-01');
+      const select = find<HTMLSelectElement>('#report-period-field');
+      select.selectedIndex = 1;
+      select.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+
+      button('Generate PDF').click();
+
+      expect(reportRequests()[0].request.params.get('dateField')).toBe('finished');
+    });
+
+    it('offers no Clear filters', async () => {
+      await open();
+
+      await fill('#report-period-from', '2026-12-01');
+
+      expect(button('Clear filters')).toBeUndefined();
+    });
+
+    it('generates on Enter in a date field', async () => {
+      await open();
+      await fill('#report-period-from', '2026-12-01');
+
+      press(find('#report-period-from'), 'Enter');
+
+      const [request] = reportRequests();
+      expect(request.request.params.get('dateFrom')).toBe('2026-12-01');
+    });
+
+    it('focuses the first date in error on Generate PDF, and shows why', async () => {
+      await open();
+      await fill('#report-period-from', '2026-12-20');
+      await fill('#report-period-to', '2026-12-01');
+
+      button('Generate PDF').click();
+      await fixture.whenStable();
+
+      expect(reportRequests()).toEqual([]);
+      expect(document.activeElement).toBe(find('#report-period-from'));
+      expect(find('[role="alert"]').textContent).toContain(
+        'End date must not be before the start date.',
+      );
+    });
+
+    it('disables the dates while generating', async () => {
+      vi.spyOn(window, 'open').mockReturnValue({} as Window);
+      await open();
+      await fill('#report-period-from', '2026-12-01');
+
+      button('Generate PDF').click();
+      await fixture.whenStable();
+
+      expect(find('#report-period-from').matches(':disabled')).toBe(true);
+      reportRequests()[0].flush(bytes('%PDF'));
+    });
   });
 });

@@ -496,8 +496,8 @@ begin
   Start;
   SignIn;
   Assert.IsTrue(FForm.ActiveControl = FForm.HomeView.TaskList.Toolbar.SearchInput.Edit);
-  Assert.AreEqual('ListSegment BoardSegment SignOutButton Edit Combo Combo Combo NewButton ReportButton ' +
-    'ActionButton EditButton ' +
+  Assert.AreEqual('ListSegment BoardSegment SignOutButton Edit Combo Combo Combo NewButton ' +
+    'Combo FromPicker ToPicker ReportButton ActionButton EditButton ' +
     'DeleteButton ', TabStops);
 end;
 
@@ -525,16 +525,16 @@ end;
 
 procedure TMainFormTests.EveryForm_HoldsOnlyStandardClassesAndOwnFrames;
 const
-  Forms: array[0..16] of string = ('TMAINFORM', 'TLOGINVIEW', 'THOMEVIEW', 'TTASKLISTVIEW',
+  Forms: array[0..17] of string = ('TMAINFORM', 'TLOGINVIEW', 'THOMEVIEW', 'TTASKLISTVIEW',
     'TUIINPUT', 'TUIBANNER', 'TUITOAST', 'TUISTATEBLOCK', 'TUISELECT', 'TUITASKROW',
     'TTASKTOOLBARVIEW', 'TTASKEDITORVIEW', 'TUIDELETEDIALOG', 'TTASKBOARDVIEW',
-    'TBOARDCOLUMNVIEW', 'TUIBOARDCARD', 'TREPORTVIEW');
-  Allowed: array[0..27] of string = ('TMainForm', 'TLoginView', 'THomeView', 'TTaskListView',
+    'TBOARDCOLUMNVIEW', 'TUIBOARDCARD', 'TREPORTVIEW', 'TUIPERIODFIELDS');
+  Allowed: array[0..29] of string = ('TMainForm', 'TLoginView', 'THomeView', 'TTaskListView',
     'TUIInput', 'TUIBanner', 'TUIToast', 'TUIStateBlock', 'TApplicationEvents', 'TScrollBox',
     'TPanel', 'TLabel', 'TButton', 'TPaintBox', 'TEdit', 'TStaticText', 'TTimer',
     'TActivityIndicator', 'TTaskToolbarView', 'TUISelect', 'TUITaskRow', 'TComboBox',
     'TTaskEditorView', 'TUIDeleteDialog', 'TTaskBoardView', 'TBoardColumnView', 'TUIBoardCard',
-    'TReportView');
+    'TReportView', 'TUIPeriodFields', 'TCalendarPicker');
 var
   Name: string;
   Resource: TResourceStream;

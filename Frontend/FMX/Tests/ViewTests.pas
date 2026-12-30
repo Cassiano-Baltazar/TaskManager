@@ -80,7 +80,8 @@ implementation
 
 uses
   System.IOUtils, System.StrUtils, System.RegularExpressions, System.UITypes, System.Types,
-  System.Generics.Collections, FMX.Edit, FMX.Edit.Style.New, UI.Theme, UI.Texts, UI.Controls, UI.Icons, UI.ActivationKey;
+  System.Generics.Collections, FMX.Edit, FMX.Edit.Style.New, UI.Theme, UI.Texts, UI.Controls, UI.Icons,
+  UI.ActivationKey;
 
 type
   // Reaches what a click, a key or the focus call on a control.
@@ -235,7 +236,7 @@ var
   Match: TMatch;
   Known: TList<TAlphaColor>;
 begin
-  Assert.AreEqual(19, Integer(Length(FmxFiles)));
+  Assert.AreEqual(21, Integer(Length(FmxFiles)));
   Known := TList<TAlphaColor>.Create;
   try
     Known.AddRange(Tokens);
@@ -251,7 +252,7 @@ end;
 
 procedure TViewTests.FmxCaptions_AreTheTextsOfTheTheme;
 const
-  Texts: array[0..41] of string = (STextAppTitle, STextLoginSubtitle, STextLoginUsername,
+  Texts: array[0..44] of string = (STextAppTitle, STextLoginSubtitle, STextLoginUsername,
     STextLoginPassword, STextLoginSubmit, STextLoginServerSettings, STextLoginServerAddress,
     STextLoginInvalid, STextAppBarSignOut, STextListSearch, STextListStatus, STextListPriority,
     STextListAll, STextListFilters, STextListClearFilters, STextListColumnDescription,
@@ -261,7 +262,7 @@ const
     STextEditorMoveBack, STextEditorMoveBackHint, STextActionComplete, STextViewList,
     STextViewBoard, STextStatusTodo, STextStatusDone, STextBoardEmptyColumn,
     STextBoardLoadMore, STextListReport, STextReportTitle, STextReportHint, STextReportCancel,
-    STextReportGenerate);
+    STextReportGenerate, STextPeriodField, STextPeriodFrom, STextPeriodTo);
   Samples: array[0..6] of string = (STextValidationUsername, STextStatusDoing, 'user',
     STextListNoDate, '0/100', 'Created -', '');
 var

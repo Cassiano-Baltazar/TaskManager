@@ -10,7 +10,7 @@ uses
 type
   ITaskReportService = interface
     ['{8A1E5C37-9D42-4B8F-A0E3-6C7B2F94D518}']
-    function Generate(const AParams: TTaskReportParams; const AUserName: string): TTaskReportFile;
+    function Generate(const AParams: TTaskListParams; const AUserName: string): TTaskReportFile;
   end;
 
   TTaskReportService = class(TInterfacedObject, ITaskReportService)
@@ -23,7 +23,7 @@ type
   public
     constructor Create(const ATasks: ITaskRepository; const AZones: ITimeZones; const ARenderer: ITaskReportRenderer;
       const AClock: IClock);
-    function Generate(const AParams: TTaskReportParams; const AUserName: string): TTaskReportFile;
+    function Generate(const AParams: TTaskListParams; const AUserName: string): TTaskReportFile;
   end;
 
 implementation
@@ -71,7 +71,7 @@ begin
   Result.Query.Search := CleanReportText(AQuery.Search);
 end;
 
-function TTaskReportService.Generate(const AParams: TTaskReportParams; const AUserName: string): TTaskReportFile;
+function TTaskReportService.Generate(const AParams: TTaskListParams; const AUserName: string): TTaskReportFile;
 var
   LErrors: TArray<TFieldError>;
   LQuery: TTaskQuery;
@@ -79,9 +79,10 @@ var
   LData: TTaskReportData;
 begin
   LErrors := nil;
-  LQuery := ReadReportQuery(AParams.Selection, LErrors);
+  LQuery := ReadReportQuery(AParams, LErrors);
   LZone := ReadTimeZone(AParams.TimeZone, FZones, LErrors);
   RaiseIfInvalid(LErrors);
+  SetPeriodBounds(LQuery.Period, LZone);
 
   LData := BuildData(LQuery, LZone, AUserName);
   Result.FileName := FormatDateTime(FILE_NAME_FORMAT, LData.GeneratedAt);

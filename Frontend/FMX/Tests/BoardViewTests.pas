@@ -419,7 +419,7 @@ begin
       Exit(Result + 'nothing');
     Current := TControl(FForm.Focused.GetObject);
     // The field of an input is named by its frame.
-    while (Current.Name = 'Edit') or (Current.Name = 'Combo') do
+    while (Current.Name = 'Edit') or (Current.Name = 'Combo') or (Current.Name = 'TextBox') do
       Current := TControl(Current.Owner);
     if Current.Owner is TUIBoardCard then
       Result := Result + TUIBoardCard(Current.Owner).Task.Id.ToString + ':';
@@ -580,11 +580,12 @@ procedure TBoardViewTests.TabKey_WalksTheBoardFromTheTopDown;
 begin
   SignIn(1366);
   Board.Toolbar.SearchInput.FocusInput;
-  Assert.AreEqual('PrioritySelect SortSelect NewButton ReportButton ' +
+  Assert.AreEqual('PrioritySelect SortSelect NewButton KindSelect FromField ' +
+    'ToField ReportButton ' +
     '1:EditButton 1:DeleteButton 1:RightButton 4:EditButton 4:DeleteButton 4:RightButton ' +
     '2:EditButton 2:DeleteButton 2:LeftButton 2:RightButton ' +
     '3:EditButton 3:DeleteButton 3:LeftButton ' +
-    'ListSegment BoardSegment SignOutButton SearchInput ', Walk(21));
+    'ListSegment BoardSegment SignOutButton SearchInput ', Walk(24));
 end;
 
 // Twenty of the 25 are loaded, so Load more is walked too.

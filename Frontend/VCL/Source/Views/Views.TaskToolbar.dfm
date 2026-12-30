@@ -32,6 +32,13 @@ object TaskToolbarView: TTaskToolbarView
     Height = 68
     TabOrder = 3
   end
+  inline PeriodFields: TUIPeriodFields
+    Left = 0
+    Top = 76
+    Width = 464
+    Height = 68
+    TabOrder = 5
+  end
   object NewButton: TButton
     Left = 1064
     Top = 24
@@ -47,7 +54,7 @@ object TaskToolbarView: TTaskToolbarView
     Width = 136
     Height = 44
     Caption = 'Report'
-    TabOrder = 5
+    TabOrder = 7
     OnClick = ReportClick
   end
   object ClearButton: TButton

@@ -47,6 +47,7 @@ type
   // UTC and one zone three hours behind it.
   TFakeTimeZones = class(TInterfacedObject, ITimeZones)
   public
+    Lookups: Integer;
     function List(AUtc: TDateTime): TArray<TTimeZoneOffset>;
     function TryFind(const AName: string; out AZone: ITimeZone): Boolean;
   end;
@@ -212,6 +213,7 @@ type
     constructor Create(const AName: string; AOffsetMinutes: Integer);
     function Name: string;
     function ToLocal(AUtc: TDateTime): TDateTime;
+    function StartOfDay(ADay: TDateTime): TDateTime;
   end;
 
 constructor TFakeTimeZone.Create(const AName: string; AOffsetMinutes: Integer);
@@ -231,6 +233,11 @@ begin
   Result := IncMinute(AUtc, FOffsetMinutes);
 end;
 
+function TFakeTimeZone.StartOfDay(ADay: TDateTime): TDateTime;
+begin
+  Result := IncMinute(ADay, -FOffsetMinutes);
+end;
+
 function TFakeTimeZones.List(AUtc: TDateTime): TArray<TTimeZoneOffset>;
 begin
   Result := nil;
@@ -238,6 +245,7 @@ end;
 
 function TFakeTimeZones.TryFind(const AName: string; out AZone: ITimeZone): Boolean;
 begin
+  Inc(Lookups);
   Result := True;
   if AName = 'UTC' then
     AZone := TFakeTimeZone.Create(AName, 0)

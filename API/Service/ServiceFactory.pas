@@ -12,7 +12,6 @@ procedure ConfigureServices(const AConfig: TAppConfig);
 function NewAuthService: IAuthService;
 function NewTaskService: ITaskService;
 function NewTaskReportService: ITaskReportService;
-// One per request: it reads the zones of Windows once.
 function NewTimeZones: ITimeZones;
 
 implementation
@@ -39,7 +38,7 @@ end;
 
 function NewTaskService: ITaskService;
 begin
-  Result := TTaskService.Create(TTaskRepository.Create);
+  Result := TTaskService.Create(TTaskRepository.Create, NewTimeZones);
 end;
 
 function NewTimeZones: ITimeZones;

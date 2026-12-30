@@ -53,6 +53,8 @@ logic.
 
 - Login with a JWT that renews itself during an 8-hour session, and sign out that ends the session on the server.
 - Task list with search, filters by status and priority, sorting and paging.
+- Filter by period, on the created or finished date, from a first to a last day, in the list, board and report of all
+  three clients: whole days in the user's time zone ([decision 0013](docs/decisions/0013-period-filter.md)).
 - Kanban board with one column per status, in all three clients: drag a card to the next column in the browser or in the
   Windows apps, or use its buttons on a phone and by keyboard. Long columns grow with **Load more**.
 - Create, edit and delete tasks, and move them through To do, Doing and Done, one step at a time.
@@ -64,9 +66,10 @@ logic.
 
 ## Task report
 
-**Report**, on the list or the board, opens a screen of its own, filled with the current search, filters and sorting.
-Changes made there do not touch the list. The API makes the PDF, so it looks the same from every client; it opens in a new
-browser tab or in the PDF viewer of the device, and its dates use the chosen time zone (at first, the one of the device).
+**Report**, on the list or the board, opens a screen of its own, filled with the current search, filters (the period too)
+and sorting. Changes made there do not touch the list. The API makes the PDF, so it looks the same from every client; it
+opens in a new browser tab or in the PDF viewer of the device. Its dates and the days of its period use the chosen time
+zone (at first, the one of the device).
 
 ![Report screen of the web client](docs/images/web-report.png)
 
@@ -94,7 +97,8 @@ only show data, facades hold the screen logic and services call the API. The Del
 the API on background threads. All depend on interfaces, so the screen logic is tested without a server.
 
 For the report, `GET /tasks/report` returns the PDF, made with mORMot2 in the API only, and `GET /time-zones` lists the
-zones it accepts.
+zones it accepts. For the period filter, clients send days and a time zone to `GET /tasks` or `GET /tasks/report`, and the
+API turns them into UTC ([contract 4.1.1](docs/api-contract.md#411-period)).
 
 The controllers, services, models, theme and texts of the Delphi clients use no UI framework and are in
 `Frontend/DelphiShared/`; `Frontend/FMX/` and `Frontend/VCL/` hold their own views and drawing
@@ -140,8 +144,8 @@ Delphi > Library, Windows 64-bit).
 Only the API uses mORMot2, for the task report. The API projects define `NO_USE_PDFSECURITY` and `ZLIBRTL`, so the
 repository is enough for Win32 and Win64, without the static binaries that mORMot2 distributes apart.
 
-To make reports, the machine that runs the API needs the Arial font and Windows 10 1903, Windows Server 2022 or later
-(for the time zone names of `icu.dll`).
+For reports and the period filter, the machine that runs the API needs Windows 10 1903, Windows Server 2022 or later (for
+the time zone names of `icu.dll`). Reports also need the Arial font.
 
 ### 2. Database
 
@@ -273,22 +277,22 @@ The database script creates two users, for local development only. Never use the
 
 In `API/Tests/`, all for Windows 64-bit:
 
-- `TaskManagerAPITests.dproj`: 223 unit tests, without database or network.
-- `TaskManagerAPIIntegrationTests.dproj`: 67 tests of the real API over HTTP. Build
+- `TaskManagerAPITests.dproj`: 273 unit tests, without database or network.
+- `TaskManagerAPIIntegrationTests.dproj`: 88 tests of the real API over HTTP. Build
   `TaskManagerAPIHost.dproj` first, and set `TASKMANAGER_TEST_DB_SERVER` (for example `localhost,1433`, or the pipe of
   LocalDB). For a SQL Server login, also set `TASKMANAGER_TEST_DB_USER` and `TASKMANAGER_TEST_DB_PASS`.
 
 The Delphi clients have two DUnitX projects, for Windows 64-bit:
 
-- `Frontend/FMX/Tests/TaskManagerFMXTests.dproj`: 537 tests of the shared services and controllers (in
-  `Frontend/DelphiShared/Tests/`) and of the FMX screens. 536 pass and 1 is ignored: a network test that only runs when
+- `Frontend/FMX/Tests/TaskManagerFMXTests.dproj`: 722 tests of the shared services and controllers (in
+  `Frontend/DelphiShared/Tests/`) and of the FMX screens. 721 pass and 1 is ignored: a network test that only runs when
   `TASKMANAGER_TEST_LAN_NTLM=1`.
-- `Frontend/VCL/Tests/TaskManagerVCLTests.dproj`: 170 tests of the VCL screens and drawing.
+- `Frontend/VCL/Tests/TaskManagerVCLTests.dproj`: 236 tests of the VCL screens and drawing.
 
 A memory leak does not change the exit code, so also look for "unexpected memory leak" in the output. The manual test
 scripts cover the apps by hand: [FMX](docs/fmx-manual-test.md) (Windows and Android) and [VCL](docs/vcl-manual-test.md).
 
-In `Frontend/Web/`: `npm run lint`, `npm test` (287 unit tests) and `npm run build`. With the API running,
+In `Frontend/Web/`: `npm run lint`, `npm test` (391 unit tests) and `npm run build`. With the API running,
 `npm run e2e` tests the screens in Microsoft Edge, in desktop and phone sizes.
 
 GitHub Actions runs the lint, the unit tests and the build of the web client on every pull request and on every push to

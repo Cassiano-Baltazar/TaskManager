@@ -6,7 +6,8 @@ interface
 
 uses
   DUnitX.TestFramework, System.SysUtils, System.Classes, System.Types, System.UITypes, FMX.Types,
-  FMX.Controls, FMX.Forms, Services.Http, Services.PdfFile, Fakes, MainFormTests;
+  FMX.Controls, FMX.Forms, Services.Http, Services.PdfFile, Fakes, MainFormTests, UI.DateField,
+  FMX.ListBox, Models.Period, Views.PeriodFilter;
 
 type
   [TestFixture]
@@ -24,6 +25,9 @@ type
     procedure SignIn(Width: Integer);
     procedure Press(Control: TControl);
     procedure OpenReport;
+    procedure TypeDay(Field: TUIDateField; Day: TDate);
+    procedure TypeKeys(Field: TUIDateField; const Keys: string);
+    procedure AssertEmptyWithoutError(Filter: TPeriodFilterView);
     procedure SendKey(Key: Word);
     procedure HoldEscape;
     function Focused: TObject;
@@ -84,6 +88,52 @@ type
     procedure Parts_FitInTheWidth(Width: Integer);
     [Test]
     procedure TabKey_WalksTheScreenInOrder;
+    [Test]
+    [TestCase('360', '360')]
+    [TestCase('1366', '1366')]
+    procedure Period_IsBetweenSortAndTimeZone(Width: Integer);
+    [Test]
+    procedure Period_OpensWithWhatTheListHas;
+    [Test]
+    procedure Period_EnterOnADate_Generates;
+    [Test]
+    procedure Period_WrongOrder_FocusesFromAndIsNotSent;
+    [Test]
+    procedure Period_ApiError_IsShownUnderTheDates;
+    [Test]
+    procedure Period_WhileGenerating_IsDisabled;
+    [Test]
+    procedure Period_SpaceOpensTheCalendar_AndEscapeClosesOnlyIt;
+    [Test]
+    procedure Period_TheDateToLookAt_GoesWithTheReport;
+    [Test]
+    procedure Period_EnterOnTheDateSelect_Generates;
+    [Test]
+    procedure Period_TheWaitEnding_ShowsAWrongOrder_AndMakesRoom;
+    [Test]
+    procedure Period_Clearing_TakesTheErrorAway;
+    [Test]
+    [TestCase('date field', 'dateField')]
+    [TestCase('start date', 'dateFrom')]
+    procedure Period_ApiError_OfTheOtherFields_IsShownAndFocused(const ApiField: string);
+    [Test]
+    procedure Period_Phone_GivesTheClearButtonTheRoomOfAFinger;
+    [Test]
+    procedure Period_AHalfTypedDate_IsEmptiedByGenerate_AndNotSent;
+    [Test]
+    procedure Period_AHalfTypedDateOfTheList_DoesNotReachTheReport;
+    [Test]
+    [TestCase('fresh', 'False')]
+    [TestCase('after an earlier date', 'True')]
+    procedure Period_AnImpossibleDateOfTheList_DoesNotReachTheReport(AfterAnEarlierDate: Boolean);
+    [Test]
+    [TestCase('impossible', '31022026,False')]
+    [TestCase('impossible, after a date', '31022026,True')]
+    [TestCase('half typed', '16,False')]
+    procedure Period_ADateTheBoardCannotShow_IsDroppedOnTheSwitch(const Keys: string;
+      AfterAnEarlierDate: Boolean);
+    [Test]
+    procedure Period_AndroidBack_WithTheCalendarOpen_ClosesOnlyIt;
     [Test]
     procedure Back_WhileGenerating_ReopensReady_OnTheSearch;
     [Test]
@@ -199,6 +249,37 @@ begin
   else
     Press(FForm.HomeView.TaskList.Toolbar.ReportIconButton);
   StyleScrollBoxes(FForm);
+end;
+
+// What the date edit does when the user has filled the date in.
+procedure TReportViewTests.TypeDay(Field: TUIDateField; Day: TDate);
+begin
+  Field.Calendar.Date := Day;
+  Field.Calendar.IsEmpty := False;
+end;
+
+procedure TReportViewTests.TypeKeys(Field: TUIDateField; const Keys: string);
+var
+  Key: Word;
+  KeyChar, Typed: WideChar;
+begin
+  // Entering again starts at the first part.
+  FForm.Focused := nil;
+  Field.Input.SetFocus;
+  for Typed in Keys do
+  begin
+    Key := 0;
+    KeyChar := Typed;
+    FForm.KeyDown(Key, KeyChar, []);
+  end;
+end;
+
+procedure TReportViewTests.AssertEmptyWithoutError(Filter: TPeriodFilterView);
+begin
+  Assert.AreEqual(Double(NoDate), Double(Filter.FromField.Day), 0.5, 'no day');
+  Assert.IsFalse(Filter.FromField.ClearArea.Visible, 'nothing to clear');
+  Assert.IsFalse(Filter.FromField.HasError, 'not red');
+  Assert.IsFalse(Filter.ErrorRow.Visible, 'no error');
 end;
 
 // As the platform does: down to what has the focus, then up to the form.
@@ -601,7 +682,7 @@ begin
     FForm.KeyDown(Key, KeyChar, []);
     Part := TControl(Focused);
     while (Part <> nil) and not ((Part is TUIButton) or (Part is TUIInput) or
-      (Part is TUISelect)) do
+      (Part is TUISelect) or (Part is TUIDateField)) do
       Part := Part.ParentControl;
     Assert.IsTrue(Part <> nil, 'the focus left the parts');
     Result := Result + Part.Name + ' ';
@@ -613,8 +694,309 @@ begin
   SignIn(1366);
   OpenReport;
   FForm.HomeView.ReportScreen.BackButton.SetFocus;
-  Assert.AreEqual('SearchInput StatusSelect PrioritySelect SortSelect ZoneSelect ' +
-    'GenerateButton BackButton ', Tabbed(7));
+  Assert.AreEqual('SearchInput StatusSelect PrioritySelect SortSelect KindSelect FromField ' +
+    'ToField ZoneSelect GenerateButton BackButton ', Tabbed(10));
+end;
+
+procedure TReportViewTests.Period_IsBetweenSortAndTimeZone(Width: Integer);
+var
+  Report: TReportView;
+  Period: TPeriodFilterView;
+begin
+  SignIn(Width);
+  OpenReport;
+  Report := FForm.HomeView.ReportScreen;
+  Period := Report.PeriodFilter;
+  Assert.IsTrue(Period.Position.Y >= Report.SortSelect.BoundsRect.Bottom, 'after Sort by');
+  Assert.IsTrue(Report.ZoneSelect.Position.Y >= Period.BoundsRect.Bottom, 'before the zone');
+  Assert.AreEqual(Single(Report.SortSelect.Width), Single(Period.KindSelect.Width), 0.5);
+  Assert.AreEqual(Single((Period.Width - Space4) / 2), Single(Period.FromField.Width), 0.5);
+  Assert.AreEqual(Single(Period.FromField.Width), Single(Period.ToField.Width), 0.5);
+  AssertInside(Period.ToField, Report, 'to');
+end;
+
+procedure TReportViewTests.Period_OpensWithWhatTheListHas;
+var
+  Period: TPeriodFilterView;
+begin
+  SignIn(1366);
+  TypeDay(FForm.HomeView.TaskList.Toolbar.PeriodFilter.FromField, EncodeDate(2026, 12, 1));
+  OpenReport;
+  Period := FForm.HomeView.ReportScreen.PeriodFilter;
+  Assert.AreEqual(EncodeDate(2026, 12, 1), Period.FromField.Day, 0.5);
+end;
+
+procedure TReportViewTests.Period_EnterOnADate_Generates;
+begin
+  SignIn(1366);
+  OpenReport;
+  TypeDay(FForm.HomeView.ReportScreen.PeriodFilter.FromField, EncodeDate(2026, 12, 1));
+  FForm.HomeView.ReportScreen.PeriodFilter.FromField.Input.SetFocus;
+  SendKey(vkReturn);
+  Assert.AreEqual<Integer>(1, Length(FFiles.Opened));
+end;
+
+procedure TReportViewTests.Period_WrongOrder_FocusesFromAndIsNotSent;
+var
+  Period: TPeriodFilterView;
+begin
+  SignIn(1366);
+  OpenReport;
+  Period := FForm.HomeView.ReportScreen.PeriodFilter;
+  TypeDay(Period.FromField, EncodeDate(2026, 12, 31));
+  TypeDay(Period.ToField, EncodeDate(2026, 12, 1));
+  Press(FForm.HomeView.ReportScreen.GenerateButton);
+  Assert.AreEqual(STextValidationPeriodOrder, Period.ErrorText.Text);
+  AssertFocused(Period.FromField.Input, 'the first wrong date');
+  Assert.AreEqual<Integer>(0, Length(FFiles.Opened));
+end;
+
+procedure TReportViewTests.Period_ApiError_IsShownUnderTheDates;
+var
+  Period: TPeriodFilterView;
+begin
+  SignIn(1366);
+  OpenReport;
+  Period := FForm.HomeView.ReportScreen.PeriodFilter;
+  RefuseFields('{"field":"dateTo","message":"Bad end."}');
+  Press(FForm.HomeView.ReportScreen.GenerateButton);
+  Assert.AreEqual('Bad end.', Period.ErrorText.Text);
+  Assert.IsTrue(Period.ToField.HasError);
+  Assert.IsFalse(Period.FromField.HasError);
+  AssertFocused(Period.ToField.Input, 'the refused date');
+  Assert.IsTrue(FForm.HomeView.ReportScreen.ZoneSelect.Position.Y >=
+    Period.BoundsRect.Bottom, 'covered');
+end;
+
+procedure TReportViewTests.Period_SpaceOpensTheCalendar_AndEscapeClosesOnlyIt;
+var
+  Field: TUIDateField;
+  Key: Word;
+  KeyChar: WideChar;
+begin
+  SignIn(1366);
+  OpenReport;
+  Field := FForm.HomeView.ReportScreen.PeriodFilter.FromField;
+  Field.Input.SetFocus;
+  Key := 0;
+  KeyChar := ' ';
+  FForm.KeyDown(Key, KeyChar, []);
+  Assert.IsTrue(Field.Calendar.IsPickerOpened, 'Space');
+  SendKey(vkEscape);
+  Assert.IsFalse(Field.Calendar.IsPickerOpened, 'Escape');
+  Assert.IsTrue(FForm.HomeView.ReportScreen.Visible, 'the screen stays');
+  SendKey(vkEscape);
+  Assert.IsFalse(FForm.HomeView.ReportScreen.Visible, 'the next one leaves');
+end;
+
+procedure TReportViewTests.Period_AndroidBack_WithTheCalendarOpen_ClosesOnlyIt;
+var
+  Field: TUIDateField;
+begin
+  SignIn(390);
+  OpenReport;
+  Field := FForm.HomeView.ReportScreen.PeriodFilter.FromField;
+  Field.Calendar.OpenPicker;
+  Assert.IsTrue(Field.Calendar.IsPickerOpened);
+  SendKey(vkHardwareBack);
+  Assert.IsFalse(Field.Calendar.IsPickerOpened);
+  Assert.IsTrue(FForm.HomeView.ReportScreen.Visible);
+end;
+
+procedure TReportViewTests.Period_WhileGenerating_IsDisabled;
+var
+  Period: TPeriodFilterView;
+begin
+  SignIn(1366);
+  OpenReport;
+  Period := FForm.HomeView.ReportScreen.PeriodFilter;
+  TTestMainForm.Runner.Deferred := True;
+  Press(FForm.HomeView.ReportScreen.GenerateButton);
+  Assert.IsFalse(Period.KindSelect.Enabled);
+  Assert.IsFalse(Period.FromField.Enabled);
+  Assert.IsFalse(Period.ToField.Enabled);
+end;
+
+procedure TReportViewTests.Period_TheDateToLookAt_GoesWithTheReport;
+var
+  Period: TPeriodFilterView;
+begin
+  SignIn(1366);
+  OpenReport;
+  Period := FForm.HomeView.ReportScreen.PeriodFilter;
+  Period.KindSelect.Combo.ItemIndex := Ord(dfFinished);
+  TypeDay(Period.FromField, EncodeDate(2026, 12, 1));
+  Press(FForm.HomeView.ReportScreen.GenerateButton);
+  Assert.IsTrue(FTransport.Last.Url.Contains('dateField=finished'), FTransport.Last.Url);
+end;
+
+procedure TReportViewTests.Period_EnterOnTheDateSelect_Generates;
+var
+  Key: Word;
+  KeyChar: WideChar;
+  Combo: TComboBox;
+begin
+  SignIn(1366);
+  OpenReport;
+  Combo := FForm.HomeView.ReportScreen.PeriodFilter.KindSelect.Combo;
+  Combo.SetFocus;
+  Key := vkReturn;
+  KeyChar := #0;
+  Combo.OnKeyDown(Combo, Key, KeyChar, []);
+  Assert.AreEqual<Integer>(1, Length(FFiles.Opened));
+end;
+
+procedure TReportViewTests.Period_TheWaitEnding_ShowsAWrongOrder_AndMakesRoom;
+var
+  Report: TReportView;
+  Period: TPeriodFilterView;
+begin
+  SignIn(1366);
+  OpenReport;
+  Report := FForm.HomeView.ReportScreen;
+  Period := Report.PeriodFilter;
+  TypeDay(Period.FromField, EncodeDate(2026, 12, 31));
+  TypeDay(Period.ToField, EncodeDate(2026, 12, 1));
+  Assert.AreEqual('', Period.ErrorText.Text, 'still waiting');
+  Period.SettleTimer.OnTimer(Period.SettleTimer);
+  Assert.AreEqual(STextValidationPeriodOrder, Period.ErrorText.Text);
+  Assert.IsTrue(Report.ZoneSelect.Position.Y >= Period.BoundsRect.Bottom, 'covered');
+end;
+
+procedure TReportViewTests.Period_Clearing_TakesTheErrorAway;
+var
+  Period: TPeriodFilterView;
+begin
+  SignIn(1366);
+  OpenReport;
+  Period := FForm.HomeView.ReportScreen.PeriodFilter;
+  TypeDay(Period.FromField, EncodeDate(2026, 12, 31));
+  TypeDay(Period.ToField, EncodeDate(2026, 12, 1));
+  Period.SettleTimer.OnTimer(Period.SettleTimer);
+  Press(Period.ToField.ClearArea);
+  Assert.AreEqual('', Period.ErrorText.Text);
+  Assert.IsFalse(Period.FromField.HasError);
+end;
+
+procedure TReportViewTests.Period_ApiError_OfTheOtherFields_IsShownAndFocused(
+  const ApiField: string);
+var
+  Period: TPeriodFilterView;
+begin
+  SignIn(1366);
+  OpenReport;
+  Period := FForm.HomeView.ReportScreen.PeriodFilter;
+  RefuseFields('{"field":"' + ApiField + '","message":"Bad value."}');
+  Press(FForm.HomeView.ReportScreen.GenerateButton);
+  if ApiField = 'dateField' then
+  begin
+    Assert.AreEqual('Bad value.', Period.KindSelect.Error);
+    AssertFocused(Period.KindSelect.Combo, 'the refused select');
+  end
+  else
+  begin
+    Assert.AreEqual('Bad value.', Period.ErrorText.Text);
+    Assert.IsTrue(Period.FromField.HasError);
+    AssertFocused(Period.FromField.Input, 'the refused date');
+  end;
+end;
+
+procedure TReportViewTests.Period_Phone_GivesTheClearButtonTheRoomOfAFinger;
+var
+  Field: TUIDateField;
+begin
+  SignIn(390);
+  OpenReport;
+  Field := FForm.HomeView.ReportScreen.PeriodFilter.FromField;
+  Field.UsesTyping := False;
+  TypeDay(Field, EncodeDate(2026, 12, 1));
+  Assert.AreEqual(Single(TouchTargetMin), Single(Field.ClearArea.Width), 0.5);
+  Assert.IsFalse(Field.CalendarIcon.Visible);
+end;
+
+procedure TReportViewTests.Period_AHalfTypedDate_IsEmptiedByGenerate_AndNotSent;
+var
+  Field: TUIDateField;
+  Key: Word;
+  KeyChar: WideChar;
+begin
+  SignIn(1366);
+  OpenReport;
+  Field := FForm.HomeView.ReportScreen.PeriodFilter.FromField;
+  Field.Input.SetFocus;
+  Key := 0;
+  KeyChar := '1';
+  FForm.KeyDown(Key, KeyChar, []);
+  Assert.IsTrue(Field.ClearArea.Visible, 'typed');
+  Press(FForm.HomeView.ReportScreen.GenerateButton);
+  Assert.IsFalse(Field.ClearArea.Visible, 'emptied');
+  Assert.IsFalse(Field.TextBox.Text.Contains('1'), Field.TextBox.Text);
+  Assert.IsFalse(FTransport.Last.Url.Contains('dateFrom'), FTransport.Last.Url);
+  Assert.AreEqual<Integer>(1, Length(FFiles.Opened));
+end;
+
+procedure TReportViewTests.Period_AHalfTypedDateOfTheList_DoesNotReachTheReport;
+var
+  Field: TUIDateField;
+  Key: Word;
+  KeyChar: WideChar;
+begin
+  SignIn(1366);
+  Field := FForm.HomeView.TaskList.Toolbar.PeriodFilter.FromField;
+  Field.Input.SetFocus;
+  Key := 0;
+  KeyChar := '1';
+  FForm.KeyDown(Key, KeyChar, []);
+  OpenReport;
+  Field := FForm.HomeView.ReportScreen.PeriodFilter.FromField;
+  Assert.IsFalse(Field.ClearArea.Visible);
+  Assert.IsFalse(Field.TextBox.Text.Contains('1'), Field.TextBox.Text);
+end;
+
+procedure TReportViewTests.Period_AnImpossibleDateOfTheList_DoesNotReachTheReport(
+  AfterAnEarlierDate: Boolean);
+var
+  List: TUIDateField;
+begin
+  SignIn(1366);
+  List := FForm.HomeView.TaskList.Toolbar.PeriodFilter.FromField;
+  if AfterAnEarlierDate then
+  begin
+    TypeDay(List, EncodeDate(2026, 12, 10));
+    OpenReport;
+    SendKey(vkEscape);
+  end;
+  TypeKeys(List, '31022026');
+  OpenReport;
+  AssertEmptyWithoutError(FForm.HomeView.ReportScreen.PeriodFilter);
+  Press(FForm.HomeView.ReportScreen.GenerateButton);
+  Assert.AreEqual<Integer>(1, Length(FFiles.Opened), 'not blocked');
+  Assert.IsFalse(FTransport.Last.Url.Contains('dateFrom'), FTransport.Last.Url);
+end;
+
+procedure TReportViewTests.Period_ADateTheBoardCannotShow_IsDroppedOnTheSwitch(
+  const Keys: string; AfterAnEarlierDate: Boolean);
+var
+  List: TUIDateField;
+  Board: TPeriodFilterView;
+begin
+  SignIn(1366);
+  List := FForm.HomeView.TaskList.Toolbar.PeriodFilter.FromField;
+  Board := FForm.HomeView.Board.Toolbar.PeriodFilter;
+  if AfterAnEarlierDate then
+  begin
+    TypeDay(List, EncodeDate(2026, 12, 10));
+    Press(FForm.HomeView.BoardSegment);
+    Press(FForm.HomeView.ListSegment);
+  end;
+  TypeKeys(List, Keys);
+  Press(FForm.HomeView.BoardSegment);
+  StyleScrollBoxes(FForm);
+  AssertEmptyWithoutError(Board);
+  TypeKeys(Board.ToField, '31122026');
+  Board.SettleTimer.OnTimer(Board.SettleTimer);
+  Assert.IsTrue(FTransport.Last.Url.Contains('dateTo=2026-12-31'), FTransport.Last.Url);
+  Assert.IsFalse(FTransport.Last.Url.Contains('dateFrom'), FTransport.Last.Url);
 end;
 
 procedure TReportViewTests.RefuseFields(const Errors: string);

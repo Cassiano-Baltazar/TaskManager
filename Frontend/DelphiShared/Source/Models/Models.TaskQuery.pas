@@ -3,6 +3,9 @@ unit Models.TaskQuery;
 
 interface
 
+uses
+  Models.Period;
+
 const
   /// <summary> Value of a filter that lets every task through. </summary>
   NoFilter = -1;
@@ -24,9 +27,14 @@ type
     /// <summary> DefaultPageSize, or up to MaxPageSize when a column of the board reloads all
     /// it has loaded. </summary>
     PageSize: Integer;
+    Period: TPeriod;
     class function Initial: TTaskQuery; static;
     function IsFiltered: Boolean;
+    /// <summary> Status, priority and period; the search has its own field on screen.
+    /// </summary>
     function ActiveFilterCount: Integer;
+    /// <summary> Asks by finish date for tasks that are not Done, which have none. </summary>
+    function LooksForUnfinishedByFinishDate: Boolean;
     function SameSelection(const Other: TTaskQuery): Boolean;
     /// <summary> The parameters of GET /tasks, starting with "?". </summary>
     function ToQueryString: string;
@@ -45,7 +53,7 @@ function EncodedQueryValue(const Value: string): string;
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils, Models.Task;
 
 class function TTaskQuery.Initial: TTaskQuery;
 begin
@@ -55,6 +63,7 @@ begin
   Result.Sort := soNewest;
   Result.PageIndex := 1;
   Result.PageSize := DefaultPageSize;
+  Result.Period := Default(TPeriod);
 end;
 
 function TTaskQuery.IsFiltered: Boolean;
@@ -62,16 +71,21 @@ begin
   Result := (Search <> '') or (ActiveFilterCount > 0);
 end;
 
-// Status and priority; the search has its own field on screen.
 function TTaskQuery.ActiveFilterCount: Integer;
 begin
-  Result := Ord(Status <> NoFilter) + Ord(Priority <> NoFilter);
+  Result := Ord(Status <> NoFilter) + Ord(Priority <> NoFilter) + Ord(Period.HasDate);
+end;
+
+function TTaskQuery.LooksForUnfinishedByFinishDate: Boolean;
+begin
+  Result := Period.HasDate and (Period.DateField = dfFinished) and (Status <> NoFilter) and
+    (Status <> Ord(tsDone));
 end;
 
 function TTaskQuery.SameSelection(const Other: TTaskQuery): Boolean;
 begin
   Result := (Search = Other.Search) and (Status = Other.Status) and
-    (Priority = Other.Priority) and (Sort = Other.Sort);
+    (Priority = Other.Priority) and (Sort = Other.Sort) and Period.SameAs(Other.Period);
 end;
 
 function EncodedQueryValue(const Value: string): string;
@@ -106,6 +120,7 @@ begin
     Result := Result + '&status=' + Status.ToString;
   if Priority <> NoFilter then
     Result := Result + '&priority=' + Priority.ToString;
+  Result := Result + Period.QueryParameters;
 end;
 
 function TTaskQuery.ToQueryString: string;

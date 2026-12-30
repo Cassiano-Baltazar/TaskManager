@@ -92,11 +92,13 @@ begin
     Result := FList;
 end;
 
-// What was still being typed is searched for. The board has no status filter, and it is still
-// All back in the list.
+// What was still being typed is searched for and applied, but for a date the fields of the other
+// view cannot show. The board has no status filter, and it is still All back in the list.
 procedure TTaskScreenController.ShowActive;
 begin
   FFilters.ApplySearch;
+  FFilters.DropUnshowableDays;
+  FFilters.ApplyPeriod;
   if FMode = vmBoard then
     FFilters.DropStatus;
   Active.Show;

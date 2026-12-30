@@ -21,8 +21,9 @@ procedure InsertTestUser(const AUserName: string);
 // Its sessions go with it.
 procedure DeleteTestUser(const AUserName: string);
 procedure DeleteTasksContaining(const AMarker: string);
-// ACreated is a UTC date and time in ISO 8601; empty = now.
-procedure InsertTestTask(const ADescription: string; APriority, AStatus: Integer; const ACreated: string = '');
+// ACreated and AFinished are UTC dates and times in ISO 8601; empty = now and not finished.
+procedure InsertTestTask(const ADescription: string; APriority, AStatus: Integer; const ACreated: string = '';
+  const AFinished: string = '');
 // ACount tasks named '<marker> bulk <n>', from 1, in one statement.
 procedure InsertTestTasks(const AMarker: string; ACount: Integer);
 procedure DeleteTestTask(const ADescription: string);
@@ -91,19 +92,21 @@ begin
   ExecuteWithText('DELETE FROM dbo.USERS WHERE USER_NAME = :NAME', AUserName);
 end;
 
-procedure InsertTestTask(const ADescription: string; APriority, AStatus: Integer; const ACreated: string);
+procedure InsertTestTask(const ADescription: string; APriority, AStatus: Integer; const ACreated, AFinished: string);
 var
   LQuery: TFDQuery;
 begin
   LQuery := NewDatabaseQuery;
   try
-    LQuery.SQL.Text := 'INSERT INTO dbo.TASK (DESCRIPTION, PRIORITY, STATUS, CREATED) VALUES (:DESCRIPTION, ' +
-      ':PRIORITY, :STATUS, ISNULL(CONVERT(datetime, NULLIF(:CREATED, ''''), 126), GETUTCDATE()))';
+    LQuery.SQL.Text := 'INSERT INTO dbo.TASK (DESCRIPTION, PRIORITY, STATUS, CREATED, FINISHED) VALUES (' +
+      ':DESCRIPTION, :PRIORITY, :STATUS, ISNULL(CONVERT(datetime, NULLIF(:CREATED, ''''), 126), GETUTCDATE()), ' +
+      'CONVERT(datetime, NULLIF(:FINISHED, ''''), 126))';
     LQuery.ParamByName('DESCRIPTION').DataType := ftWideString;
     LQuery.ParamByName('DESCRIPTION').AsWideString := ADescription;
     LQuery.ParamByName('PRIORITY').AsSmallInt := APriority;
     LQuery.ParamByName('STATUS').AsSmallInt := AStatus;
     LQuery.ParamByName('CREATED').AsString := ACreated;
+    LQuery.ParamByName('FINISHED').AsString := AFinished;
     LQuery.ExecSQL;
   finally
     LQuery.Free;

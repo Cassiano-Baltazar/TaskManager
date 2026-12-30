@@ -4,7 +4,8 @@ interface
 
 uses
   DUnitX.TestFramework, System.SysUtils, Models.ApiFailure, Models.Task, Models.TaskQuery,
-  Services.Api, Services.Tasks, Services.Session, Services.Http, Fakes;
+  Services.Api, Services.Tasks, Services.Session, Services.Http,
+  Services.TimeZone, Fakes;
 
 type
   [TestFixture]
@@ -80,7 +81,8 @@ begin
   FTransport := TFakeTransport.Create;
   Store := TSessionStore.Create;
   Store.Start('http://api.test:9000', 'admin', 'access-1', 'refresh-1');
-  FService := TTaskService.Create(TApiClient.Create(FTransport, Store));
+  FService := TTaskService.Create(TApiClient.Create(FTransport, Store),
+    TListTimeZone.Create(TFakeDeviceZone.Create));
 end;
 
 procedure TTaskServiceTests.TearDown;

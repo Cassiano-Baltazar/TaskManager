@@ -16,10 +16,6 @@ type
     [Test]
     procedure ReadReportQuery_InvalidFilters_AreAppended;
     [Test]
-    procedure ReadTimeZone_NotSent_IsUtc;
-    [Test]
-    procedure ReadTimeZone_Unknown_IsAFieldError;
-    [Test]
     procedure CheckReportLimit_UpToTheLimit_Passes;
     [Test]
     procedure CheckReportLimit_AboveTheLimit_IsUnprocessable;
@@ -36,7 +32,7 @@ type
 implementation
 
 uses
-  System.SysUtils, TaskEntity, TaskReportEntity, ApiErrors, TimeZones, TaskReportRules, Fakes;
+  System.SysUtils, TaskEntity, TaskReportEntity, ApiErrors, TaskReportRules;
 
 function Params(const ASearch, AStatus, APriority, ASortBy, ADirection: string): TTaskListParams;
 begin
@@ -93,33 +89,6 @@ begin
   Assert.AreEqual<Integer>(5, Length(LErrors));
   Assert.AreEqual('search', LErrors[0].Field);
   Assert.AreEqual('sortDirection', LErrors[4].Field);
-end;
-
-procedure TTaskReportRulesTests.ReadTimeZone_NotSent_IsUtc;
-var
-  LErrors: TArray<TFieldError>;
-  LZones: ITimeZones;
-begin
-  LZones := TFakeTimeZones.Create;
-  LErrors := nil;
-
-  Assert.AreEqual('UTC', ReadTimeZone('', LZones, LErrors).Name);
-  Assert.AreEqual<Integer>(0, Length(LErrors));
-end;
-
-procedure TTaskReportRulesTests.ReadTimeZone_Unknown_IsAFieldError;
-var
-  LErrors: TArray<TFieldError>;
-  LZones: ITimeZones;
-begin
-  LZones := TFakeTimeZones.Create;
-  LErrors := nil;
-
-  ReadTimeZone('Mars/Phobos', LZones, LErrors);
-
-  Assert.AreEqual<Integer>(1, Length(LErrors));
-  Assert.AreEqual('timeZone', LErrors[0].Field);
-  Assert.AreEqual('Time zone is not known.', LErrors[0].Message);
 end;
 
 procedure TTaskReportRulesTests.CheckReportLimit_UpToTheLimit_Passes;

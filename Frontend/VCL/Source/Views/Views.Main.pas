@@ -5,7 +5,7 @@ interface
 
 uses
   System.Classes, System.SysUtils, Winapi.Windows, Vcl.Controls, Vcl.Forms, Vcl.AppEvnts,
-  Vcl.StdCtrls,
+  Vcl.StdCtrls, Vcl.WinXCalendars, UI.DatePicker,
   Views.Login, Views.Home, Controllers.App, App.Composition;
 
 type
@@ -28,7 +28,8 @@ type
     FIsEscapeHeld: Boolean;
     procedure ApplyTheme;
     procedure FitToWorkArea;
-    function HasOpenList: Boolean;
+    /// <summary> A list or a calendar, which closes on Escape by itself. </summary>
+    function HasOpenDropDown: Boolean;
     procedure SignOutClick(Sender: TObject);
     { IAppView }
     procedure ShowLogin;
@@ -126,9 +127,10 @@ begin
   FApp.App.Start;
 end;
 
-function TMainForm.HasOpenList: Boolean;
+function TMainForm.HasOpenDropDown: Boolean;
 begin
-  Result := (ActiveControl is TCustomCombo) and TCustomCombo(ActiveControl).DroppedDown;
+  Result := ((ActiveControl is TCustomCombo) and TCustomCombo(ActiveControl).DroppedDown) or
+    ((ActiveControl is TCalendarPicker) and TCalendarPicker(ActiveControl).IsCalendarOpen);
 end;
 
 // An open list closes on Escape by itself. A held key does one thing only: the press that closed a
@@ -141,7 +143,7 @@ begin
     Exit;
   IsRepeat := FIsEscapeHeld;
   FIsEscapeHeld := True;
-  if HasOpenList then
+  if HasOpenDropDown then
     Exit;
   Key := 0;
   if not IsRepeat then
@@ -151,7 +153,7 @@ end;
 // A single-line edit beeps on Enter and Escape; an open list takes them.
 procedure TMainForm.FormKeyPress(Sender: TObject; var Key: Char);
 begin
-  if CharInSet(Key, [#13, #27]) and not HasOpenList then
+  if CharInSet(Key, [#13, #27]) and not HasOpenDropDown then
     Key := #0;
 end;
 

@@ -27,6 +27,8 @@ type
     [Test]
     procedure List_InvalidParameter_DoesNotReachTheRepository;
     [Test]
+    procedure List_Period_ReachesTheRepositoryInUtc;
+    [Test]
     procedure Get_ExistingTask_ReturnsIt;
     [Test]
     procedure UnknownTask_IsNotFound;
@@ -64,7 +66,7 @@ procedure TTaskServiceTests.Setup;
 begin
   FFake := TFakeTaskRepository.Create;
   FRepository := FFake;
-  FService := TTaskService.Create(FRepository);
+  FService := TTaskService.Create(FRepository, TFakeTimeZones.Create);
 end;
 
 procedure TTaskServiceTests.TearDown;
@@ -146,6 +148,20 @@ begin
       FService.List(LParams);
     end, EValidationError);
   Assert.AreEqual<Integer>(0, FFake.Calls);
+end;
+
+procedure TTaskServiceTests.List_Period_ReachesTheRepositoryInUtc;
+var
+  LParams: TTaskListParams;
+begin
+  LParams := Default(TTaskListParams);
+  LParams.DateFrom := '2026-12-10';
+  LParams.TimeZone := 'America/Sao_Paulo';
+
+  FService.List(LParams);
+
+  Assert.IsTrue(FFake.LastQuery.Period.HasFirstDay);
+  Assert.AreEqual('2026-12-10 03:00', FormatDateTime('yyyy-mm-dd hh:nn', FFake.LastQuery.Period.FromUtc));
 end;
 
 procedure TTaskServiceTests.Get_ExistingTask_ReturnsIt;

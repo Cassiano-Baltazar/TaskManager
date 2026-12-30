@@ -4,12 +4,13 @@ unit TimeZones;
 {$WARN SYMBOL_PLATFORM OFF}
 
 // Time zones by their IANA names. The names, and the Windows zone of each, come from icu.dll; the offsets come from
-// the rules of Win32, which Windows Update keeps current, unlike those inside icu.dll.
+// the rules of Win32, which Windows Update keeps current, unlike those inside icu.dll. The rules of a zone are read
+// from the registry, where Windows documents their layout: asking Win32 to enumerate them takes about 30 ms.
 
 interface
 
 uses
-  Winapi.Windows, System.Generics.Collections;
+  Winapi.Windows;
 
 const
   UTC_ZONE_NAME = 'UTC';
@@ -19,6 +20,8 @@ type
     ['{4C7D1B96-2E58-4A3F-B1C9-8F05D6A27E43}']
     function Name: string;
     function ToLocal(AUtc: TDateTime): TDateTime;
+    // The first instant, in UTC, of the day ADay (no time of day) of this zone.
+    function StartOfDay(ADay: TDateTime): TDateTime;
   end;
 
   TTimeZoneOffset = record
@@ -34,25 +37,21 @@ type
     function TryFind(const AName: string; out AZone: ITimeZone): Boolean;
   end;
 
-  // Reads the zones of Windows at most once: create one per request.
   TWindowsTimeZones = class(TInterfacedObject, ITimeZones)
-  private
-    FRules: TDictionary<string, TDynamicTimeZoneInformation>;
-    procedure ReadRules;
-    function TryFindRules(const AName: string; out ARules: TDynamicTimeZoneInformation): Boolean;
   public
-    destructor Destroy; override;
     function List(AUtc: TDateTime): TArray<TTimeZoneOffset>;
     function TryFind(const AName: string; out AZone: ITimeZone): Boolean;
   end;
 
+// The rules of one zone of Windows, read from the registry at each call.
+function TryReadWindowsZoneRules(const AWindowsName: string; out ARules: TDynamicTimeZoneInformation): Boolean;
 // +HH:MM or -HH:MM.
 function FormatUtcOffset(AMinutes: Integer): string;
 
 implementation
 
 uses
-  System.SysUtils, System.DateUtils, System.StrUtils, System.Generics.Defaults;
+  System.SysUtils, System.DateUtils, System.StrUtils, System.Generics.Collections, System.Generics.Defaults;
 
 type
   UErrorCode = Integer;
@@ -61,6 +60,10 @@ const
   ICU_LIBRARY = 'icu.dll';
   ICU_ANY_ZONE = 0;
   ICU_NAME_CAPACITY = 128;
+  ZONES_KEY = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Time Zones\';
+  RULES_VALUE = 'TZI';
+  // Only a binary value is accepted.
+  RRF_RT_REG_BINARY = $00000008;
   GEOGRAPHIC_AREAS: array[0..9] of string = ('Africa/', 'America/', 'Antarctica/', 'Arctic/', 'Asia/', 'Atlantic/',
     'Australia/', 'Europe/', 'Indian/', 'Pacific/');
 
@@ -72,16 +75,29 @@ procedure uenum_close(AEnumeration: Pointer); cdecl; external ICU_LIBRARY delaye
 function ucal_getWindowsTimeZoneID(AName: PWideChar; ALength: Integer; AWindowsName: PWideChar; ACapacity: Integer;
   var AStatus: UErrorCode): Integer; cdecl; external ICU_LIBRARY delayed;
 
-function EnumDynamicTimeZoneInformation(AIndex: DWORD; out AZone: TDynamicTimeZoneInformation): DWORD; stdcall;
-  external advapi32 name 'EnumDynamicTimeZoneInformation';
 function SystemTimeToTzSpecificLocalTimeEx(const AZone: TDynamicTimeZoneInformation; const AUtc: TSystemTime;
   out ALocal: TSystemTime): BOOL; stdcall; external kernel32 name 'SystemTimeToTzSpecificLocalTimeEx';
+function TzSpecificLocalTimeToSystemTimeEx(const AZone: TDynamicTimeZoneInformation; const ALocal: TSystemTime;
+  out AUtc: TSystemTime): BOOL; stdcall; external kernel32 name 'TzSpecificLocalTimeToSystemTimeEx';
+
+function RegGetValue(AKey: HKEY; ASubKey, AValueName: PWideChar; AFlags: DWORD; AType: PDWORD; AData: Pointer;
+  ASize: PDWORD): Longint; stdcall; external advapi32 name 'RegGetValueW';
 
 type
+  // The TZI value of a zone in the registry (REG_TZI_FORMAT).
+  TRegistryRules = record
+    Bias: Integer;
+    StandardBias: Integer;
+    DaylightBias: Integer;
+    StandardDate: TSystemTime;
+    DaylightDate: TSystemTime;
+  end;
+
   TUtcTimeZone = class(TInterfacedObject, ITimeZone)
   public
     function Name: string;
     function ToLocal(AUtc: TDateTime): TDateTime;
+    function StartOfDay(ADay: TDateTime): TDateTime;
   end;
 
   TWindowsTimeZone = class(TInterfacedObject, ITimeZone)
@@ -92,6 +108,7 @@ type
     constructor Create(const AName: string; const ARules: TDynamicTimeZoneInformation);
     function Name: string;
     function ToLocal(AUtc: TDateTime): TDateTime;
+    function StartOfDay(ADay: TDateTime): TDateTime;
   end;
 
 function TUtcTimeZone.Name: string;
@@ -102,6 +119,31 @@ end;
 function TUtcTimeZone.ToLocal(AUtc: TDateTime): TDateTime;
 begin
   Result := AUtc;
+end;
+
+function TUtcTimeZone.StartOfDay(ADay: TDateTime): TDateTime;
+begin
+  Result := ADay;
+end;
+
+function TryReadWindowsZoneRules(const AWindowsName: string; out ARules: TDynamicTimeZoneInformation): Boolean;
+var
+  LRegistry: TRegistryRules;
+  LSize: DWORD;
+begin
+  ARules := Default(TDynamicTimeZoneInformation);
+  LSize := SizeOf(LRegistry);
+  Result := (AWindowsName <> '') and (RegGetValue(HKEY_LOCAL_MACHINE, PChar(ZONES_KEY + AWindowsName),
+    RULES_VALUE, RRF_RT_REG_BINARY, nil, @LRegistry, @LSize) = ERROR_SUCCESS) and (LSize = SizeOf(LRegistry));
+  if not Result then
+    Exit;
+  ARules.Bias := LRegistry.Bias;
+  ARules.StandardBias := LRegistry.StandardBias;
+  ARules.StandardDate := LRegistry.StandardDate;
+  ARules.DaylightBias := LRegistry.DaylightBias;
+  ARules.DaylightDate := LRegistry.DaylightDate;
+  // Win32 finds the rules of each year by this name.
+  StrPLCopy(ARules.TimeZoneKeyName, AWindowsName, High(ARules.TimeZoneKeyName));
 end;
 
 function ToLocalByRules(const ARules: TDynamicTimeZoneInformation; AUtc: TDateTime): TDateTime;
@@ -128,6 +170,16 @@ end;
 function TWindowsTimeZone.ToLocal(AUtc: TDateTime): TDateTime;
 begin
   Result := ToLocalByRules(FRules, AUtc);
+end;
+
+// Given midnight, Win32 answers with the first instant of the day, also where the clocks skip midnight or pass it twice.
+function TWindowsTimeZone.StartOfDay(ADay: TDateTime): TDateTime;
+var
+  LLocal, LUtc: TSystemTime;
+begin
+  DateTimeToSystemTime(ADay, LLocal);
+  Win32Check(TzSpecificLocalTimeToSystemTimeEx(FRules, LLocal, LUtc));
+  Result := SystemTimeToDateTime(LUtc);
 end;
 
 procedure CheckIcu(AStatus: UErrorCode);
@@ -191,35 +243,6 @@ begin
   SetString(Result, PWideChar(@LBuffer), LLength);
 end;
 
-destructor TWindowsTimeZones.Destroy;
-begin
-  FRules.Free;
-  inherited;
-end;
-
-procedure TWindowsTimeZones.ReadRules;
-var
-  LZone: TDynamicTimeZoneInformation;
-  LName: string;
-  LIndex: DWORD;
-begin
-  FRules := TDictionary<string, TDynamicTimeZoneInformation>.Create(TIStringComparer.Ordinal);
-  LIndex := 0;
-  while EnumDynamicTimeZoneInformation(LIndex, LZone) = ERROR_SUCCESS do
-  begin
-    LName := PWideChar(@LZone.TimeZoneKeyName);
-    FRules.AddOrSetValue(LName, LZone);
-    Inc(LIndex);
-  end;
-end;
-
-function TWindowsTimeZones.TryFindRules(const AName: string; out ARules: TDynamicTimeZoneInformation): Boolean;
-begin
-  if FRules = nil then
-    ReadRules;
-  Result := FRules.TryGetValue(WindowsNameOf(AName), ARules);
-end;
-
 function TWindowsTimeZones.TryFind(const AName: string; out AZone: ITimeZone): Boolean;
 var
   LRules: TDynamicTimeZoneInformation;
@@ -227,7 +250,8 @@ begin
   AZone := nil;
   if AName = UTC_ZONE_NAME then
     AZone := TUtcTimeZone.Create
-  else if IsGeographic(AName) and MatchStr(AName, GeographicNames) and TryFindRules(AName, LRules) then
+  else if IsGeographic(AName) and MatchStr(AName, GeographicNames) and
+    TryReadWindowsZoneRules(WindowsNameOf(AName), LRules) then
     AZone := TWindowsTimeZone.Create(AName, LRules);
   Result := AZone <> nil;
 end;
@@ -248,7 +272,7 @@ begin
   try
     LZones.Add(ZoneOffset(UTC_ZONE_NAME, 0));
     for LName in GeographicNames do
-      if TryFindRules(LName, LRules) then
+      if TryReadWindowsZoneRules(WindowsNameOf(LName), LRules) then
         LZones.Add(ZoneOffset(LName, Round((ToLocalByRules(LRules, AUtc) - AUtc) * MinsPerDay)));
     LZones.Sort(TComparer<TTimeZoneOffset>.Construct(
       function(const ALeft, ARight: TTimeZoneOffset): Integer

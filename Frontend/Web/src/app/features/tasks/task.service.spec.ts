@@ -6,6 +6,7 @@ import { API } from '../../core/auth/testing';
 import { TaskPriority, TaskStatus } from './task.model';
 import { INITIAL_SELECTION, SortOption } from './task-query';
 import { TaskService } from './task.service';
+import { MACHINE_TIME_ZONE } from './task-zone';
 
 describe('TaskService', () => {
   let service: TaskService;
@@ -17,6 +18,7 @@ describe('TaskService', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: API_BASE_URL, useValue: API },
+        { provide: MACHINE_TIME_ZONE, useValue: 'America/Sao_Paulo' },
       ],
     });
     service = TestBed.inject(TaskService);
@@ -91,5 +93,70 @@ describe('TaskService', () => {
     expect(listUrl({ ...INITIAL_SELECTION, pageIndex: 1, search: 'a\uD800b' })).toContain(
       'search=a%EF%BF%BDb&',
     );
+  });
+
+  describe('period', () => {
+    const december = { dateField: 'finished', from: '2026-12-01', to: '2026-12-31' } as const;
+    const query = { ...INITIAL_SELECTION, period: december, pageIndex: 1 };
+    const request = () => http.expectOne((r) => r.url === `${API}/tasks`);
+    const refuse = (field: string) =>
+      request().flush(
+        { success: false, message: 'x', errors: [{ field, message: 'Refused.' }] },
+        { status: 400, statusText: 'x' },
+      );
+    const zoneSent = () => {
+      const sent = request();
+      sent.flush({});
+      return sent.request.params.get('timeZone');
+    };
+
+    it('sends the date, the days and the zone of the machine', () => {
+      const url = listUrl(query);
+
+      expect(url).toContain('dateField=finished&dateFrom=2026-12-01&dateTo=2026-12-31');
+      expect(url).toContain('timeZone=America%2FSao_Paulo');
+    });
+
+    it('leaves out the day that is empty', () => {
+      const url = listUrl({ ...query, period: { ...december, from: '' } });
+
+      expect(url).toContain('dateTo=2026-12-31');
+      expect(url).not.toContain('dateFrom');
+    });
+
+    it('sends none of the four parameters without a day', () => {
+      const url = listUrl({ ...query, period: { ...december, from: '', to: '' } });
+
+      expect(url).not.toMatch(/dateField|dateFrom|dateTo|timeZone/);
+    });
+
+    it('repeats a request once with UTC when the zone is not known, and keeps it', () => {
+      const answered = vi.fn();
+      service.list(query).subscribe(answered);
+      refuse('timeZone');
+
+      expect(zoneSent()).toBe('UTC');
+      expect(answered).toHaveBeenCalledOnce();
+
+      service.list(query).subscribe();
+      expect(zoneSent()).toBe('UTC');
+    });
+
+    it('gives the error when UTC is refused too', () => {
+      const failed = vi.fn();
+      service.list(query).subscribe({ error: failed });
+      refuse('timeZone');
+      refuse('timeZone');
+
+      expect(failed).toHaveBeenCalledOnce();
+    });
+
+    it('does not repeat for another error', () => {
+      const failed = vi.fn();
+      service.list(query).subscribe({ error: failed });
+      refuse('dateFrom');
+
+      expect(failed).toHaveBeenCalledOnce();
+    });
   });
 });

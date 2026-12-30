@@ -71,6 +71,7 @@ object BoardColumnView: TBoardColumnView
           Transparent = True
           Layout = tlCenter
           Visible = False
+          WordWrap = True
         end
         object MoreButton: TButton
           Left = 0

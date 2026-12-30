@@ -21,6 +21,7 @@ type
     Busy: TList<Int64>;
     Log: string;
     FocusRestores: Integer;
+    Period: TPeriodState;
     constructor Create;
     destructor Destroy; override;
     function Ids(Status: TTaskStatus): string;
@@ -30,6 +31,7 @@ type
     procedure ShowReloading(Value: Boolean);
     procedure ShowQuery(const SearchText: string; const Query: TTaskQuery;
       const FiltersCaption: string; CanClear: Boolean);
+    procedure ShowPeriod(const State: TPeriodState);
     procedure SetTaskBusy(Id: Int64; Value: Boolean);
     procedure RefreshDragCursors;
     procedure ScrollColumnToTop(Status: TTaskStatus);
@@ -258,6 +260,11 @@ end;
 procedure TFakeBoardView.ShowQuery(const SearchText: string; const Query: TTaskQuery;
   const FiltersCaption: string; CanClear: Boolean);
 begin
+end;
+
+procedure TFakeBoardView.ShowPeriod(const State: TPeriodState);
+begin
+  Period := State;
 end;
 
 procedure TFakeBoardView.SetTaskBusy(Id: Int64; Value: Boolean);
@@ -491,9 +498,9 @@ end;
 procedure TBoardColumnsTests.EmptyColumn_SaysWhetherItWasFiltered;
 begin
   FBoard.Show;
-  Assert.IsFalse(FView.Columns[tsDone].Filtered);
+  Assert.AreEqual(STextBoardEmptyColumn, FView.Columns[tsDone].EmptyText);
   FBoard.SetPriorityFilter(1);
-  Assert.IsTrue(FView.Columns[tsDone].Filtered);
+  Assert.AreEqual(STextNoResultsTitle, FView.Columns[tsDone].EmptyText);
 end;
 
 procedure TBoardColumnsTests.Filters_GoBackToTheFirstTwenty_ScrolledToTheTop;

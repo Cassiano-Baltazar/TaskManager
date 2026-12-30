@@ -10,7 +10,8 @@ uses
   System.Classes, System.Types, System.UITypes, FMX.Types, FMX.Controls, FMX.Forms, FMX.Layouts,
   FMX.Objects, UI.Button, UI.BoardCard, Views.TaskToolbar, Views.BoardColumn,
   Views.TaskBoardFocus, Views.TaskBoardDrag, Models.Task, Models.TaskQuery, Controllers.BoardColumn,
-  Controllers.TaskBoard, Controllers.TaskActions, Controllers.TaskEditor;
+  Controllers.TaskBoard, Controllers.TaskActions, Controllers.TaskEditor,
+  Controllers.TaskFilters;
 
 type
   TTaskBoardView = class(TFrame, ITaskBoardView)
@@ -70,6 +71,7 @@ type
     procedure ShowReloading(Value: Boolean);
     procedure ShowQuery(const SearchText: string; const Query: TTaskQuery;
       const FiltersCaption: string; CanClear: Boolean);
+    procedure ShowPeriod(const State: TPeriodState);
     procedure SetTaskBusy(Id: Int64; Busy: Boolean);
     procedure RefreshDragCursors;
     procedure ScrollColumnToTop(Status: TTaskStatus);
@@ -94,6 +96,8 @@ type
     procedure RestoreFocus;
     procedure KeyboardChanged(KeyboardHeight: Single);
     function CloseFilters: Boolean;
+    /// <summary> False when there was no calendar open. </summary>
+    function CloseCalendar: Boolean;
     function IsDragging: Boolean;
     /// <summary> Escape, or the window left: the card returns. </summary>
     procedure CancelDrag;
@@ -381,6 +385,11 @@ begin
   Toolbar.ShowQuery(SearchText, Query, FiltersCaption, CanClear);
 end;
 
+procedure TTaskBoardView.ShowPeriod(const State: TPeriodState);
+begin
+  Toolbar.ShowPeriod(State);
+end;
+
 procedure TTaskBoardView.SetTaskBusy(Id: Int64; Busy: Boolean);
 var
   Column: TBoardColumnView;
@@ -462,9 +471,16 @@ begin
   Result := Toolbar.CloseFilters;
 end;
 
+function TTaskBoardView.CloseCalendar: Boolean;
+begin
+  Result := Toolbar.CloseCalendar;
+end;
+
 procedure TTaskBoardView.StartSession;
 begin
   FFocus.Forget;
+  Toolbar.StopPeriodTimer;
+  Toolbar.CloseCalendar;
   CloseFilters;
   // What the last user searched for is not to be undone back.
   Toolbar.SearchInput.Clear;
@@ -477,6 +493,8 @@ var
   Status: TTaskStatus;
 begin
   FFocus.Forget;
+  Toolbar.StopPeriodTimer;
+  Toolbar.CloseCalendar;
   CloseFilters;
   Scroll.ViewportPosition := PointF(0, 0);
   for Status := Low(TTaskStatus) to High(TTaskStatus) do

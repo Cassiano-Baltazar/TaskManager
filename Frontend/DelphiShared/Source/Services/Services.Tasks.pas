@@ -4,7 +4,7 @@ unit Services.Tasks;
 interface
 
 uses
-  Models.Task, Models.TaskQuery, Services.Api;
+  Models.Task, Models.TaskQuery, Services.Api, Services.TimeZone;
 
 type
   ITaskService = interface
@@ -21,9 +21,12 @@ type
   TTaskService = class(TInterfacedObject, ITaskService)
   private
     FApi: IApiClient;
+    FZone: IListTimeZone;
+    function ListAnswer(const Query: TTaskQuery): string;
+    function ListInZone(const Query: TTaskQuery; const Zone: string): string;
     procedure Send(const Method, Path: string; const Draft: TTaskDraft);
   public
-    constructor Create(const Api: IApiClient);
+    constructor Create(const Api: IApiClient; const Zone: IListTimeZone);
     function List(const Query: TTaskQuery): TTaskPage;
     function Get(Id: Int64): TTaskItem;
     procedure Add(const Draft: TTaskDraft);
@@ -123,17 +126,51 @@ begin
   Result.TotalResults := CountMember(Source, 'totalResults');
 end;
 
-constructor TTaskService.Create(const Api: IApiClient);
+// The API names the zone in its refusal when it does not know it (contract 4.1.1).
+function IsUnknownZone(const Failure: TApiFailure): Boolean;
+begin
+  Result := (Failure.Status = HttpBadRequest) and (Failure.FieldMessage('timeZone') <> '');
+end;
+
+constructor TTaskService.Create(const Api: IApiClient; const Zone: IListTimeZone);
 begin
   inherited Create;
   FApi := Api;
+  FZone := Zone;
+end;
+
+function TTaskService.ListInZone(const Query: TTaskQuery; const Zone: string): string;
+begin
+  Result := FApi.Execute('GET', TasksPath + Query.ToQueryString + '&timeZone=' +
+    EncodedQueryValue(Zone), '');
+end;
+
+// Only a period has days, and so a zone. A refused zone is repeated once, in UTC.
+function TTaskService.ListAnswer(const Query: TTaskQuery): string;
+var
+  Zone: string;
+begin
+  if not Query.Period.HasDate then
+    Exit(FApi.Execute('GET', TasksPath + Query.ToQueryString, ''));
+  Zone := FZone.Name;
+  try
+    Result := ListInZone(Query, Zone);
+  except
+    on E: EApiFailure do
+    begin
+      if (Zone = UtcZone) or not IsUnknownZone(E.Failure) then
+        raise;
+      FZone.FallBackToUtc;
+      Result := ListInZone(Query, UtcZone);
+    end;
+  end;
 end;
 
 function TTaskService.List(const Query: TTaskQuery): TTaskPage;
 var
   Answer: TJSONObject;
 begin
-  Answer := ParseJsonObject(FApi.Execute('GET', TasksPath + Query.ToQueryString, ''));
+  Answer := ParseJsonObject(ListAnswer(Query));
   try
     Result := ParsePage(Answer, Query.PageSize);
   finally

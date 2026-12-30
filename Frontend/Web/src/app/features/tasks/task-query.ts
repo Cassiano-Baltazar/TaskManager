@@ -1,4 +1,5 @@
 import { UI_TEXTS } from '../../shared/ui-texts';
+import { NO_PERIOD, Period, hasDays } from './period';
 import { TaskPriority, TaskStatus } from './task.model';
 
 export const SORT_OPTIONS = {
@@ -27,6 +28,8 @@ export interface Selection {
   readonly status: TaskStatus | null;
   readonly priority: TaskPriority | null;
   readonly sort: SortOption;
+  /** The last valid one: what is being typed is not here yet. */
+  readonly period: Period;
 }
 
 export interface TaskQuery extends Selection {
@@ -38,8 +41,14 @@ export const INITIAL_SELECTION: Selection = {
   status: null,
   priority: null,
   sort: 'newest',
+  period: NO_PERIOD,
 };
 
-export function isFiltered({ search, status, priority }: Selection): boolean {
-  return search !== '' || status !== null || priority !== null;
+/** By finish date, a period leaves out every task that is not Done. */
+export function onlyDoneHasDates({ period }: Selection): boolean {
+  return period.dateField === 'finished' && hasDays(period);
+}
+
+export function isFiltered({ search, status, priority, period }: Selection): boolean {
+  return search !== '' || status !== null || priority !== null || hasDays(period);
 }

@@ -324,7 +324,8 @@ begin
   Board.CancelDrag;
 end;
 
-// The order of what lies on top: the dialog, the editor, the report, the filter panel.
+// The order of what lies on top: the dialog, the editor, a calendar, the report, the filter
+// panel.
 function THomeView.HandleBack: Boolean;
 begin
   if Dialog.Visible then
@@ -336,13 +337,14 @@ begin
     Exit(True);
   if ReportScreen.Visible then
   begin
-    FReport.Escape;
+    if not ReportScreen.CloseCalendar then
+      FReport.Escape;
     Exit(True);
   end;
   if FViewMode = vmBoard then
-    Result := Board.CloseFilters
+    Result := Board.CloseCalendar or Board.CloseFilters
   else
-    Result := TaskList.CloseFilters;
+    Result := TaskList.CloseCalendar or TaskList.CloseFilters;
 end;
 
 procedure THomeView.CancelDeleteClick(Sender: TObject);

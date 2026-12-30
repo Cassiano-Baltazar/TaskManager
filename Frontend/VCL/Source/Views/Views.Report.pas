@@ -6,8 +6,9 @@ interface
 
 uses
   System.Classes, Vcl.Controls, Vcl.Forms, Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.WinXCtrls,
-  UI.WrapLabel, UI.Button, UI.Surface, UI.Input, UI.Select, UI.Banner, Models.TaskQuery,
-  Controllers.TaskReport;
+  Vcl.WinXCalendars, UI.WrapLabel, UI.Button, UI.Surface, UI.Input, UI.Select, UI.Banner,
+  UI.DatePicker, UI.PeriodFields, Models.TaskQuery, Models.Period, Controllers.TaskReport,
+  Controllers.TaskFilters;
 
 type
   TReportView = class(TFrame, IReportView)
@@ -21,6 +22,7 @@ type
     StatusSelect: TUISelect;
     PrioritySelect: TUISelect;
     SortSelect: TUISelect;
+    PeriodFields: TUIPeriodFields;
     ZoneSelect: TUISelect;
     ZoneNoteText: TLabel;
     Banner: TUIBanner;
@@ -48,8 +50,14 @@ type
     procedure SearchChanged(Sender: TObject);
     procedure SelectChanged(Sender: TObject);
     procedure SubmitPressed(Sender: TObject);
+    procedure DateFieldChosen(Value: TDateField);
+    procedure DayPicked(PeriodEnd: TPeriodEnd; Day: TDate);
+    procedure DayCleared(PeriodEnd: TPeriodEnd);
+    procedure PeriodSettled(Sender: TObject);
+    procedure PeriodResized(Sender: TObject);
     { IReportView }
     procedure Present(const SearchText: string; const Query: TTaskQuery);
+    procedure ShowPeriod(const State: TPeriodState);
     procedure ShowTimeZones(const Captions: TArray<string>; Selected: Integer;
       Enabled: Boolean);
     procedure ShowZoneNote(const Text: string);
@@ -135,6 +143,13 @@ begin
     Select.OnChanged := SelectChanged;
     Select.OnSubmitKey := SubmitPressed;
   end;
+  PeriodFields.DateSelect.OnSubmitKey := SubmitPressed;
+  PeriodFields.OnSubmit := SubmitPressed;
+  PeriodFields.OnDateFieldChosen := DateFieldChosen;
+  PeriodFields.OnDayPicked := DayPicked;
+  PeriodFields.OnDayCleared := DayCleared;
+  PeriodFields.OnSettle := PeriodSettled;
+  PeriodFields.OnResized := PeriodResized;
 end;
 
 procedure TReportView.SetupSelects;
@@ -143,6 +158,7 @@ begin
   PrioritySelect.Setup(STextListPriority, PriorityFilterCaptions);
   SortSelect.Setup(STextListSort, SortCaptions);
   ZoneSelect.Combo.DropDownCount := ZoneListLines;
+  PeriodFields.Setup;
 end;
 
 procedure TReportView.Attach(const Controller: ITaskReportController);
@@ -220,6 +236,8 @@ begin
     AvailableWidth);
   SortSelect.Arrange(AvailableWidth);
   Column.Add(SortSelect, SortSelect.Height, Gap);
+  PeriodFields.ArrangeStacked(AvailableWidth);
+  Column.Add(PeriodFields, PeriodFields.Height, Gap);
   ZoneSelect.Arrange(AvailableWidth);
   Column.Add(ZoneSelect, ZoneSelect.Height, ScaleValue(Space1));
   if ZoneNoteText.Visible then
@@ -277,6 +295,11 @@ begin
   SearchInput.FocusInput;
 end;
 
+procedure TReportView.ShowPeriod(const State: TPeriodState);
+begin
+  PeriodFields.ShowState(State);
+end;
+
 procedure TReportView.ShowTimeZones(const Captions: TArray<string>; Selected: Integer;
   Enabled: Boolean);
 begin
@@ -299,12 +322,15 @@ begin
   StatusSelect.Enabled := not FIsGenerating;
   PrioritySelect.Enabled := not FIsGenerating;
   SortSelect.Enabled := not FIsGenerating;
+  PeriodFields.Enabled := not FIsGenerating;
   ZoneSelect.Enabled := FZonesEnabled and not FIsGenerating;
 end;
 
 procedure TReportView.ShowGenerating(Value: Boolean);
 begin
   FIsGenerating := Value;
+  if Value then
+    PeriodFields.StopWaiting;
   CancelButton.Visible := Value;
   ShowSpinning(Spinner, Value);
   GenerateButton.Available := not Value;
@@ -333,10 +359,16 @@ procedure TReportView.ShowFieldError(Field: TReportField; const Text: string);
 var
   Selects: array[rfStatus..rfTimeZone] of TUISelect;
 begin
-  if Field = rfSearch then
-    SearchInput.Error := Text
+  case Field of
+    rfSearch:
+      SearchInput.Error := Text;
+    rfDateFrom:
+      PeriodFields.ShowRefusal(peFrom, Text);
+    rfDateTo:
+      PeriodFields.ShowRefusal(peTo, Text);
+    rfDateField:
+      PeriodFields.DateSelect.Error := Text;
   else
-  begin
     Selects[rfStatus] := StatusSelect;
     Selects[rfPriority] := PrioritySelect;
     Selects[rfSort] := SortSelect;
@@ -361,6 +393,9 @@ begin
   Targets[rfPriority] := PrioritySelect.Combo;
   Targets[rfSort] := SortSelect.Combo;
   Targets[rfTimeZone] := ZoneSelect.Combo;
+  Targets[rfDateField] := PeriodFields.DateSelect.Combo;
+  Targets[rfDateFrom] := PeriodFields.FromPicker;
+  Targets[rfDateTo] := PeriodFields.ToPicker;
   FocusAndReveal(Targets[Field]);
 end;
 
@@ -374,6 +409,7 @@ begin
   Visible := False;
   // Nothing typed stays to be undone back, for this user or the next.
   SearchInput.Clear;
+  PeriodFields.StopWaiting;
   NotifyShownChanged;
 end;
 
@@ -402,6 +438,31 @@ end;
 procedure TReportView.SubmitPressed(Sender: TObject);
 begin
   FController.Generate;
+end;
+
+procedure TReportView.DateFieldChosen(Value: TDateField);
+begin
+  FController.SetDateField(Value);
+end;
+
+procedure TReportView.DayPicked(PeriodEnd: TPeriodEnd; Day: TDate);
+begin
+  FController.TypeDate(PeriodEnd, Day);
+end;
+
+procedure TReportView.DayCleared(PeriodEnd: TPeriodEnd);
+begin
+  FController.ClearDate(PeriodEnd);
+end;
+
+procedure TReportView.PeriodSettled(Sender: TObject);
+begin
+  FController.SettlePeriod;
+end;
+
+procedure TReportView.PeriodResized(Sender: TObject);
+begin
+  Arrange;
 end;
 
 procedure TReportView.BackClick(Sender: TObject);

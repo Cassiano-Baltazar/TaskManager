@@ -8,7 +8,7 @@ uses
   System.Classes, System.Generics.Collections, Winapi.Windows, Vcl.Controls, Vcl.Forms,
   Vcl.StdCtrls, Vcl.ExtCtrls, UI.Button, UI.Surface, UI.StateBlock, UI.TaskRow,
   Views.TaskToolbar, Views.TaskListFocus, Models.Task, Models.TaskQuery, Controllers.TaskList,
-  Controllers.TaskActions, Controllers.TaskEditor;
+  Controllers.TaskActions, Controllers.TaskEditor, Controllers.TaskFilters;
 
 type
   TTaskListView = class(TFrame, ITaskListView)
@@ -50,6 +50,7 @@ type
     procedure EnablePaging;
     function NewRow: TUITaskRow;
     procedure ClearingFilters(Sender: TObject);
+    procedure ToolbarHeightChanged(Sender: TObject);
     procedure StateActionClick(Sender: TObject);
     procedure NewClick(Sender: TObject);
     procedure AdvanceClick(Sender: TObject);
@@ -63,6 +64,7 @@ type
     procedure ShowPaging(const Position: string; CanGoBack, CanGoForward: Boolean);
     procedure ShowQuery(const SearchText: string; const Query: TTaskQuery;
       const FiltersCaption: string; CanClear: Boolean);
+    procedure ShowPeriod(const State: TPeriodState);
     procedure SetTaskBusy(Id: Int64; Busy: Boolean);
     procedure ScrollToTop;
   protected
@@ -103,6 +105,7 @@ begin
   ApplyTheme;
   Toolbar.OnClearing := ClearingFilters;
   Toolbar.OnNewTask := NewClick;
+  Toolbar.OnHeightChanged := ToolbarHeightChanged;
   StateBlock.OnAction := StateActionClick;
 end;
 
@@ -286,7 +289,7 @@ begin
     lsEmpty:
       StateBlock.ShowMessage(STextEmptyTitle, STextEmptyMessage, STextListNewTask, btPrimary);
     lsNoMatch:
-      StateBlock.ShowMessage(STextNoResultsTitle, STextNoResultsMessage,
+      StateBlock.ShowMessage(STextNoResultsTitle, Message,
         STextListClearFilters, btSecondary);
   end;
   Arrange;
@@ -354,6 +357,16 @@ begin
   Toolbar.ShowQuery(SearchText, Query, CanClear);
 end;
 
+procedure TTaskListView.ShowPeriod(const State: TPeriodState);
+begin
+  Toolbar.ShowPeriod(State);
+end;
+
+procedure TTaskListView.ToolbarHeightChanged(Sender: TObject);
+begin
+  Arrange;
+end;
+
 procedure TTaskListView.SetTaskBusy(Id: Int64; Busy: Boolean);
 var
   Index: Integer;
@@ -380,6 +393,7 @@ end;
 
 procedure TTaskListView.Leave;
 begin
+  Toolbar.StopWaiting;
   FFocus.Forget;
   ScrollToTop;
 end;

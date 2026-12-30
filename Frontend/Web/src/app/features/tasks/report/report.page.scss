@@ -53,6 +53,10 @@
   }
 }
 
+app-period-fields {
+  --period-gap: var(--space-4);
+}
+
 .note {
   font-size: var(--font-caption);
 }

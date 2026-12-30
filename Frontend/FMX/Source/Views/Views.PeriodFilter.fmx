@@ -1,0 +1,102 @@
+object PeriodFilterView: TPeriodFilterView
+  Size.Width = 464.000000000000000000
+  Size.Height = 68.000000000000000000
+  Size.PlatformDefault = False
+  inline KindSelect: TUISelect
+    Size.Width = 128.000000000000000000
+    Size.Height = 68.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 0
+    inherited CaptionText: TText
+      Size.Width = 128.000000000000000000
+      Text = 'Date'
+    end
+    inherited Box: TRectangle
+      Size.Width = 128.000000000000000000
+      inherited ValueText: TText
+        Size.Width = 80.000000000000000000
+        Text = 'Created'
+      end
+      inherited Chevron: TPath
+        Position.X = 100.000000000000000000
+      end
+      inherited Combo: TComboBox
+        Size.Width = 128.000000000000000000
+      end
+    end
+    inherited ErrorRow: TLayout
+      Size.Width = 128.000000000000000000
+      inherited ErrorText: TText
+        Size.Width = 110.000000000000000000
+      end
+    end
+  end
+  inline FromField: TUIDateField
+    Position.X = 144.000000000000000000
+    Size.Width = 152.000000000000000000
+    Size.Height = 68.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 1
+  end
+  inline ToField: TUIDateField
+    Position.X = 312.000000000000000000
+    Size.Width = 152.000000000000000000
+    Size.Height = 68.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 2
+    inherited CaptionText: TText
+      Text = 'To'
+    end
+  end
+  object ErrorRow: TLayout
+    Margins.Top = 4.000000000000000000
+    Position.X = 144.000000000000000000
+    Position.Y = 72.000000000000000000
+    Size.Width = 320.000000000000000000
+    Size.Height = 16.000000000000000000
+    Size.PlatformDefault = False
+    Visible = False
+    TabOrder = 3
+    object ErrorIcon: TPath
+      Fill.Color = xFFB91C1C
+      HitTest = False
+      Position.Y = 1.000000000000000000
+      Size.Width = 14.000000000000000000
+      Size.Height = 14.000000000000000000
+      Size.PlatformDefault = False
+      Stroke.Kind = None
+      WrapMode = Fit
+    end
+    object ErrorText: TText
+      Align = Client
+      HitTest = False
+      Margins.Left = 18.000000000000000000
+      Size.Width = 302.000000000000000000
+      Size.Height = 16.000000000000000000
+      Size.PlatformDefault = False
+      TextSettings.FontColor = xFFB91C1C
+      TextSettings.HorzAlign = Leading
+      TextSettings.VertAlign = Leading
+    end
+  end
+  object NoteText: TText
+    HitTest = False
+    Position.X = 144.000000000000000000
+    Position.Y = 92.000000000000000000
+    Size.Width = 320.000000000000000000
+    Size.Height = 16.000000000000000000
+    Size.PlatformDefault = False
+    TextSettings.Font.Size = 12.000000000000000000
+    TextSettings.FontColor = xFF4B5563
+    TextSettings.HorzAlign = Leading
+    TextSettings.VertAlign = Leading
+    Visible = False
+  end
+  object SettleTimer: TTimer
+    Enabled = False
+    Interval = 400
+    OnTimer = SettleTimerElapsed
+    Left = 16
+    Top = 80
+  end
+end

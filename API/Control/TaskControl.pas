@@ -21,6 +21,10 @@ type
     [SwagParamQuery('status', '0 To do, 1 Doing, 2 Done', False, True)]
     [SwagParamQuery('priority', '0 Low, 1 Medium, 2 High', False, True)]
     [SwagParamQuery('sortBy', 'created (default), priority or description')]
+    [SwagParamQuery('dateField', 'Date of the period: created (default) or finished')]
+    [SwagParamQuery('dateFrom', 'First day of the period, YYYY-MM-DD')]
+    [SwagParamQuery('dateTo', 'Last day of the period, included, YYYY-MM-DD')]
+    [SwagParamQuery('timeZone', 'Time zone of those days: a name of GET /time-zones; UTC (default)')]
     [SwagParamQuery('sortDirection', 'desc (default) or asc')]
     [SwagParamQuery('pageIndex', 'From 1 (default)', False, True)]
     [SwagParamQuery('pageSize', '1 to 100, default 20', False, True)]
@@ -38,7 +42,10 @@ type
     [SwagParamQuery('priority', '0 Low, 1 Medium, 2 High', False, True)]
     [SwagParamQuery('sortBy', 'created (default), priority or description')]
     [SwagParamQuery('sortDirection', 'desc (default) or asc')]
-    [SwagParamQuery('timeZone', 'Time zone of the dates: a name of GET /time-zones; UTC (default)')]
+    [SwagParamQuery('dateField', 'Date of the period: created (default) or finished')]
+    [SwagParamQuery('dateFrom', 'First day of the period, YYYY-MM-DD')]
+    [SwagParamQuery('dateTo', 'Last day of the period, included, YYYY-MM-DD')]
+    [SwagParamQuery('timeZone', 'Zone of those days and of the dates printed: a name of GET /time-zones; UTC (default)')]
     [SwagResponse(200)]
     [SwagResponse(400, TErrorDto)]
     [SwagResponse(401, TErrorDto)]
@@ -174,6 +181,10 @@ begin
   Result.SortDirection := QueryText('sortDirection');
   Result.PageIndex := QueryText('pageIndex');
   Result.PageSize := QueryText('pageSize');
+  Result.DateField := QueryText('dateField');
+  Result.DateFrom := QueryText('dateFrom');
+  Result.DateTo := QueryText('dateTo');
+  Result.TimeZone := QueryText('timeZone');
 end;
 
 // horse-jwt keeps the claims of the validated token as the session of the request.
@@ -197,12 +208,8 @@ begin
 end;
 
 procedure TTaskControl.GetReport;
-var
-  LParams: TTaskReportParams;
 begin
-  LParams.Selection := ReadListParams;
-  LParams.TimeZone := QueryText('timeZone');
-  SendReport(NewTaskReportService.Generate(LParams, TokenUserName));
+  SendReport(NewTaskReportService.Generate(ReadListParams, TokenUserName));
 end;
 
 procedure TTaskControl.GetById;

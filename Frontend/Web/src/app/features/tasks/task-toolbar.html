@@ -85,22 +85,38 @@
       </select>
     </div>
 
-    @if (filters.hasFilters()) {
-      <button type="button" class="link-btn toolbar__clear" (click)="filters.clearFilters()">
-        {{ texts['list.clearFilters'] }}
-      </button>
-    }
-  </div>
+    <!-- Here for the Tab order: New task comes before the period. -->
+    <button
+      type="button"
+      data-new-task
+      class="btn btn--primary toolbar__new"
+      (click)="editor.openCreate()"
+    >
+      <app-icon name="add" />
+      {{ texts['list.newTask'] }}
+    </button>
 
-  <button
-    type="button"
-    data-new-task
-    class="btn btn--primary toolbar__new"
-    (click)="editor.openCreate()"
-  >
-    <app-icon name="add" />
-    {{ texts['list.newTask'] }}
-  </button>
+    <app-period-fields
+      class="toolbar__period"
+      idPrefix="period"
+      [row]="true"
+      [dateField]="filters.dateField()"
+      [from]="filters.from()"
+      [to]="filters.to()"
+      [problem]="filters.periodProblem()"
+      [note]="filters.showsUtcNote() ? texts['period.utcDays'] : null"
+      (dateFieldChange)="filters.setDateField($event)"
+      (dayTyped)="filters.typeDay($event.end, $event.day)"
+      (dayCleared)="filters.clearDay($event)"
+      (entered)="filters.enterPeriod()"
+    >
+      @if (filters.hasFilters()) {
+        <button type="button" class="link-btn" (click)="filters.clearFilters()">
+          {{ texts['list.clearFilters'] }}
+        </button>
+      }
+    </app-period-fields>
+  </div>
 
   <button
     type="button"

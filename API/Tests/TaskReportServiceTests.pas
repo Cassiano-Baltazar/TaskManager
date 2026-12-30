@@ -41,6 +41,8 @@ type
     procedure Generate_UnknownZoneAndStatus_ReportsBothAndReadsNothing;
     [Test]
     procedure Generate_CleansWhatUsersTyped;
+    [Test]
+    procedure Generate_Period_IsCutInTheZoneOfTheReport;
   end;
 
 implementation
@@ -79,9 +81,9 @@ end;
 
 function TTaskReportServiceTests.Generate(const ATimeZone: string): TTaskReportFile;
 var
-  LParams: TTaskReportParams;
+  LParams: TTaskListParams;
 begin
-  LParams := Default(TTaskReportParams);
+  LParams := Default(TTaskListParams);
   LParams.TimeZone := ATimeZone;
   Result := FService.Generate(LParams, USER_NAME);
 end;
@@ -130,14 +132,14 @@ end;
 
 procedure TTaskReportServiceTests.Generate_PassesFiltersAndOrderOn;
 var
-  LParams: TTaskReportParams;
+  LParams: TTaskListParams;
 begin
-  LParams := Default(TTaskReportParams);
-  LParams.Selection.Search := 'demo';
-  LParams.Selection.Status := '2';
-  LParams.Selection.Priority := '0';
-  LParams.Selection.SortBy := 'description';
-  LParams.Selection.SortDirection := 'asc';
+  LParams := Default(TTaskListParams);
+  LParams.Search := 'demo';
+  LParams.Status := '2';
+  LParams.Priority := '0';
+  LParams.SortBy := 'description';
+  LParams.SortDirection := 'asc';
 
   FService.Generate(LParams, USER_NAME);
 
@@ -187,10 +189,10 @@ end;
 
 procedure TTaskReportServiceTests.Generate_UnknownZoneAndStatus_ReportsBothAndReadsNothing;
 var
-  LParams: TTaskReportParams;
+  LParams: TTaskListParams;
 begin
-  LParams := Default(TTaskReportParams);
-  LParams.Selection.Status := '9';
+  LParams := Default(TTaskListParams);
+  LParams.Status := '9';
   LParams.TimeZone := 'Mars/Phobos';
   try
     FService.Generate(LParams, USER_NAME);
@@ -208,11 +210,11 @@ end;
 
 procedure TTaskReportServiceTests.Generate_CleansWhatUsersTyped;
 var
-  LParams: TTaskReportParams;
+  LParams: TTaskListParams;
 begin
   FTasks.Store('a'#$202E'b', tsToDo);
-  LParams := Default(TTaskReportParams);
-  LParams.Selection.Search := 'x'#$2028'y';
+  LParams := Default(TTaskListParams);
+  LParams.Search := 'x'#$2028'y';
 
   FService.Generate(LParams, 'ma'#$200F'ria');
 
@@ -221,6 +223,22 @@ begin
   Assert.AreEqual('ma ria', FRenderer.Data.UserName);
   // The database is searched for what was typed.
   Assert.AreEqual('x'#$2028'y', FTasks.LastQuery.Search);
+end;
+
+procedure TTaskReportServiceTests.Generate_Period_IsCutInTheZoneOfTheReport;
+var
+  LParams: TTaskListParams;
+begin
+  LParams := Default(TTaskListParams);
+  LParams.DateField := 'finished';
+  LParams.DateTo := '2026-12-31';
+  LParams.TimeZone := BRAZIL;
+
+  FService.Generate(LParams, USER_NAME);
+
+  Assert.AreEqual('2027-01-01 03:00', FormatDateTime('yyyy-mm-dd hh:nn', FTasks.LastQuery.Period.BeforeUtc));
+  Assert.IsTrue(FRenderer.Data.Query.Period.HasLastDay);
+  Assert.AreEqual<TTaskDateField>(dfFinished, FRenderer.Data.Query.Period.Field);
 end;
 
 initialization

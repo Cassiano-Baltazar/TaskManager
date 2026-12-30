@@ -166,10 +166,7 @@ begin
   if FState.Phase = cpFailed then
     StateBlock.ShowMessage(STextLoadErrorTitle, FState.Message, STextLoadErrorRetry, btPrimary);
   EmptyText.Visible := FState.Phase = cpEmpty;
-  if FState.Filtered then
-    EmptyText.Caption := STextNoResultsTitle
-  else
-    EmptyText.Caption := STextBoardEmptyColumn;
+  EmptyText.Caption := FState.EmptyText;
   MoreButton.Visible := FState.HasMore and (FState.Phase in [cpTasks, cpEmpty]);
   // Not disabled, so that it keeps the focus.
   MoreButton.Available := not FState.LoadingMore;

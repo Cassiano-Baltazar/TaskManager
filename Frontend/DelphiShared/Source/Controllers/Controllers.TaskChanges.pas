@@ -5,7 +5,7 @@ unit Controllers.TaskChanges;
 interface
 
 uses
-  System.Generics.Collections, Models.Task, Models.TaskQuery;
+  System.Generics.Collections, Models.Task, Models.TaskQuery, Models.Period;
 
 type
   /// <summary> What changing a task needs of the view on screen. </summary>
@@ -41,6 +41,19 @@ type
     procedure SetStatusFilter(Value: Integer);
     procedure SetPriorityFilter(Value: Integer);
     procedure SetSort(Value: TSortOption);
+    /// <summary> The Date select of the period: applied at once. </summary>
+    procedure SetDateField(Value: TDateField);
+    /// <summary> Each change of From or To, NoDate when emptied: the period itself waits for
+    /// SettlePeriod. </summary>
+    procedure TypeDate(PeriodEnd: TPeriodEnd; Day: TDate);
+    /// <summary> The clear button of From or To: applied at once. </summary>
+    procedure ClearDate(PeriodEnd: TPeriodEnd);
+    /// <summary> The wait after a change of From or To ended: asks only when what is applied
+    /// changed. </summary>
+    procedure SettlePeriod;
+    /// <summary> Enter on From or To: a period that can be applied is loaded again from the
+    /// first page, changed or not, so that a failed load can be retried. </summary>
+    procedure ApplyPeriodNow;
     procedure ClearFilters;
   end;
 

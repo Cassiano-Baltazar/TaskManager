@@ -5,9 +5,9 @@ unit Controllers.TaskBoard;
 interface
 
 uses
-  System.SysUtils, System.Generics.Collections, Models.Task, Models.TaskQuery, Services.Tasks,
-  Services.Background, Controllers.Messages, Controllers.TaskChanges, Controllers.TaskFilters,
-  Controllers.BoardColumn;
+  System.SysUtils, System.Generics.Collections, Models.Task, Models.TaskQuery, Models.Period,
+  Services.Tasks, Services.Background, Controllers.Messages, Controllers.TaskChanges,
+  Controllers.TaskFilters, Controllers.BoardColumn;
 
 type
   /// <summary> What a column is to the card being dragged; nothing without a drag, or for its
@@ -23,6 +23,7 @@ type
     procedure ShowReloading(Value: Boolean);
     procedure ShowQuery(const SearchText: string; const Query: TTaskQuery;
       const FiltersCaption: string; CanClear: Boolean);
+    procedure ShowPeriod(const State: TPeriodState);
     procedure SetTaskBusy(Id: Int64; Busy: Boolean);
     /// <summary> Which cards can be dragged may have changed: CanDrag is asked again.
     /// </summary>
@@ -112,6 +113,11 @@ type
     procedure SetStatusFilter(Value: Integer);
     procedure SetPriorityFilter(Value: Integer);
     procedure SetSort(Value: TSortOption);
+    procedure SetDateField(Value: TDateField);
+    procedure TypeDate(PeriodEnd: TPeriodEnd; Day: TDate);
+    procedure ClearDate(PeriodEnd: TPeriodEnd);
+    procedure SettlePeriod;
+    procedure ApplyPeriodNow;
     procedure ClearFilters;
     procedure Retry;
     procedure Reload;
@@ -280,6 +286,46 @@ begin
     Apply;
 end;
 
+procedure TTaskBoardController.SetDateField(Value: TDateField);
+begin
+  if FFilters.TypeDateField(Value) then
+    SettlePeriod;
+end;
+
+procedure TTaskBoardController.TypeDate(PeriodEnd: TPeriodEnd; Day: TDate);
+begin
+  if FFilters.TypeDate(PeriodEnd, Day) then
+    ShowQuery;
+end;
+
+procedure TTaskBoardController.ClearDate(PeriodEnd: TPeriodEnd);
+begin
+  if FFilters.TypeDate(PeriodEnd, NoDate) then
+    SettlePeriod;
+end;
+
+// Nothing is asked for a wrong period, or for the one already applied: only shown.
+procedure TTaskBoardController.SettlePeriod;
+begin
+  if not FIsOpen then
+    Exit;
+  if FFilters.ApplyPeriod then
+    Apply
+  else
+    ShowQuery;
+end;
+
+procedure TTaskBoardController.ApplyPeriodNow;
+begin
+  if not FIsOpen then
+    Exit;
+  FFilters.ApplyPeriod;
+  if FFilters.PeriodState.Period.IsValid then
+    Apply
+  else
+    ShowQuery;
+end;
+
 procedure TTaskBoardController.ClearFilters;
 begin
   FFilters.Clear;
@@ -366,6 +412,8 @@ var
   Released: TArray<Int64>;
   Id: Int64;
 begin
+  // An answer may be what tells that the days are in UTC.
+  FView.ShowPeriod(FFilters.PeriodState);
   if IsLoading then
     Exit;
   Released := FOutdated.ToArray;
@@ -429,6 +477,7 @@ end;
 procedure TTaskBoardController.ShowQuery;
 begin
   FView.ShowQuery(FFilters.SearchText, FFilters.Query, FFilters.Caption, FFilters.CanClear);
+  FView.ShowPeriod(FFilters.PeriodState);
 end;
 
 function TTaskBoardController.IsBusy(Id: Int64): Boolean;

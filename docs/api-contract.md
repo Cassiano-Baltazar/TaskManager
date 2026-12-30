@@ -1,6 +1,7 @@
 # TaskManager API contract
 
-- **Status:** Accepted by the user on 2026-12-26; report (sections 4.8 and 4.9) added on 2026-12-28, decision 0012
+- **Status:** Accepted by the user on 2026-12-26; report (sections 4.8 and 4.9) added on 2026-12-28, decision 0012.
+  Accepted on 2026-12-29, decision 0013: the period filter (section 4.1.1 and the parameters that lead to it)
 - **Date:** 2026-12-26
 - **Owner:** `taskmanager-architect`
 
@@ -298,7 +299,9 @@ forward or back, so To do never goes straight to Done:
 ### 3.5 Dates
 
 - Every date is ISO 8601 in **UTC** with milliseconds and `Z`: `2026-12-26T17:30:00.000Z`. Clients convert to local time
-  only to display it. No request contains a date. In the report (section 4.8) the API converts them, to the zone asked for.
+  only to display it. In the report (section 4.8) the API converts them, to the zone asked for.
+- The only dates in a request are the days of the period filter (section 4.1.1): `YYYY-MM-DD`, without a time. No request
+  contains an instant.
 - `CREATED` and `FINISHED` come from `GETUTCDATE()`. The old API stored local time and labelled it `Z`; those rows are not
   converted, the development database is recreated.
 
@@ -326,6 +329,10 @@ All parameters are optional. Filters are combined with AND.
 | `search` | string | - | up to 100 characters after trim; finds the text anywhere in `description` |
 | `status` | integer | - | one value: 0, 1 or 2 |
 | `priority` | integer | - | one value: 0, 1 or 2 |
+| `dateField` | string | `created` | `created` or `finished`: the date that the period looks at |
+| `dateFrom` | string | - | first day of the period, `YYYY-MM-DD` |
+| `dateTo` | string | - | last day of the period, included, `YYYY-MM-DD` |
+| `timeZone` | string | `UTC` | the zone of those days: a name of `GET /time-zones` (section 4.9), written exactly as there |
 | `sortBy` | string | `created` | `created`, `priority` or `description` |
 | `sortDirection` | string | `desc` | `asc` or `desc` |
 | `pageIndex` | integer | `1` | 1 to 1,000,000; the first page is **1** |
@@ -363,6 +370,35 @@ All parameters are optional. Filters are combined with AND.
 ```
 
 `pageIndex` and `pageSize` repeat the values used. With no results, `data` is `[]` and both totals are `0`.
+
+#### 4.1.1 Period
+
+The tasks created, or finished, from one day to another. All that was finished in December, for someone in Brazil:
+`GET /tasks?dateField=finished&dateFrom=2026-12-01&dateTo=2026-12-31&timeZone=America%2FSao_Paulo`.
+
+- Both days are whole and included. Each is optional: with one, the period is open at the other end; with none there is no
+  period, and `dateField` and `timeZone` change nothing (a wrong value is still a 400).
+- **A day is a day of `timeZone`:** it goes from its first instant there to just before the first instant of the next
+  day. So it can have 23 or 25 hours, and start at 01:00 where the clocks skip midnight.
+- The API turns the days into UTC and compares `>=` the start of `dateFrom` and `<` the start of the day after
+  `dateTo`. The column comes from a whitelist, the two instants are SQL parameters.
+- `timeZone` does not change the answer of `GET /tasks`: its dates are always UTC (section 3.5).
+- A task that is not finished never matches a period on `finished`. With `status=0` or `status=1` the result is empty,
+  not an error.
+- Days go from 2000-01-01 to 2099-12-31, inside what the `datetime` column holds. `dateTo` before `dateFrom` is a 400 on
+  `dateTo`, given only when both are valid.
+- There is no sort by finished date: `sortBy` is unchanged.
+
+Clients:
+
+- Send the four parameters only when at least one day is set, so all other requests stay as they were.
+- Send a period only when its days are complete and valid by the rules above; until then the last valid period stays. A
+  date field of a browser gives years such as `0002` while the user types.
+- **Zone of the list and the board:** the one of the device, in which they already show the dates. They offer no choice and
+  do not ask for `GET /time-zones`. If the device gives no name, or the API answers 400 with an error on `timeZone`, the
+  client sends `UTC`, repeating the refused request once, and says on screen that the days are in UTC. It keeps using
+  `UTC` until the app restarts.
+- **Zone of the report:** the one chosen on its screen, for the days and for the dates printed.
 
 ### 4.2 GET /tasks/{id}
 
@@ -418,8 +454,8 @@ section 4.11.
 
 | Parameter | Type | Default | Rule |
 |---|---|---|---|
-| `search`, `status`, `priority`, `sortBy`, `sortDirection` | | | exactly as in section 4.1, tie-breaker included |
-| `timeZone` | string | `UTC` | a name of `GET /time-zones` (section 4.9), written exactly as there |
+| `search`, `status`, `priority`, `dateField`, `dateFrom`, `dateTo`, `sortBy`, `sortDirection` | | | exactly as in section 4.1, tie-breaker included |
+| `timeZone` | string | `UTC` | as in section 4.1; here it is also the zone of the dates printed |
 
 `GET /tasks/report?status=2&sortBy=priority&sortDirection=desc&timeZone=America%2FSao_Paulo` returns 200 with the bytes of
 the PDF and these headers:
@@ -435,6 +471,18 @@ the PDF and these headers:
 - The rows, the totals and the check of the limit come from the same single read, so they always agree.
 - `timeZone` applies to every date of the PDF. Each date gets the offset its zone had at that moment, daylight saving
   included. An empty value counts as not sent; an unknown name gives 400.
+- The days of the period use the same zone and the same rules, so no row shows a date outside the period. Two
+  historical exceptions: Volgograd on 1 January 2020, and Newfoundland on the autumn change days from 2000 to about 2010, when the clocks went back at 00:01.
+- With a period, the filters line of the PDF gets one more part, after `Sort by` and before `Search`. Without one, the line
+  is as before. The label is `Created` or `Finished`, and the days are written `d MMM yyyy`, with English month names:
+
+| Period | Text |
+|---|---|
+| both days | `Finished: 1 Dec 2026 to 31 Dec 2026` |
+| the same day twice | `Finished: 1 Dec 2026` |
+| only `dateFrom` | `Finished: from 1 Dec 2026` |
+| only `dateTo` | `Finished: up to 31 Dec 2026` |
+
 - `pageIndex` and `pageSize` are unknown parameters here, so they are ignored.
 - The user name in the PDF is the `name` claim of the access token.
 - Sorting labels in the PDF: `Newest first`, `Oldest first`, `Priority: high to low`, `Priority: low to high`,
@@ -447,7 +495,7 @@ the PDF and these headers:
 
 ### 4.9 GET /time-zones
 
-The time zones a report can use, sorted by name, for the clients to offer. No parameters.
+The time zones that `timeZone` accepts, sorted by name, for the clients to offer. No parameters.
 
 ```json
 {
@@ -462,7 +510,8 @@ The time zones a report can use, sorted by name, for the clients to offer. No pa
   included (`Asia/Calcutta` and `Asia/Kolkata`), and `UTC`. About 480 entries.
 - `offset` is the one at the moment of the request, `+HH:MM` or `-HH:MM`. It is only for display: a report uses the
   offset of each date.
-- A client selects the zone of its device when the list has it, otherwise `UTC`, and says so.
+- The report screen selects the zone of the device when the list has it, otherwise `UTC`, and says so. The list and the
+  board do not use this endpoint (section 4.1.1).
 
 ## 5. Validation
 
@@ -487,6 +536,10 @@ The time zones a report can use, sorted by name, for the clients to offer. No pa
 | `pageIndex` | 1 to 1,000,000 | `Page index must be between 1 and 1000000.` |
 | `pageSize` | 1 to 100 | `Page size must be between 1 and 100.` |
 | `timeZone` | a name of `GET /time-zones` | `Time zone is not known.` |
+| `dateField` | `created`, `finished` | `Date field must be created or finished.` |
+| `dateFrom` | a real day, exactly `YYYY-MM-DD`, 2000-01-01 to 2099-12-31 | `Start date must be a valid date from 2000-01-01 to 2099-12-31.` |
+| `dateTo` | the same | `End date must be a valid date from 2000-01-01 to 2099-12-31.` |
+| `dateTo` | not before `dateFrom` | `End date must not be before the start date.` |
 
 - `description` is trimmed before it is checked and saved. Length is counted in UTF-16 units, which is what Delphi
   `Length` and JavaScript `length` return.
@@ -715,6 +768,17 @@ Checked on 2026-12-28 for the report (sections 4.8 and 4.9), on Windows 11 with 
 | `EL_SecureFileSharing` adds the `FileProvider`, with the cache folder, to the Android package, and no new permission | built the APK from a copy of the FMX client |
 | Android opens the PDF through the `FileProvider`, and a phone without a viewer is told apart | the FMX client on the Android 14 emulator |
 
+Checked on 2026-12-29 for the period filter (section 4.1.1), on Windows 11 with small programs outside the repository:
+
+| Verified | How |
+|---|---|
+| `TzSpecificLocalTimeToSystemTimeEx`, given 00:00, returns the first instant of the day, also where midnight does not exist (Cairo, 24 Apr 2026) or happens twice (Havana, 1 Nov 2026). One exception: `Volgograd Standard Time` on 1 Jan 2020, an hour early | compared with a search over `SystemTimeToTzSpecificLocalTimeEx`, for the 141 zones of Windows and every day from 2015 to 2036 |
+| With the days cut there, an instant is in the period exactly when its printed date is. Two historical exceptions: Volgograd on 1 Jan 2020, and Newfoundland on the autumn change days from 2000 to about 2010, when the clocks went back at 00:01 | the 483 zones of the list, 2015 to 2036: 194 million instants up to 3 hours around the start of each day |
+| In 2026 and 2027, 8 of the 483 zones start some or all days at another instant than in the 2026b data (`America/Chihuahua`, `America/Ojinaga`, `America/Scoresbysund`, `America/Vancouver`, `Antarctica/Casey`, `Antarctica/Vostok`, `Asia/Almaty`, `Asia/Qostanay`): the rules or names of Windows are behind, for the printed dates too | `Intl` in Node.js |
+| A period adds no measurable time to `GET /tasks`: the API reads the rules of the one zone from the registry of Windows (`TZI`), and the lookup itself takes 0.23 ms on Win64 and 0.34 ms on Win32. Reading every zone took about 30 ms more | median of 40 requests to the test host, empty database; the lookup timed directly |
+| FireDAC sends the two bounds without rounding them across a stored `datetime` | integration tests with tasks finished at 23:59:59.997 and at 00:00:00.000, at both ends |
+| A Windows set to UTC names its zone `Etc/UTC`, which the list of section 4.9 does not have | `icu.dll` |
+
 | Assumed | Check when |
 |---|---|
 | The API generates reports as a real Windows service (session 0) as it does in the test above | installing the service |
@@ -727,7 +791,8 @@ is not added. For the report: `mORMot2` (`mormot.ui.pdf`), in the API only.
 
 Refresh token rotation, revoking an access token before its `exp`, a list of open sessions, "sign out everywhere", roles,
 user management, password change, task owners, login attempt limits (anyone who reaches the port can keep guessing
-passwords), edit conflict detection. For the report: charts, CSV or Excel, e-mail, filter by period.
+passwords), edit conflict detection. For the report: charts, CSV or Excel, e-mail. For the period: ready-made
+periods such as "last 7 days", a period on both dates at once, times of day, sort by finished date.
 
 HTTPS is not configured in the API: over plain HTTP the password and the tokens can be read on the network, so any use
 outside a development network needs a TLS proxy in front of the API. The proxy must also limit the total time and the

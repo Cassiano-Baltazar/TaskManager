@@ -21,6 +21,7 @@ type
     procedure Shutdown;
     function Count(const UrlEnd: string): Integer;
     function Last: THttpRequest;
+    function Request(Index: Integer): THttpRequest;
   end;
 
   /// <summary> Keeps the reports in memory and opens no viewer. </summary>
@@ -251,6 +252,11 @@ end;
 
 procedure TFakeTransport.Shutdown;
 begin
+end;
+
+function TFakeTransport.Request(Index: Integer): THttpRequest;
+begin
+  Result := FRequests[Index];
 end;
 
 function TFakeTransport.Count(const UrlEnd: string): Integer;

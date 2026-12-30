@@ -14,6 +14,7 @@ import { isDesktop } from '../../../shared/breakpoint';
 import { FieldError } from '../../../shared/field-error/field-error';
 import { Icon } from '../../../shared/icon/icon';
 import { UI_TEXTS } from '../../../shared/ui-texts';
+import { PeriodControl, PeriodFields } from '../period-fields';
 import { TaskFilters } from '../task-filters';
 import { PRIORITY_OPTIONS, STATUS_OPTIONS } from '../task.model';
 import { SEARCH_MAX_LENGTH, SORT_CHOICES } from '../task-query';
@@ -22,7 +23,7 @@ import { ReportFacade, ReportFocus } from './report.facade';
 /** The report screen, over the task screen: only the options of the PDF. */
 @Component({
   selector: 'app-report-page',
-  imports: [FormsModule, Banner, FieldError, Icon],
+  imports: [FormsModule, Banner, FieldError, Icon, PeriodFields],
   providers: [TaskFilters, ReportFacade],
   templateUrl: './report.page.html',
   styleUrl: './report.page.scss',
@@ -47,6 +48,7 @@ export class ReportPage {
   private readonly status = viewChild<ElementRef<HTMLElement>>('status');
   private readonly priority = viewChild<ElementRef<HTMLElement>>('priority');
   private readonly sort = viewChild<ElementRef<HTMLElement>>('sort');
+  private readonly period = viewChild.required(PeriodFields);
   private readonly timeZone = viewChild<ElementRef<HTMLElement>>('timeZone');
   private readonly generateButton = viewChild<ElementRef<HTMLElement>>('generate');
   private readonly openPdf = viewChild<ElementRef<HTMLElement>>('openPdf');
@@ -55,6 +57,9 @@ export class ReportPage {
     status: this.status,
     priority: this.priority,
     sort: this.sort,
+    dateField: () => this.periodControl('dateField'),
+    dateFrom: () => this.periodControl('dateFrom'),
+    dateTo: () => this.periodControl('dateTo'),
     timeZone: this.timeZone,
     generate: this.generateButton,
     openPdf: this.openPdf,
@@ -74,6 +79,10 @@ export class ReportPage {
       if (request) this.targets[request.target]()?.nativeElement.focus();
     });
     afterRenderEffect(() => this.banner()?.nativeElement.scrollIntoView({ block: 'nearest' }));
+  }
+
+  private periodControl(name: PeriodControl): ElementRef<HTMLElement> {
+    return this.period().control(name);
   }
 
   protected pressGenerate({ detail }: MouseEvent): void {

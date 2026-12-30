@@ -3,6 +3,8 @@
 **Status: Accepted** by the user on 2026-12-26. The Kanban board additions of 2026-12-27 (mainly sections 3.11 to 3.14 and
 4.6 to 4.9) follow decision 0008: scope by the user, screen details by ui-designer. The task report additions of
 2026-12-28 (mainly sections 3.15, 4.10 and 4.11) follow decision 0012: scope by the user, details by ui-designer.
+The period filter additions of 2026-12-29 (mainly sections 3.16 and 4.12) follow decision 0013: scope by the user,
+details by ui-designer, approved by the user on 2026-12-29.
 
 Single visual reference for the three clients: Angular (web), Delphi 13 FMX (Windows + Android) and Delphi 13 VCL
 (Windows, desktop layout only). They have the same features, layouts, tokens and texts. Light theme only.
@@ -20,7 +22,8 @@ Rule: a screen never hard-codes a color, size or text. It uses a token (section 
 | Logout | **Sign out** in the app bar (no confirmation) | Tokens discarded and login screen with empty fields and no banner, at once. The server is told in the background (contract 2.4); the user never waits for it nor sees its errors. |
 | List | After login, page 1, default sort, no filters | Tasks, total count, paging. |
 | Search | Type in **Search**; runs 400 ms after the last key, or at once on Enter | Back to page 1. |
-| Filter / sort | Change **Status**, **Priority** or **Sort by** | Applied at once, back to page 1. **Clear filters** resets search, status and priority (not sort). |
+| Filter / sort | Change **Status**, **Priority** or **Sort by** | Applied at once, back to page 1. **Clear filters** resets search, status, priority and period (not sort). |
+| Filter by period | Choose **Date** (**Created** or **Finished**) and fill **From**, **To** or both | List, board and report hold only the tasks of those days (4.12). |
 | Paging | **Previous** / **Next** | Same search, filters and sort; list scrolls to the top. |
 | Create | **New task** > description, priority > **Save** | Editor closes, toast `toast.created`, list reloads. New task is To do (per contract). |
 | Edit | **Edit** on a task > change > **Save** | Editor closes, toast `toast.updated`, current page reloads. |
@@ -32,7 +35,7 @@ Rule: a screen never hard-codes a color, size or text. It uses a token (section 
 | Move on the board | **Start**, **Complete**, **Reopen** or **Move back** on the card | Same as **Change status**; the task goes to the column of its new status. |
 | Drag (desktop) | Drag a card to the next column, forward or back | The card moves at once; toast `toast.status`, or it returns with an error toast (4.8). |
 | More tasks | **Load more** at the end of a column | The next 20 tasks of that status are added to the column. |
-| Open the report | **Report** on the task screen, list or board | The Report screen (4.10), filled with the search, filters and sorting on screen. |
+| Open the report | **Report** on the task screen, list or board | The Report screen (4.10), filled with the search, filters, period and sorting on screen. |
 | Generate the report | Change the options or the time zone if wanted > **Generate PDF** | The API makes the PDF (4.11), which opens in the viewer or a new tab. The Report screen stays. |
 | Leave the report | **Back** | The list or board as it was left: filters, page or column tab, and scroll. |
 
@@ -184,6 +187,8 @@ The CSS variable holds the size only; weight is set by the component.
 | width-login | `--width-login` | `WidthLogin` | 360 (maximum) |
 | size-icon | `--size-icon` | `SizeIcon` | 20 (14 inside chips) |
 | width-content | `--width-content` | `WidthContent` | 1200 (maximum, centered) |
+| width-date-kind | `--width-date-kind` | `WidthDateKind` | 128 (the **Date** select of the period, desktop) |
+| width-date | `--width-date` | `WidthDate` | 152 (**From** and **To**, desktop) |
 | breakpoint-desktop | (media query `1024px`) | `BreakpointDesktop` | 1024 |
 
 No shadows: FMX `TShadowEffect` renders differently per platform and is slow in scrolling lists. CSS custom properties
@@ -205,8 +210,11 @@ GDI+ path (`UI.IconPath`) in VCL. No icon font or library.
 | Low / Medium / High | `arrow_downward` / `remove` / `arrow_upward` |
 | Error / Warning / Success | `error` / `warning` / `check` |
 | Report | `description` |
+| Calendar (date field) | `event` |
 
 `description` path: `M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z`
+
+`event` path: `M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z`
 
 `TPath` scales the bounds of the glyph, not the 24x24 grid (`remove` would be stretched). The FMX icon helper must keep
 the grid; check this and the path parsing with all icons on the first screen. The VCL helper scales the 24x24 grid
@@ -360,7 +368,7 @@ On switching:
 
 | Item | Behaviour |
 |---|---|
-| Search, Priority, Sort by | Kept. |
+| Search, Priority, Sort by, period | Kept. |
 | Status filter | The board has none (the columns are the statuses). Opening the board sets it to `list.all`, and it is still All back in the list. So **Clear filters** and `Filters (n)` count only what is on screen. |
 | Tasks | The view opened loads anew, scrolled to the top: list at page 1; board with the first 20 of each column, on the phone tab To do. |
 | Focus | Stays on the segment pressed. |
@@ -381,14 +389,14 @@ the order To do, Doing, Done.
 |---|---|
 | First load | 32 spinner and `list.loading`, centered. |
 | Reload | Keeps its cards; the spinner is the one beside the task count (3.8). |
-| Empty | `board.emptyColumn`, or `noResults.title` when search or priority is active: `font-label` muted, centered, padding 24. No button (**New task** and **Clear filters** are in the toolbar). |
+| Empty | `board.emptyColumn`, or `noResults.title` when search, priority or period is active (`period.onlyDone` in the case of 4.12): `font-label` muted, centered, padding 24. No button (**New task** and **Clear filters** are in the toolbar). |
 | Load failed, no cards | State block (3.8): `loadError.title`, API message or `error.network`, **Try again**, which reloads all three columns. |
 | Reload failed, has cards | Keeps them; error toast (section 1). |
 
 The columns load and fail independently.
 
 **Load more** (secondary, full width of the body): shown while the column has fewer tasks than its total. It asks for the
-next page of that status (20, same search, priority and sort) and adds it at the end; a task already in the column is not
+next page of that status (20, same search, priority, period and sort) and adds it at the end; a task already in the column is not
 added twice. If the column still holds a moved card that was not reloaded since (its reload failed), **Load more**
 reloads the column instead of asking for the next page, which would skip a task. While it runs it is disabled and
 reads `board.loadingMore`. If it fails: error toast, button enabled again.
@@ -438,13 +446,38 @@ On the task screen, list and board. Icon `description`, text `list.report`.
 | Desktop | Secondary button with icon, width 136 (as **New task**) | Second toolbar row, at the right edge, under **New task**. The task count ends space-4 to its left. |
 | Phone | Icon button 44x44; accessible name and tooltip `list.report` | Row of **Filters**, space-3 to its right. The task count takes the rest of the row. |
 
-- The first toolbar row does not change. Desktop second row at 1024: 412 used of 976 (VCL minimum window: of 852).
+- The first toolbar row does not change. The desktop second row also holds the period (4.12), which comes first.
 - Phone at 360: 136 + 12 + 44 of 328, which leaves 124 for the count and its spinner. The count box takes what is left
   and never covers the button (it is not a fixed 140 here).
 - Always enabled, also while the tasks load and when there are none: the report then says so (4.11). The client does not
   repeat the API's rules, the 1000 task limit included.
-- Tab order: after **New task** on desktop, after **Filters** on phone.
+- Tab order: last of the toolbar on desktop (after **Clear filters**), after **Filters** on phone.
 - A search still waiting for its 400 ms goes to the report as typed.
+
+### 3.16 Date field
+
+For **From** and **To** (4.12). Same box, label and states as the input (3.2): height 44, 1 border border-strong,
+radius-md, focus 2 primary, error 2 danger, disabled 50% (VCL: as the disabled select beside it). Width `width-date` on
+the desktop, half of the column on the phone and on the Report screen.
+
+- Inside, from the left: padding 8, the date (`font-body`), the clear button when there is a date (`close` 16, muted), the
+  calendar icon (`event` 20, muted).
+- Clear button: desktop 24 x 44, beside the calendar icon (WCAG 2.2 asks for 24; there is no room for 44). Phone layout:
+  44 x 44 in the place of the calendar icon, and a tap anywhere else on the field opens the picker. It is not a Tab stop:
+  Delete does the same. Accessible name and tooltip `period.clearFrom` / `period.clearTo`. Focus goes to (stays on) its
+  field, and on a phone nothing opens.
+- Empty: what the control shows for no date (web: the browser's `dd/mm/yyyy`; FMX: `__/__/____`; VCL: nothing), with no
+  clear button. Never today's date.
+- **Format:** the field shows and takes the machine's short date format (web: the browser's locale, which a page cannot
+  change; Delphi: `FormatSettings.ShortDateFormat`). Everywhere else dates stay `d MMM yyyy` (3.5). What is sent is
+  `YYYY-MM-DD` (per contract), never the text of the field.
+- **Typing:** web as the native input does; FMX on Windows part by part (digits, arrows, or a whole date pasted in the
+  same format). VCL and Android have no typing: the calendar only, whose header goes to months and years.
+- Delete or Backspace empties the field.
+- The calendar offers 2000-01-01 to 2099-12-31 where the control can limit it (contract 4.1.1).
+- Keys: Space opens the calendar (VCL also Alt+Down; web as the browser does); **Enter** applies and does not open it.
+  Escape, and Android back, close only an open calendar.
+- The calendar that opens is the platform's and may look different, as the open list of a select (3.3).
 
 ## 4. Screens
 
@@ -481,7 +514,8 @@ Desktop and phone: one centered column
 + TaskManager [#List#| Board] ---------------------------- maria [Sign out] +
   Search            Status       Priority     Sort by
   [______________]  [All     v]  [All     v]  [Newest first   v]  [+ New task]
-  Clear filters                                      23 tasks      [Report]
+  Date            From               To
+  [Created  v]    [___________ #]    [___________ #]   23 tasks     [Report]
   +----------------------------------------------------------------------+
   | Description       Priority   Status    Created   Finished   Actions   |
   | Prepare the demo  [^ High]   [o Doing] 26 Dec..  -   [Complete] E  D  |
@@ -490,12 +524,13 @@ Desktop and phone: one centered column
 ```
 
 - Search shows `list.searchHint` as placeholder (both layouts), in addition to its label.
-- Page padding 24, gap 16. Selects 160 (status, priority) and 220 (sort); search fills.
+- Page padding 24, gap 16. Selects 160 (status, priority) and 220 (sort); search fills. Second row, 8 under the first:
+  the period (4.12), **Clear filters**, the task count and **Report**; the last three in line with the field boxes.
 - The table is a surface panel with elevation-flat and a fixed header row (`font-label` bold, muted). It scrolls
   vertically; no horizontal scroll.
 - Sorting is only through **Sort by** (no clickable headers), so phone and desktop behave the same. Options: section 6,
   `sort.*`, sent as `sortBy` / `sortDirection` (contract 4.1).
-- **Clear filters** is a text link, shown only when search or a filter is active.
+- **Clear filters** is a text link after **To**, shown only when search or a filter is active or a date is filled.
 
 ### 4.3 Task list, phone
 
@@ -504,7 +539,7 @@ Desktop and phone: one centered column
 | Search [______________]            |
 | [Filters (2)] [R]        23 tasks  |
 |  (open: Status, Priority, Sort by, |
-|   Clear filters, stacked)          |
+|   Date, From | To, Clear filters)  |
 | +--------------------------------+ |
 | | Prepare the demo               | |
 | | [o Doing] [^ High]             | |
@@ -518,7 +553,7 @@ Desktop and phone: one centered column
 ```
 
 - Padding 16. **Filters** (secondary) expands / collapses the panel under it; the number counts active status and
-  priority filters, and is omitted when zero.
+  priority filters and the period (4.12), and is omitted when zero.
 - Search, filters, cards and paging scroll together; app bar and bottom bar are fixed.
 - States: as in 3.8, inside the scroll area. The bottom bar stays visible.
 
@@ -573,7 +608,7 @@ Desktop                                   Phone
 
 ### 4.5 Delete confirmation and toasts
 
-Same dialog on desktop and phone (3.6, 3.7). On Android the back button closes, in order: dialog, editor, Report screen
+Same dialog on desktop and phone (3.6, 3.7). On Android the back button closes, in order: date picker, dialog, editor, Report screen
 (4.10), filter panel; on the list it sends the app to the background.
 
 ### 4.6 Board, desktop
@@ -582,7 +617,8 @@ Same dialog on desktop and phone (3.6, 3.7). On Android the back button closes, 
 + TaskManager [ List |#Board#] ----------------------------------- maria [Sign out] +
   Search                                    Priority     Sort by
   [______________________________________]  [All     v]  [Newest first   v]  [+ New task]
-  Clear filters                                                               23 tasks      [Report]
+  Date            From               To
+  [Created  v]    [___________ #]    [___________ #]                          23 tasks      [Report]
   +------------------------+   +------------------------+   +------------------------+
   | [o To do]  12          |   | [o Doing]  3           |   | [v Done]  8            |
   | +--------------------+ |   | +--------------------+ |   | +--------------------+ |
@@ -608,8 +644,8 @@ Same dialog on desktop and phone (3.6, 3.7). On Android the back button closes, 
 + TaskManager [List|#Board#] [logout]+
 | Search [______________]            |
 | [Filters (1)] [R]        23 tasks  |
-|  (open: Priority, Sort by,         |
-|   Clear filters, stacked)          |
+|  (open: Priority, Sort by, Date,   |
+|   From | To, Clear filters)        |
 |  To do (12)   Doing (3)   Done (8) |
 |  ==========                        |
 | +--------------------------------+ |
@@ -659,7 +695,7 @@ There is no drag by keyboard: the card buttons do the same.
 
 ### 4.9 Board behaviour
 
-- Search, Priority and Sort by apply to the three columns: each goes back to its first 20, scrolled to the top. The API
+- Search, Priority, Sort by and the period apply to the three columns: each goes back to its first 20, scrolled to the top. The API
   has no sort by finished date, so Done is sorted like the others.
 - After a successful status change, create, edit or delete, and after a 409 or 404, **all three** columns reload. Each keeps its
   scroll position and asks in one call for as many pages of 20 as it had loaded, up to 100 tasks (contract 4.1); a column
@@ -695,7 +731,11 @@ Desktop                                              Phone
 |          | Status          Priority       |    |   | [All      v]  [All       v]  |
 |          | [All        v]  [All        v] |    |   | Sort by                      |
 |          | Sort by                        |    |   | [Newest first             v] |
-|          | [Newest first               v] |    |   | Time zone                    |
+|          | [Newest first               v] |    |   | Date                         |
+|          | Date                           |    |   | [Finished                 v] |
+|          | [Finished                   v] |    |   | From          To             |
+|          | From            To             |    |   | [01/12/2026x] [31/12/2026x]  |
+|          | [01/12/2026 x #][31/12/2026 x#]|    |   | Time zone                    |
 |          | Time zone                      |    |   | [America/Sao_Paulo (UTC.. v] |
 |          | [America/Sao_Paulo (UTC-03.. v]|    |   | [banner: error]              |
 |          | [banner: error]                |    |   |     (o) [Cancel] [Generate..]|
@@ -709,16 +749,17 @@ Desktop                                              Phone
 - Desktop: card (surface, elevation-flat, radius-lg, padding 24), at most `width-dialog`, centered horizontally, space-5
   from the app bar. Phone: no card, background surface, padding 16.
 - `report.hint` (`font-label`, muted), **Search**, **Status** and **Priority** (two equal halves, gap 16, also on the
-  phone), **Sort by**, **Time zone**, banner, actions.
+  phone), **Sort by**, **Date**, **From** and **To** (two equal halves, gap 16), **Time zone**, banner, actions.
 - Actions, right aligned: **Generate PDF** (primary, width 160). While generating, a 20 spinner and **Cancel**
   (secondary) appear to its left, so nothing moves under the pointer.
 
 **Options.** The same inputs, selects, labels and option texts as the task screen.
 
-- Filled on every opening from the task screen: the text of **Search**, Status, Priority and Sort by. From the board,
-  Status is **All**.
+- Filled on every opening from the task screen: the text of **Search**, Status, Priority, Sort by, Date, From and To.
+  From the board, Status is **All**. The period behaves as in 4.12; there is no **Clear filters** here.
 - Changes here apply to the report only: the list and the board keep their own, and nothing is remembered.
-- **Time zone** starts as the zone of the machine and changes only the dates in the PDF, not those on screen.
+- **Time zone** starts as the zone of the machine. It sets the dates in the PDF and where the days of the period begin and
+  end, not anything on screen: with another zone the PDF may hold a task more or less than the list for the same dates.
 
 **Time zone list.** One select with every zone, sorted by name. The value is the zone name, sent as the contract says.
 
@@ -737,6 +778,7 @@ Desktop                                              Phone
 | Generating | Button reads `report.generating` and does nothing but keeps the focus; fields disabled; spinner and **Cancel** shown; banner removed. |
 | Cancel | The call is abandoned and a late answer ignored. Back to Ready, no message. |
 | Success | The PDF opens; toast `toast.report`; options kept, ready to generate again. |
+| Period in error (4.12) | The message under the two dates, also on opening. **Generate PDF** makes no request and puts the focus on the first date in error. |
 | More than 1000 tasks | Error banner with the API message. Options kept, to filter more. |
 | Field error from the API | Under its field (3.2). Any other 400 or a 500: error banner with the API message or `error.generic`. |
 | Network failure or timeout | Error banner `error.network`. **Generate PDF** tries again. |
@@ -754,12 +796,13 @@ A banner stays until the next **Generate PDF** or a change of option, and is scr
 | **Back** in the app bar, browser Back (web) | Returns to the task screen | Cancels and returns |
 | Escape, Android back | Returns to the task screen | Cancels and stays |
 
-With a select list open, Escape closes only the list. Returning reloads nothing.
+With a select list or a calendar open, Escape closes only that. Returning reloads nothing.
 
 **Keyboard and focus.**
 
-- Tab order: **Back**, Search, Status, Priority, Sort by, Time zone, **Cancel** (when shown), **Generate PDF**.
-- Enter in **Search** or on a closed select generates. On an open list it picks; on **Back** and **Cancel** it presses
+- Tab order: **Back**, Search, Status, Priority, Sort by, Date, From, To, Time zone, **Cancel** (when shown),
+  **Generate PDF**.
+- Enter in **Search**, on a date field or on a closed select generates. On an open list it picks; on **Back** and **Cancel** it presses
   them. A held Enter or a double click counts once.
 
 | After | Focus goes to |
@@ -804,7 +847,7 @@ Arial lacks may show as a box.
 |---|---|---|---|
 | Title | 18 bold | color-text | `Task report`, and `TaskManager` (10 regular, color-text-muted) at the right |
 | Generation line | 9 | color-text-muted | `Generated {date} by {user}  \|  Time zone: {zone}`. Wraps. |
-| Filters line | 9 | color-text | `Status: {..}  \|  Priority: {..}  \|  Sort by: {..}`, plus `  \|  Search: "{text}"` when there is a search. Wraps. |
+| Filters line | 9 | color-text | `Status: {..}  \|  Priority: {..}  \|  Sort by: {..}`, plus `  \|  {Created or Finished}: {period}` when a date is given, then `  \|  Search: "{text}"` when there is a search. Wraps. |
 | Rule | 0.5 line | color-border-strong | |
 | Summary | total 11 bold, the rest 9 | color-text | `Total: {count}` (`1 task` / `{count} tasks`), then a line by status and one by priority, zeros included |
 | Table header | 9 bold | color-text-muted on color-background | Labels `list.column*`; 0.5 line color-border-strong below |
@@ -823,6 +866,9 @@ Priority and status are words, so the page reads the same in black and white. No
 | Finished | 92 |
 | **Total** | **523** |
 
+- `{period}` (contract 4.8): `1 Dec 2026 to 31 Dec 2026`; `1 Dec 2026` when both are that day; `from 1 Dec 2026` with
+  From only; `up to 31 Dec 2026` with To only. `d MMM yyyy`, the days as chosen (they are days of the report's zone, so they
+  are not converted). No date, no part.
 - Text left aligned, cell padding 4, line height 11. Only the description wraps, never cut: by words, and inside a word
   longer than the line. 100 characters take 2 to 4 lines, and the row grows with them.
 - The table header repeats on every page. A row is never split across pages. Title, filters and summary are on page 1
@@ -832,6 +878,69 @@ Priority and status are words, so the page reads the same in black and white. No
 - No tasks: title, lines and summary (zeros), then `No tasks match these filters.` in place of the table, header
   included; `Page 1 of 1`.
 - The rows follow the sort chosen.
+
+### 4.12 Period filter
+
+Tasks by the day they were created or finished, for example those finished in December. One period, on the list, the
+board and the Report screen.
+
+```
+Desktop, second toolbar row
+  Date            From               To
+  [Finished v]    [01/12/2026 x #]   [31/12/2026 x #]   Clear filters      6 tasks     [Report]
+
+From after To
+  [Finished v]    [20/12/2026 x #]   [01/12/2026 x #]   Clear filters      2 tasks     [Report]
+                  (!) End date must not be before the start date.
+
+Phone, end of the Filters panel
+| Date                               |
+| [Finished                       v] |
+| From              To               |
+| [01/12/2026   x]  [31/12/2026   x] |
+| Clear filters                      |
+```
+
+**Place.** The first toolbar row is full, so the period starts the second one.
+
+| Option | Verdict |
+|---|---|
+| Three fields in the second row | **Chosen.** Fits the VCL minimum window: of 852, 128 + 16 + 152 + 16 + 152 for the fields, then 16 + 96 **Clear filters**, 16 + 108 count, 16 + 136 **Report**. The values are always visible and no new kind of component is needed. The list starts 24 lower (the row is 68 high, not 44). |
+| A **Period** button that opens a panel | No height, but a panel with date controls in three clients, another layer for focus, Escape and back, and a summary on the button to say what is applied. |
+| Fields in the first row | Overflows: at 1024 **Search** is 236 and the three fields need 464. |
+
+The count takes what is left and ends space-4 before **Report**; **Clear filters** takes the width of its text. The
+board has the same second row. On the phone the three fields close the **Filters** panel: **Date** full width, **From**
+and **To** side by side (space-3).
+
+**Fields.** **Date** (`period.field`): select with `list.columnCreated` (default) and `list.columnFinished`. **From** and
+**To**: date fields (3.16), each optional. Days are whole and both ends count, in the zone of the machine (on the Report
+screen, the zone chosen there), contract 4.1.1. The four parameters are sent only when at least one date is filled.
+
+| Case | Behaviour |
+|---|---|
+| Only From / only To | From that day on / up to that day. The same day in both: that day. |
+| Neither | No period. Changing **Date** alone does nothing. |
+| When it applies | 400 ms after the last change of From or To (typing goes through other dates, so it waits as Search does); at once on Enter, on a clear button, and on a change of **Date** with a date filled. Enter also loads again when nothing changed, as in **Search**, for example after a failure. Back to page 1; on the board, the first 20 of each column. |
+| Date half typed | Incomplete, or a year below 1000: nothing is applied and nothing is said; the last period stays. (Web: `validity.badInput` tells an incomplete date from an empty one.) |
+| Date outside 2000 to 2099 | That field in error, `validation.periodStart` or `validation.periodEnd` under the two. No request; the last period stays. |
+| From after To | Both fields in error and `validation.periodOrder` under them, from **From** to the end of **To** (`font-caption` `color-danger` with the `error` icon; the list moves 20 down). It appears when the wait ends and goes as soon as the two agree. **No request** for it: the last valid period stays applied, also when search, filters or sorting change. |
+| Zone not known | The machine gives no zone name, or the API refuses it: the client uses `UTC` (contract 4.1.1) and shows `period.utcDays` under the dates (`font-caption` muted) while a period is applied. Not on the Report screen, which has its own list. |
+| **Clear filters** | Empties From and To, puts **Date** back to **Created** and removes the error, with search, status and priority. A date filled, valid or not, is enough to show it. |
+| Phone **Filters** button | An applied period counts 1, with one date or two. |
+| Nothing matches | `noResults.title` / `noResults.message` (3.8). By **Finished** with Status **To do** or **Doing**, the message is `period.onlyDone`. |
+| Board by **Finished**, with a date | **To do** and **Doing** show 0 and `period.onlyDone` in place of their cards. The columns stay, and on the phone the tab does not change. |
+| **Reopen** by **Finished** | The task has no finish date any more, so it leaves the list, or the board: the toast says where it went. Focus as for any task no longer shown. |
+| Switch view, sign out | Kept on a switch of view. Where the other view has fields of its own (FMX, VCL), a date half typed or impossible (31/02) is dropped, and that end has no limit: what is on screen is what is applied. Reset at sign out and restart, as the other filters. |
+| **Report** | The Report screen takes Date, From and To as on screen, also when still waiting or wrong (4.10). A date half typed or impossible goes as empty. |
+
+**Keyboard and screen reader.**
+
+- Tab order follows the reading order. Desktop: Search, Status, Priority, Sort by, **New task**, Date, From, To,
+  **Clear filters**, **Report**. Phone: the three period fields come after **Sort by**.
+- Filling a date never moves the focus.
+- The three fields are a group named `period.label`; each is named by its label. The error is tied to both fields, which
+  are marked invalid, and is announced as an alert.
 
 ## 5. Status and priority values
 
@@ -967,8 +1076,20 @@ as fallbacks.
 | report.openPdf (Angular only) | Open PDF |
 | report.noViewer (Delphi clients) | No app on this device can open a PDF. Install a PDF viewer and try again. |
 | toast.report | Report generated. |
+| period.label | Period (name of the group, for screen readers) |
+| period.field | Date |
+| period.from | From |
+| period.to | To |
+| period.clearFrom | Clear From date |
+| period.clearTo | Clear To date |
+| period.onlyDone | Only Done tasks have a finish date. |
+| period.utcDays | Days are in UTC: your time zone was not recognized. |
+| validation.periodStart | Start date must be a valid date from 2000-01-01 to 2099-12-31. |
+| validation.periodEnd | End date must be a valid date from 2000-01-01 to 2099-12-31. |
+| validation.periodOrder | End date must not be before the start date. |
 
-The fixed texts inside the PDF (4.11) are constants of the API, not of the clients.
+The options of **Date** are `list.columnCreated` and `list.columnFinished`. The fixed texts inside the PDF (4.11) are
+constants of the API, not of the clients.
 
 ## 7. Mapping to Angular, FMX and VCL
 
@@ -979,6 +1100,7 @@ The fixed texts inside the PDF (4.11) are constants of the API, not of the clien
 | Button, icon button | `shared/` component or class on `<button>` | frame: `TRectangle` (`CanFocus`, Enter / Space) + `TText` / `TPath` | native `TButton`, owner-drawn (`UI.Button`) |
 | Input | `<input>` with CSS | `TRectangle` + `TEdit` (`StyleLookup = 'transparentedit'`), `MaxLength` | frame: `TEdit` with no border over a painted box (`UI.Input`) |
 | Select | native `<select>` | `TComboBox`, styled in the shared `TStyleBook` | `TComboBox` (`csDropDownList`), closed field painted (`UI.Select`) |
+| Date field (3.16) | native `<input type="date">` with `min` and `max`, in a box with our clear button over it; the calendar icon and picker are the browser's (under 1024 the icon is hidden while there is a date) | `TDateEdit` (`IsEmpty`) in a painted box like the other fields; Android: the native date dialog, which has no "clear", hence our button; Windows: typing and drop-down calendar; Delete is added by the client | `TCalendarPicker` (`Vcl.WinXCalendars`, standard VCL: it can be empty; `MinYear` / `MaxYear`), painted as the select by overriding `Paint`, `TextHint` empty. Not `TDateTimePicker`: unchecked it still shows a date, and its frame cannot be painted |
 | Chips | `app-status-chip`, `app-priority-chip` | frames: `TRectangle` (`XRadius` = height / 2) + `TPath` + `TText` | `TPaintBox` + `UI.Drawing.DrawChip` |
 | Table / cards | `<table>` / list of cards (media query) | `TVertScrollBox` with one frame per task (row frame and card frame) | `TScrollBox` with one `UI.TaskRow` frame per task; no cards |
 | View switch | two buttons with `aria-pressed` in the app bar | two button frames; `TRectangle.Corners` for the joined look | two native `TButton`, owner-drawn as segments (`UI.Button`) |
@@ -1001,10 +1123,14 @@ The fixed texts inside the PDF (4.11) are constants of the API, not of the clien
 
 Check early on a real Android screen: combo box styling, icon paths, two-line ellipsis, and that the app bar and bottom
 bar stay clear of the system bars. For the board, try the drag first on each client (copy, Escape, refused column).
+For the date field, try first: `TDateEdit` on Android and Windows (empty, clear, open again, typing) and
+`TCalendarPicker` at 125% and 150% (height 44, empty, keyboard in the calendar).
 
 ## 8. Out of scope
 
 Dark theme, animations beyond button feedback and spinner, infinite scroll, swipe gestures, page-size selector, bulk
 actions, "discard changes?" prompt. On the board: order by hand inside a column, drag on the phone, on Android or by
 keyboard, sort by finished date, work-in-progress limits, hiding or reordering columns. On the report: preview inside the
-app, charts, CSV, e-mail, period filter, remembering the time zone.
+app, charts, CSV, e-mail, remembering the time zone. On the period: presets such as "this month" or "last 7 days" (each
+needs a text, a rule for where it starts and tests in three clients, and two picks do the same), times of day, both
+dates at once, remembering the period.

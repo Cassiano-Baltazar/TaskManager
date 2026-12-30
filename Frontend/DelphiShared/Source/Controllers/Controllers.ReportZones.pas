@@ -41,10 +41,7 @@ type
 implementation
 
 uses
-  System.SysUtils, UI.Texts;
-
-const
-  UtcZone = 'UTC';
+  System.SysUtils, UI.Texts, Services.TimeZone;
 
 function ZoneCaption(const Zone: TTimeZoneOption): string;
 begin

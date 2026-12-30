@@ -1275,7 +1275,7 @@ begin
   begin
     Stroke(vkTab);
     Current := TControl(FForm.Focused.GetObject);
-    if (Current.Name = 'Edit') or (Current.Name = 'Combo') then
+    if (Current.Name = 'Edit') or (Current.Name = 'Combo') or (Current.Name = 'TextBox') then
       Current := TControl(Current.Owner);
     Result := Result + Current.Name + ' ';
   end;
@@ -1325,9 +1325,10 @@ begin
   if Resized then
     ResizeToAPhoneAndBack;
   AssertFocused(FForm.HomeView.TaskList.Toolbar.SearchInput.Edit, 'start');
-  Assert.AreEqual('StatusSelect PrioritySelect SortSelect NewButton ReportButton ' +
+  Assert.AreEqual('StatusSelect PrioritySelect SortSelect NewButton KindSelect FromField ' +
+    'ToField ReportButton ' +
     'ActionButton EditButton DeleteButton ListSegment BoardSegment SignOutButton SearchInput ',
-    TabbedTo(12));
+    TabbedTo(15));
 end;
 
 initialization

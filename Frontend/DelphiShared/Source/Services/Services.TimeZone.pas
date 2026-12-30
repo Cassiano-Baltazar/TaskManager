@@ -1,7 +1,10 @@
-/// <summary> The IANA time zone of the device (decision 0012). </summary>
+/// <summary> The IANA time zone of the device (decisions 0012 and 0013). </summary>
 unit Services.TimeZone;
 
 interface
+
+const
+  UtcZone = 'UTC';
 
 type
   IDeviceTimeZone = interface
@@ -20,6 +23,29 @@ type
     function Name: string;
   end;
 
+  /// <summary> The zone of the days of the period on the list and the board (contract 4.1.1):
+  /// that of the device, or UTC when it gives none or the API does not know it. </summary>
+  IListTimeZone = interface
+    ['{B3E19A57-4C2D-4F81-9E60-7A5D2C84F1B9}']
+    function Name: string;
+    function IsUtcFallback: Boolean;
+    /// <summary> For the rest of the run. </summary>
+    procedure FallBackToUtc;
+  end;
+
+  /// <summary> Used by calls in the background: the device is asked each time, and only a
+  /// Boolean is remembered. </summary>
+  TListTimeZone = class(TInterfacedObject, IListTimeZone)
+  private
+    FDevice: IDeviceTimeZone;
+    [volatile] FRefused: Boolean;
+  public
+    constructor Create(const Device: IDeviceTimeZone);
+    function Name: string;
+    function IsUtcFallback: Boolean;
+    procedure FallBackToUtc;
+  end;
+
 implementation
 
 {$IF Defined(MSWINDOWS)}
@@ -36,6 +62,31 @@ const
   // LOAD_LIBRARY_SEARCH_SYSTEM32, which the RTL unit does not declare.
   LoadFromSystem32 = $00000800;
 {$ENDIF}
+
+constructor TListTimeZone.Create(const Device: IDeviceTimeZone);
+begin
+  inherited Create;
+  FDevice := Device;
+end;
+
+function TListTimeZone.Name: string;
+begin
+  if FRefused then
+    Exit(UtcZone);
+  Result := FDevice.Name;
+  if Result = '' then
+    Result := UtcZone;
+end;
+
+function TListTimeZone.IsUtcFallback: Boolean;
+begin
+  Result := FRefused or (FDevice.Name = '');
+end;
+
+procedure TListTimeZone.FallBackToUtc;
+begin
+  FRefused := True;
+end;
 
 constructor TDeviceTimeZone.Create;
 begin

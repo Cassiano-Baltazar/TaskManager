@@ -4,10 +4,13 @@ import { TestBed } from '@angular/core/testing';
 import { API_BASE_URL } from '../../../core/api/api-url';
 import { API } from '../../../core/auth/testing';
 import { ToastService } from '../../../shared/toast/toast.service';
-import { TaskFilters } from '../task-filters';
+import { UI_TEXTS } from '../../../shared/ui-texts';
+import { NO_PERIOD } from '../period';
+import { SEARCH_DELAY_MS, TaskFilters } from '../task-filters';
+import { MACHINE_TIME_ZONE } from '../task-zone';
 import { TaskPriority, TaskStatus } from '../task.model';
 import { ReportFile } from './report-file';
-import { MACHINE_TIME_ZONE, ReportFacade } from './report.facade';
+import { ReportFacade } from './report.facade';
 import { ReportService } from './report.service';
 import { bytes, failReport, fakeObjectUrls } from './testing';
 import type { MockInstance } from 'vitest';
@@ -101,6 +104,7 @@ describe('ReportFacade', () => {
         status: null,
         priority: null,
         sort: 'newest',
+        period: NO_PERIOD,
       });
       expect(generate().request.urlWithParams).toContain(
         'search=other&status=1&priority=0&sortBy=description',
@@ -330,5 +334,109 @@ describe('ReportFacade', () => {
 
       expect(facade.fieldErrors()).toEqual(left);
     });
+  });
+
+  describe('period', () => {
+    const screenWith = (from: string | null, to: string | null) => {
+      const screen = TestBed.runInInjectionContext(() => new TaskFilters());
+      screen.setDateField('finished');
+      screen.typeDay('from', from);
+      screen.typeDay('to', to);
+      return screen;
+    };
+    const filled = (from: string, to: string) => {
+      vi.useFakeTimers();
+      ready();
+      const screen = screenWith(from, to);
+      vi.advanceTimersByTime(SEARCH_DELAY_MS);
+      return screen;
+    };
+
+    it('copies what is on screen, even still waiting, and sends its own zone', () => {
+      vi.useFakeTimers();
+      ready();
+
+      facade.start(screenWith('2026-12-01', '2026-12-31'));
+
+      const url = generate().request.urlWithParams;
+      expect(url).toContain('dateField=finished&dateFrom=2026-12-01&dateTo=2026-12-31');
+      expect(url).toContain('timeZone=America%2FSao_Paulo');
+    });
+
+    it('sends no period without a day, and keeps its zone', () => {
+      ready();
+      facade.setDateField('finished');
+
+      const url = generate().request.urlWithParams;
+
+      expect(url).not.toMatch(/dateField|dateFrom|dateTo/);
+      expect(url).toContain('timeZone=');
+    });
+
+    it.each([
+      ['2026-12-20', '2026-12-01', 'dateFrom', 'validation.periodOrder'],
+      ['2026-12-01', '2100-01-01', 'dateTo', 'validation.periodEnd'],
+    ] as const)(
+      'copies a wrong period from %s to %s, asks for nothing and focuses %s',
+      (from, to, target, text) => {
+        ready();
+
+        facade.start(screenWith(from, to));
+        expect(facade.periodProblem()!.messages).toEqual([UI_TEXTS[text]]);
+        facade.generate();
+
+        expect(facade.focusRequest()).toEqual({ target });
+        expect(facade.generating()).toBe(false);
+        http.expectNone((r) => r.url === `${API}/tasks/report`);
+      },
+    );
+
+    it('generates with a period still waiting, without waiting for it', () => {
+      ready();
+      facade.setDay('from', '2026-12-01');
+
+      expect(generate().request.params.get('dateFrom')).toBe('2026-12-01');
+    });
+
+    it('keeps the last valid period while a day is half typed', () => {
+      const screen = filled('2026-12-01', '2026-12-31');
+      facade.start(screen);
+
+      facade.setDay('to', null);
+
+      expect(generate().request.params.get('dateTo')).toBe('2026-12-31');
+    });
+
+    it('does not change the period of the task screen', () => {
+      const screen = filled('2026-12-01', '');
+      facade.start(screen);
+
+      facade.setDay('from', '2025-01-01');
+      facade.clearDay('to');
+
+      expect(screen.selection().period.from).toBe('2026-12-01');
+    });
+
+    it.each(['dateFrom', 'dateTo', 'dateField'] as const)(
+      'puts the error of %s under its field, focuses it and clears it on a change',
+      (field) => {
+        ready();
+
+        failReport(generate(), 400, 'Validation failed.', [{ field, message: 'Refused.' }]);
+
+        expect(facade.fieldErrors()).toEqual({ [field]: 'Refused.' });
+        expect(facade.focusRequest()).toEqual({ target: field });
+        if (field !== 'dateField') {
+          expect(facade.periodProblem()).toEqual({
+            from: field === 'dateFrom',
+            to: field === 'dateTo',
+            messages: ['Refused.'],
+          });
+        }
+
+        facade.clearDay('from');
+        expect(facade.fieldErrors()).toEqual({});
+      },
+    );
   });
 });

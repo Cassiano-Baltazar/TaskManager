@@ -79,6 +79,13 @@ object TaskToolbarView: TTaskToolbarView
       end
     end
   end
+  inline PeriodFilter: TPeriodFilterView
+    Position.Y = 76.000000000000000000
+    Size.Width = 464.000000000000000000
+    Size.Height = 68.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 7
+  end
   inline ClearButton: TUIButton
     Cursor = crHandPoint
     Position.X = 1080.000000000000000000
@@ -122,7 +129,7 @@ object TaskToolbarView: TTaskToolbarView
     Size.Width = 136.000000000000000000
     Size.Height = 44.000000000000000000
     Size.PlatformDefault = False
-    TabOrder = 7
+    TabOrder = 9
     OnClick = ReportClick
     inherited Surface: TRectangle
       Fill.Color = claWhite

@@ -46,10 +46,6 @@
   &__report {
     display: none;
   }
-
-  &__clear {
-    align-self: flex-start;
-  }
 }
 
 @media (min-width: $breakpoint-desktop) {
@@ -57,7 +53,7 @@
     grid-template-columns: 1fr var(--width-select) var(--width-select) var(--width-sort) auto;
     grid-template-areas:
       'search status priority sort new'
-      'clear clear count count report';
+      'period period period count report';
     align-items: end;
     row-gap: var(--space-2);
     column-gap: var(--space-4);
@@ -84,9 +80,8 @@
       grid-area: sort;
     }
 
-    &__clear {
-      grid-area: clear;
-      justify-self: start;
+    &__period {
+      grid-area: period;
     }
 
     &__new,
@@ -104,6 +99,13 @@
       grid-area: report;
     }
 
+    // The second row is taller with an error: these stay in line with its field boxes.
+    &__count,
+    &__report {
+      align-self: start;
+      margin-top: calc(var(--height-field-label) + var(--space-1));
+    }
+
     &__count {
       min-height: var(--touch-target-min);
     }
@@ -113,7 +115,7 @@
       grid-template-columns: 1fr var(--width-select) var(--width-sort) auto;
       grid-template-areas:
         'search priority sort new'
-        'clear count count report';
+        'period period count report';
     }
   }
 }

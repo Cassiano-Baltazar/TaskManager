@@ -95,7 +95,8 @@ test('renews a refused access token without the user noticing', async ({
   expect((await refresh).status()).toBe(200);
   await expect(taskItem(page, `${marker} renewal`)).toBeVisible();
   await expect(page).toHaveURL('/tasks');
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  // The task screen keeps an empty alert region for the errors of the period.
+  await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
 });
 
 test('goes to login with a warning when the session cannot be renewed', async ({

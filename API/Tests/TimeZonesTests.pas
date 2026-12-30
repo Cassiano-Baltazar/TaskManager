@@ -13,6 +13,7 @@ type
   private
     FZones: ITimeZones;
     function Local(const AZone: string; AYear, AMonth, ADay, AHour, AMinute: Word): string;
+    function Zone(const AName: string): ITimeZone;
   public
     [Setup]
     procedure Setup;
@@ -37,6 +38,25 @@ type
     [TestCase('UtcOtherCase', 'utc')]
     procedure TryFind_NameNotListed_Fails(const AName: string);
     [Test]
+    [TestCase('Utc', 'UTC|2026-12-01|2026-12-01 00:00', '|')]
+    [TestCase('BehindUtc', 'America/Sao_Paulo|2026-12-01|2026-12-01 03:00', '|')]
+    [TestCase('AheadOfUtc', 'Asia/Kolkata|2026-12-01|2026-11-30 18:30', '|')]
+    [TestCase('FirstAcceptedDay', 'Asia/Kolkata|2000-01-01|1999-12-31 18:30', '|')]
+    [TestCase('DayAfterTheLast', 'America/Sao_Paulo|2100-01-01|2100-01-01 03:00', '|')]
+    [TestCase('MidnightSkipped', 'Africa/Cairo|2026-04-24|2026-04-23 22:00', '|')]
+    [TestCase('MidnightTwice', 'America/Havana|2026-11-01|2026-11-01 04:00', '|')]
+    procedure StartOfDay_IsTheFirstInstantOfTheDay(const AName, ADay, AExpectedUtc: string);
+    [Test]
+    [TestCase('MidnightSkipped', 'Africa/Cairo|2026-04-24|2026-04-24 01:00', '|')]
+    [TestCase('MidnightTwice', 'America/Havana|2026-11-01|2026-11-01 00:00', '|')]
+    procedure StartOfDay_WhereTheClocksChange_HasNothingOfTheDayBefore(const AName, ADay, AExpectedLocal: string);
+    [Test]
+    procedure StartOfDay_AroundAClockChange_GivesDaysOf23And25Hours;
+    [Test]
+    procedure WindowsZoneRules_AreThoseThatWindowsEnumerates;
+    [Test]
+    procedure WindowsZoneRules_UnknownZone_AreNotFound;
+    [Test]
     procedure List_IsSortedByNameWithoutRepeats;
     [Test]
     procedure List_HasTheGeographicZonesAndUtcWithTheirOffsets;
@@ -53,7 +73,10 @@ type
 implementation
 
 uses
-  System.SysUtils, System.DateUtils, System.StrUtils;
+  Winapi.Windows, System.SysUtils, System.DateUtils, System.StrUtils;
+
+function EnumDynamicTimeZoneInformation(AIndex: DWORD; out AZone: TDynamicTimeZoneInformation): DWORD; stdcall;
+  external advapi32 name 'EnumDynamicTimeZoneInformation';
 
 procedure TTimeZonesTests.Setup;
 begin
@@ -71,6 +94,84 @@ var
 begin
   Assert.IsTrue(FZones.TryFind(AZone, LZone), AZone);
   Result := FormatDateTime('yyyy-mm-dd hh:nn', LZone.ToLocal(EncodeDateTime(AYear, AMonth, ADay, AHour, AMinute, 0, 0)));
+end;
+
+function TTimeZonesTests.Zone(const AName: string): ITimeZone;
+begin
+  Assert.IsTrue(FZones.TryFind(AName, Result), AName);
+end;
+
+procedure TTimeZonesTests.StartOfDay_IsTheFirstInstantOfTheDay(const AName, ADay, AExpectedUtc: string);
+var
+  LStart: TDateTime;
+begin
+  LStart := Zone(AName).StartOfDay(ISO8601ToDate(ADay));
+
+  Assert.AreEqual(AExpectedUtc, FormatDateTime('yyyy-mm-dd hh:nn', LStart));
+end;
+
+procedure TTimeZonesTests.StartOfDay_WhereTheClocksChange_HasNothingOfTheDayBefore(const AName, ADay,
+  AExpectedLocal: string);
+var
+  LZone: ITimeZone;
+  LDay, LStart: TDateTime;
+begin
+  LZone := Zone(AName);
+  LDay := ISO8601ToDate(ADay);
+
+  LStart := LZone.StartOfDay(LDay);
+
+  Assert.AreEqual(AExpectedLocal, FormatDateTime('yyyy-mm-dd hh:nn', LZone.ToLocal(LStart)));
+  Assert.IsTrue(LZone.ToLocal(IncMilliSecond(LStart, -1)) < LDay);
+end;
+
+procedure TTimeZonesTests.StartOfDay_AroundAClockChange_GivesDaysOf23And25Hours;
+var
+  LZone: ITimeZone;
+
+  function HoursOfDay(AMonth, ADay: Word): Int64;
+  begin
+    Result := Round((LZone.StartOfDay(EncodeDate(2026, AMonth, ADay) + 1) -
+      LZone.StartOfDay(EncodeDate(2026, AMonth, ADay))) * HoursPerDay);
+  end;
+
+begin
+  LZone := Zone('America/New_York');
+
+  Assert.AreEqual<Int64>(23, HoursOfDay(3, 8));
+  Assert.AreEqual<Int64>(25, HoursOfDay(11, 1));
+end;
+
+// The rules of one zone are read straight from the registry: they must be the ones Windows itself would give.
+procedure TTimeZonesTests.WindowsZoneRules_AreThoseThatWindowsEnumerates;
+var
+  LExpected, LActual: TDynamicTimeZoneInformation;
+  LName: string;
+  LIndex: DWORD;
+begin
+  LIndex := 0;
+  while EnumDynamicTimeZoneInformation(LIndex, LExpected) = ERROR_SUCCESS do
+  begin
+    LName := PWideChar(@LExpected.TimeZoneKeyName);
+    Assert.IsTrue(TryReadWindowsZoneRules(LName, LActual), LName);
+    Assert.AreEqual(LName, string(PWideChar(@LActual.TimeZoneKeyName)));
+    Assert.AreEqual(LExpected.Bias, LActual.Bias, LName);
+    Assert.AreEqual(LExpected.StandardBias, LActual.StandardBias, LName);
+    Assert.AreEqual(LExpected.DaylightBias, LActual.DaylightBias, LName);
+    Assert.IsTrue(CompareMem(@LExpected.StandardDate, @LActual.StandardDate, SizeOf(TSystemTime)), LName);
+    Assert.IsTrue(CompareMem(@LExpected.DaylightDate, @LActual.DaylightDate, SizeOf(TSystemTime)), LName);
+    Assert.AreEqual(LExpected.DynamicDaylightTimeDisabled, LActual.DynamicDaylightTimeDisabled, LName);
+    Inc(LIndex);
+  end;
+  Assert.IsTrue(LIndex > 100);
+end;
+
+procedure TTimeZonesTests.WindowsZoneRules_UnknownZone_AreNotFound;
+var
+  LRules: TDynamicTimeZoneInformation;
+begin
+  Assert.IsFalse(TryReadWindowsZoneRules('No Such Standard Time', LRules));
+  Assert.IsFalse(TryReadWindowsZoneRules('', LRules));
 end;
 
 procedure TTimeZonesTests.ToLocal_NorthernZone_FollowsDaylightSaving;

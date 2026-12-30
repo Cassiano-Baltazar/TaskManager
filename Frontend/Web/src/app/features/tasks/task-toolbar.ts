@@ -13,6 +13,7 @@ import { isDesktop } from '../../shared/breakpoint';
 import { Icon } from '../../shared/icon/icon';
 import { ToastService } from '../../shared/toast/toast.service';
 import { UI_TEXTS } from '../../shared/ui-texts';
+import { PeriodFields } from './period-fields';
 import { TaskEditorFacade } from './task-editor.facade';
 import { TaskFilters } from './task-filters';
 import { PRIORITY_OPTIONS, STATUS_OPTIONS } from './task.model';
@@ -22,7 +23,7 @@ import { ViewMode } from './view-mode';
 
 @Component({
   selector: 'app-task-toolbar',
-  imports: [FormsModule, Icon],
+  imports: [FormsModule, Icon, PeriodFields],
   templateUrl: './task-toolbar.html',
   styleUrl: './task-toolbar.scss',
   host: { '(keydown.escape)': 'closeFilters()' },

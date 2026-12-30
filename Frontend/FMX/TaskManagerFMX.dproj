@@ -182,6 +182,7 @@
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="..\DelphiShared\Source\Models\Models.Task.pas"/>
+        <DCCReference Include="..\DelphiShared\Source\Models\Models.Period.pas"/>
         <DCCReference Include="..\DelphiShared\Source\Models\Models.TaskQuery.pas"/>
         <DCCReference Include="..\DelphiShared\Source\Services\Services.Tasks.pas"/>
         <DCCReference Include="..\DelphiShared\Source\Controllers\Controllers.Messages.pas"/>
@@ -218,6 +219,17 @@
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="Source\UI\UI.Controls.pas"/>
+        <DCCReference Include="Source\UI\UI.DateTyping.pas"/>
+        <DCCReference Include="Source\UI\UI.DateField.pas">
+            <Form>UIDateField</Form>
+            <FormType>fmx</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="Source\Views\Views.PeriodFilter.pas">
+            <Form>PeriodFilterView</Form>
+            <FormType>fmx</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="Source\UI\UI.Input.pas">
             <Form>UIInput</Form>
             <FormType>fmx</FormType>

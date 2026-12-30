@@ -19,6 +19,8 @@
         <!-- Ours, not the generated one: the FileProvider of Secure File Sharing hands out reports
              only. -->
         <Copy SourceFiles="provider_paths.xml" DestinationFiles="$(APK_ResDir)\xml\provider_paths.xml"/>
+        <!-- A Release package adds to the file of the last one, and fails with E8456 on the entries already there. -->
+        <Delete Files="$(BaseModuleFile)"/>
     </Target>
     <ProjectExtensions>
         <ProjectFileVersion>12</ProjectFileVersion>

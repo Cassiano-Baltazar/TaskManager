@@ -58,6 +58,20 @@ Windows only, about 25 minutes. Each step says what you should see. Setup and th
    Description: A to Z. The order follows.
 7. Turn the mouse wheel over a closed select: its value does not change. Over the list: the list scrolls.
 
+## Period
+
+1. Click the calendar icon of **From** and pick today, then the same in **To**. The list shows only the tasks created
+   today, back on page 1, and **Clear filters** appears. Escape closes an open calendar and changes nothing.
+2. Set **Date** to Finished. Only the tasks finished today show.
+3. Pick a day in **To** that is before **From**. Both fields turn red with "End date must not be before the start date."
+   and the list stays. Click the x of **From**: the error goes away and the focus stays in **From**.
+4. In **To**, press Delete: the field empties. Press the arrow keys: the focus stays. Press Alt+Down: the calendar opens
+   on today. Move with the arrows and press Enter: that day is taken.
+5. Set **Status** to To do and pick a day in **From**, with **Date** still on Finished. No task shows, and the message says
+   that only done tasks have a finish date.
+6. Click **Board**: the period stays, and **To do** and **Doing** say the same. Click **Clear filters**: the dates are
+   empty and **Date** is back to Created.
+
 ## Board
 
 Start on the list, with the 25 paging tasks of the preparation in the database.
@@ -131,6 +145,8 @@ The PDF opens in the PDF viewer of Windows; close it to go on. The files are in 
 4. Change **Status**, then click the arrow at the top left. The list is as it was, on the same page and scroll position,
    with its own status, and the focus is on **Report**.
 5. Click **Board**, then **Report**. **Status** is **All**. The arrow returns to the board.
+6. On the list, pick a period and click **Report**. **Date**, **From** and **To** are the same there. Generate: the PDF
+   names the period above its totals and has as many tasks as the list.
 
 ### Time zone
 
@@ -151,9 +167,9 @@ The PDF opens in the PDF viewer of Windows; close it to go on. The files are in 
 
 ### Keyboard
 
-1. Tab goes through the arrow, **Search**, **Status**, **Priority**, **Sort by**, **Time zone** and **Generate PDF**, and
-   never to the list behind.
-2. Press Enter in **Search** or on a closed select: the report is generated.
+1. Tab goes through the arrow, **Search**, **Status**, **Priority**, **Sort by**, **Date**, **From**, **To**, **Time
+   zone** and **Generate PDF**, and never to the list behind.
+2. Press Enter in **Search**, on a closed select or on a date: the report is generated.
 3. Tab to the arrow and hold Enter for a second: you return to the list and the report does not open again. Hold Enter
    on **Report**: the screen opens and no PDF is made.
 4. Press Escape: you return to the list. While generating, Escape only cancels, also when held down. With the list
@@ -206,8 +222,8 @@ both the start and the change of scale are seen.
 
 Open `Frontend/VCL/TaskManager.dproj` in Delphi 13 and open each of these in the designer (View as form): `Views.Main`,
 `Views.Login`, `Views.Home`, `Views.TaskToolbar`, `Views.TaskList`, `Views.TaskBoard`, `Views.BoardColumn`,
-`Views.TaskEditor`, `Views.Report`, `UI.Input`, `UI.Select`, `UI.Banner`, `UI.StateBlock`, `UI.TaskRow`,
-`UI.BoardCard`, `UI.Toast`, `UI.DeleteDialog`. Each opens with no error and no missing class.
+`Views.TaskEditor`, `Views.Report`, `UI.Input`, `UI.Select`, `UI.PeriodFields`, `UI.Banner`, `UI.StateBlock`,
+`UI.TaskRow`, `UI.BoardCard`, `UI.Toast`, `UI.DeleteDialog`. Each opens with no error and no missing class.
 Buttons, panels and selects look like plain Windows controls there. Close without saving.
 
 ## Sign out

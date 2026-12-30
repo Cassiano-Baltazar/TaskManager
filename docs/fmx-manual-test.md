@@ -55,6 +55,21 @@ Keep the window at least 1024 pixels wide.
 6. Choose each option of **Sort by**: Newest first, Oldest first, Priority: high to low, Priority: low to high,
    Description: A to Z. The order follows.
 
+### Period
+
+The dates below are for a Windows with the `dd/MM/yyyy` format.
+
+1. Click in **From** and type today's date without the separators, for example `29122026`. The list shows only the tasks
+   created since then. Type only the day in **To**: nothing changes and nothing is said.
+2. Complete **To** with a day before **From**. Both fields turn red with "End date must not be before the start date." and
+   the list stays. Press Delete in **To**: the field empties and the error goes away.
+3. Type `31/02/2026` in **To**: a message asks for a valid date. Click **Report**: **To** is empty there. Go back.
+4. Click the calendar icon: the calendar opens; click it again: it closes. Escape also closes it.
+5. Copy `16/12/2026` from another program and press Ctrl+V in **From**: the date is taken. Copy any other text and press
+   Ctrl+V: nothing changes.
+6. Set **Date** to Finished and click **Board**. The period stays, and **To do** and **Doing** say that only done tasks have
+   a finish date. Click **Clear filters**: the dates are empty and **Date** is back to Created.
+
 ### Board
 
 1. Click **Board** in the app bar. Three columns, **To do**, **Doing** and **Done**, each with its number of tasks. The
@@ -90,6 +105,8 @@ The PDF opens in the PDF viewer of Windows; close it to go on. The files are in 
    again.". Start the API and click again: the PDF opens.
 8. With more than 1000 tasks that match (development database only), generate: a red banner says that the report is
    limited to 1000 tasks. Change an option: the banner goes away.
+9. On the list, set a period and click **Report**. **Date**, **From** and **To** are the same there. Generate: the PDF names
+   the period above its totals and has as many tasks as the list.
 
 ### API stopped and retry
 
@@ -133,6 +150,14 @@ The PDF opens in the PDF viewer of Windows; close it to go on. The files are in 
 9. Stop the API and tap **Next**: the red toast says the server cannot be reached and the list stays. Start the API and tap
    **Next** again: the next page loads.
 10. Tap the sign out icon. The login screen opens with empty fields.
+
+### Period on the phone
+
+1. Tap **Filters**, then **From**: the calendar of Android opens. Press Back: only the calendar closes.
+2. Tap **From** again and pick a day. The list changes and the button says **Filters (1)**.
+3. Tap the x of **From**: the field empties, the list is complete again and no calendar opens.
+4. Put the finger on **From** and scroll: no calendar opens.
+5. Pick a day in **From**, then tap **Board** and the document icon: the period is the same on both screens.
 
 ### Board on the phone
 

@@ -23,6 +23,14 @@ type
     [Test]
     procedure FiltersLine_WithoutSearch_DoesNotMentionIt;
     [Test]
+    [TestCase('BothDays', 'dfFinished|2026-12-01|2026-12-31|Finished: 1 Dec 2026 to 31 Dec 2026', '|')]
+    [TestCase('SameDayTwice', 'dfFinished|2026-12-01|2026-12-01|Finished: 1 Dec 2026', '|')]
+    [TestCase('OnlyTheFirst', 'dfFinished|2026-12-01||Finished: from 1 Dec 2026', '|')]
+    [TestCase('OnlyTheLast', 'dfFinished||2026-12-31|Finished: up to 31 Dec 2026', '|')]
+    [TestCase('ByCreation', 'dfCreated|2026-12-01|2026-12-31|Created: 1 Dec 2026 to 31 Dec 2026', '|')]
+    procedure FiltersLine_NamesThePeriodBeforeTheSearch(AField: TTaskDateField; const AFirstDay, ALastDay,
+      AExpected: string);
+    [Test]
     [TestCase('Newest', 'sfCreated|True|Newest first', '|')]
     [TestCase('Oldest', 'sfCreated|False|Oldest first', '|')]
     [TestCase('HighToLow', 'sfPriority|True|Priority: high to low', '|')]
@@ -133,6 +141,22 @@ begin
   FData.Query.Priority := tpMedium;
 
   Assert.AreEqual(1, Count(Build[0], 'Status: All  |  Priority: Medium  |  Sort by: Newest first'));
+end;
+
+procedure TTaskReportLayoutTests.FiltersLine_NamesThePeriodBeforeTheSearch(AField: TTaskDateField;
+  const AFirstDay, ALastDay, AExpected: string);
+begin
+  FData.Query.Period.Field := AField;
+  FData.Query.Period.HasFirstDay := AFirstDay <> '';
+  if FData.Query.Period.HasFirstDay then
+    FData.Query.Period.FirstDay := ISO8601ToDate(AFirstDay);
+  FData.Query.Period.HasLastDay := ALastDay <> '';
+  if FData.Query.Period.HasLastDay then
+    FData.Query.Period.LastDay := ISO8601ToDate(ALastDay);
+  FData.Query.Search := 'demo';
+
+  Assert.AreEqual(1, Count(Build[0],
+    'Status: All  |  Priority: All  |  Sort by: Newest first  |  ' + AExpected + '  |  Search: "demo"'));
 end;
 
 procedure TTaskReportLayoutTests.FiltersLine_NamesTheSort(AField: TTaskSortField; ADescending: Boolean;

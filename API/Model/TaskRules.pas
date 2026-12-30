@@ -5,7 +5,7 @@ unit TaskRules;
 interface
 
 uses
-  System.SysUtils, TaskEntity, ApiErrors;
+  System.SysUtils, TaskEntity, ApiErrors, TimeZones;
 
 const
   STATUS_LABELS: array[TTaskStatus] of string = ('To do', 'Doing', 'Done');
@@ -16,10 +16,14 @@ procedure AddError(var AErrors: TArray<TFieldError>; const AField, AMessage: str
 function ReadTaskId(const AText: string; var AErrors: TArray<TFieldError>): Int64;
 function ReadTaskData(const AInput: TTaskInput; var AErrors: TArray<TFieldError>): TTaskData;
 function ReadTaskStatus(const AInput: TIntegerInput; var AErrors: TArray<TFieldError>): TTaskStatus;
-// The search, filters and order of a query string, without the paging.
+// The search, filters, period (its days) and order of a query string, without the paging.
 function ReadTaskSelection(const AParams: TTaskListParams; var AErrors: TArray<TFieldError>): TTaskQuery;
+// UTC when not sent; nil when the name is not known, which is appended to AErrors.
+function ReadTimeZone(const AName: string; const AZones: ITimeZones; var AErrors: TArray<TFieldError>): ITimeZone;
+// The instants, in UTC, where the days of the period start and end in AZone.
+procedure SetPeriodBounds(var APeriod: TTaskPeriod; const AZone: ITimeZone);
 // Raises EValidationError naming every invalid parameter.
-function ReadTaskQuery(const AParams: TTaskListParams): TTaskQuery;
+function ReadTaskQuery(const AParams: TTaskListParams; const AZones: ITimeZones): TTaskQuery;
 // Raises EValidationError when there is anything in AErrors.
 procedure RaiseIfInvalid(const AErrors: TArray<TFieldError>);
 
@@ -32,13 +36,20 @@ function PageCount(ATotalResults: Int64; APageSize: Integer): Int64;
 implementation
 
 uses
-  TextUtils;
+  System.DateUtils, System.Math, TextUtils;
 
 const
   ID_FIELD = 'id';
   DESCRIPTION_FIELD = 'description';
   PRIORITY_FIELD = 'priority';
   STATUS_FIELD = 'status';
+  PERIOD_DATE_FIELD = 'dateField';
+  FIRST_DAY_FIELD = 'dateFrom';
+  LAST_DAY_FIELD = 'dateTo';
+  TIME_ZONE_FIELD = 'timeZone';
+  // What the datetime column holds comfortably.
+  FIRST_YEAR = 2000;
+  LAST_YEAR = 2099;
   MAX_DESCRIPTION_LENGTH = 100;
   MAX_SEARCH_LENGTH = 100;
   MAX_PAGE_INDEX = 1000000;
@@ -50,6 +61,10 @@ const
 
   SORT_FIELD_NAMES: array[TTaskSortField] of string = ('created', 'priority', 'description');
   SORT_DIRECTION_NAMES: array[Boolean] of string = ('asc', 'desc');
+  DATE_FIELD_NAMES: array[TTaskDateField] of string = ('created', 'finished');
+
+  FIRST_DAY_MESSAGE = 'Start date must be a valid date from 2000-01-01 to 2099-12-31.';
+  LAST_DAY_MESSAGE = 'End date must be a valid date from 2000-01-01 to 2099-12-31.';
 
 procedure AddError(var AErrors: TArray<TFieldError>; const AField, AMessage: string);
 begin
@@ -167,6 +182,58 @@ begin
     PRIORITY_MESSAGE, AErrors));
 end;
 
+// A day written exactly as YYYY-MM-DD.
+function TryReadDay(const AText: string; out ADay: TDateTime): Boolean;
+var
+  LYear, LMonth, LDay: Int64;
+begin
+  ADay := 0;
+  Result := (Length(AText) = Length('YYYY-MM-DD')) and (AText[5] = '-') and (AText[8] = '-') and
+    TryReadDigits(Copy(AText, 1, 4), LYear) and TryReadDigits(Copy(AText, 6, 2), LMonth) and
+    TryReadDigits(Copy(AText, 9, 2), LDay) and InRange(LYear, FIRST_YEAR, LAST_YEAR) and
+    TryEncodeDate(LYear, LMonth, LDay, ADay);
+end;
+
+// True when a day was sent and it is valid.
+function ReadDay(const AText, AField, AMessage: string; out ADay: TDateTime; var AErrors: TArray<TFieldError>): Boolean;
+begin
+  ADay := 0;
+  if AText = '' then
+    Exit(False);
+  Result := TryReadDay(AText, ADay);
+  if not Result then
+    AddError(AErrors, AField, AMessage);
+end;
+
+procedure ReadPeriod(const AParams: TTaskListParams; var APeriod: TTaskPeriod; var AErrors: TArray<TFieldError>);
+begin
+  APeriod.Field := TTaskDateField(ReadName(AParams.DateField, DATE_FIELD_NAMES, Ord(dfCreated), PERIOD_DATE_FIELD,
+    'Date field must be created or finished.', AErrors));
+  APeriod.HasFirstDay := ReadDay(AParams.DateFrom, FIRST_DAY_FIELD, FIRST_DAY_MESSAGE, APeriod.FirstDay, AErrors);
+  APeriod.HasLastDay := ReadDay(AParams.DateTo, LAST_DAY_FIELD, LAST_DAY_MESSAGE, APeriod.LastDay, AErrors);
+  if APeriod.HasFirstDay and APeriod.HasLastDay and (APeriod.LastDay < APeriod.FirstDay) then
+    AddError(AErrors, LAST_DAY_FIELD, 'End date must not be before the start date.');
+end;
+
+function ReadTimeZone(const AName: string; const AZones: ITimeZones; var AErrors: TArray<TFieldError>): ITimeZone;
+var
+  LName: string;
+begin
+  LName := AName;
+  if LName = '' then
+    LName := UTC_ZONE_NAME;
+  if not AZones.TryFind(LName, Result) then
+    AddError(AErrors, TIME_ZONE_FIELD, 'Time zone is not known.');
+end;
+
+procedure SetPeriodBounds(var APeriod: TTaskPeriod; const AZone: ITimeZone);
+begin
+  if APeriod.HasFirstDay then
+    APeriod.FromUtc := AZone.StartOfDay(APeriod.FirstDay);
+  if APeriod.HasLastDay then
+    APeriod.BeforeUtc := AZone.StartOfDay(IncDay(APeriod.LastDay));
+end;
+
 procedure ReadOrder(const AParams: TTaskListParams; var AQuery: TTaskQuery;
   var AErrors: TArray<TFieldError>);
 begin
@@ -188,17 +255,27 @@ function ReadTaskSelection(const AParams: TTaskListParams; var AErrors: TArray<T
 begin
   Result := Default(TTaskQuery);
   ReadFilters(AParams, Result, AErrors);
+  ReadPeriod(AParams, Result.Period, AErrors);
   ReadOrder(AParams, Result, AErrors);
 end;
 
-function ReadTaskQuery(const AParams: TTaskListParams): TTaskQuery;
+function ReadTaskQuery(const AParams: TTaskListParams; const AZones: ITimeZones): TTaskQuery;
 var
   LErrors: TArray<TFieldError>;
+  LZone: ITimeZone;
+  LHasPeriod: Boolean;
 begin
   LErrors := nil;
   Result := ReadTaskSelection(AParams, LErrors);
   ReadPage(AParams, Result, LErrors);
+  // The dates of the list are always UTC: the zone matters only for the days, and is looked up only when needed.
+  LHasPeriod := Result.Period.HasFirstDay or Result.Period.HasLastDay;
+  LZone := nil;
+  if LHasPeriod or (AParams.TimeZone <> '') then
+    LZone := ReadTimeZone(AParams.TimeZone, AZones, LErrors);
   RaiseIfInvalid(LErrors);
+  if LHasPeriod then
+    SetPeriodBounds(Result.Period, LZone);
 end;
 
 procedure RaiseIfInvalid(const AErrors: TArray<TFieldError>);

@@ -8,12 +8,6 @@ uses
   System.SysUtils, TaskEntity;
 
 type
-  // The query string of GET /tasks/report as received; empty = not sent. The paging of Selection is not read.
-  TTaskReportParams = record
-    Selection: TTaskListParams;
-    TimeZone: string;
-  end;
-
   TTaskTotals = record
     Total: Integer;
     ByStatus: array[TTaskStatus] of Integer;

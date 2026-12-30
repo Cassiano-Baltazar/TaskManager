@@ -93,7 +93,13 @@ function TaskInput(const ADescription: string; const APriority: TIntegerInput): 
 implementation
 
 uses
-  System.SysUtils, TaskRules;
+  System.SysUtils, TaskRules, TimeZones, Fakes;
+
+// Held by an interface reference: passed straight to a const parameter, the object would never be freed.
+function FakeZones: ITimeZones;
+begin
+  Result := TFakeTimeZones.Create;
+end;
 
 function IntegerInput(AValue: Int64): TIntegerInput;
 begin
@@ -271,7 +277,7 @@ procedure TTaskRulesTests.ReadTaskQuery_Nothing_UsesTheDefaults;
 var
   LQuery: TTaskQuery;
 begin
-  LQuery := ReadTaskQuery(Default(TTaskListParams));
+  LQuery := ReadTaskQuery(Default(TTaskListParams), FakeZones);
 
   Assert.AreEqual('', LQuery.Search);
   Assert.IsFalse(LQuery.HasStatus);
@@ -295,7 +301,7 @@ begin
   LParams.PageIndex := '1000000';
   LParams.PageSize := '100';
 
-  LQuery := ReadTaskQuery(LParams);
+  LQuery := ReadTaskQuery(LParams, FakeZones);
 
   Assert.AreEqual('readme', LQuery.Search);
   Assert.IsTrue(LQuery.HasStatus and LQuery.HasPriority);
@@ -326,7 +332,7 @@ begin
     LParams.PageSize := AValue;
 
   try
-    ReadTaskQuery(LParams);
+    ReadTaskQuery(LParams, FakeZones);
     Assert.Fail('accepted ' + AName + '=' + AValue);
   except
     on E: EValidationError do
@@ -340,16 +346,16 @@ var
 begin
   LParams := Default(TTaskListParams);
   LParams.Search := '  ' + StringOfChar('a', 100) + '  ';
-  Assert.AreEqual(StringOfChar('a', 100), ReadTaskQuery(LParams).Search);
+  Assert.AreEqual(StringOfChar('a', 100), ReadTaskQuery(LParams, FakeZones).Search);
 
   LParams.Search := #$00A0;
-  Assert.AreEqual('', ReadTaskQuery(LParams).Search);
+  Assert.AreEqual('', ReadTaskQuery(LParams, FakeZones).Search);
 
   LParams.Search := StringOfChar('a', 101);
   Assert.WillRaise(
     procedure
     begin
-      ReadTaskQuery(LParams);
+      ReadTaskQuery(LParams, FakeZones);
     end, EValidationError);
 end;
 
@@ -357,6 +363,7 @@ procedure TTaskRulesTests.ReadTaskQuery_SeveralInvalid_AreAllReported;
 var
   LParams: TTaskListParams;
 begin
+  LParams := Default(TTaskListParams);
   LParams.Search := StringOfChar('a', 101);
   LParams.Status := 'x';
   LParams.Priority := 'x';
@@ -366,7 +373,7 @@ begin
   LParams.PageSize := 'x';
 
   try
-    ReadTaskQuery(LParams);
+    ReadTaskQuery(LParams, FakeZones);
     Assert.Fail('accepted');
   except
     on E: EValidationError do

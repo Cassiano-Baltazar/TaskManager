@@ -18,6 +18,7 @@ uses
   AuthHttpTests in 'Integration\AuthHttpTests.pas',
   TaskHttpTests in 'Integration\TaskHttpTests.pas',
   ReportHttpTests in 'Integration\ReportHttpTests.pas',
+  PeriodHttpTests in 'Integration\PeriodHttpTests.pas',
   PdfReading in 'PdfReading.pas',
   ServerLimits in '..\Config\ServerLimits.pas',
   AppConfig in '..\Config\AppConfig.pas',

@@ -15,6 +15,7 @@ uses
   HttpJsonTests in 'HttpJsonTests.pas',
   ErrorLogTests in 'ErrorLogTests.pas',
   TaskRulesTests in 'TaskRulesTests.pas',
+  TaskPeriodTests in 'TaskPeriodTests.pas',
   UrlPolicyTests in 'UrlPolicyTests.pas',
   UrlPolicy in '..\Route\UrlPolicy.pas',
   TaskServiceTests in 'TaskServiceTests.pas',

@@ -9,6 +9,8 @@ type
   TTaskStatus = (tsToDo, tsDoing, tsDone);
   TTaskPriority = (tpLow, tpMedium, tpHigh);
   TTaskSortField = (sfCreated, sfPriority, sfDescription);
+  // The date that the period of a query looks at.
+  TTaskDateField = (dfCreated, dfFinished);
   // What a status change does to the finish time.
   TFinishedChange = (fcKeep, fcSet, fcClear);
 
@@ -41,7 +43,8 @@ type
     Priority: TTaskPriority;
   end;
 
-  // The query string of GET /tasks as received; empty = not sent.
+  // The query string of GET /tasks and GET /tasks/report as received; empty = not sent. The report does not read
+  // the paging.
   TTaskListParams = record
     Search: string;
     Status: string;
@@ -50,6 +53,22 @@ type
     SortDirection: string;
     PageIndex: string;
     PageSize: string;
+    DateField: string;
+    DateFrom: string;
+    DateTo: string;
+    TimeZone: string;
+  end;
+
+  // Whole days, both included, each one optional.
+  TTaskPeriod = record
+    Field: TTaskDateField;
+    HasFirstDay: Boolean;
+    FirstDay: TDateTime;
+    HasLastDay: Boolean;
+    LastDay: TDateTime;
+    // In UTC, only with the day they come from: the first instant of FirstDay and that of the day after LastDay.
+    FromUtc: TDateTime;
+    BeforeUtc: TDateTime;
   end;
 
   TTaskQuery = record
@@ -62,6 +81,7 @@ type
     Descending: Boolean;
     PageIndex: Integer;
     PageSize: Integer;
+    Period: TTaskPeriod;
   end;
 
   TTaskPage = record

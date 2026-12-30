@@ -94,7 +94,9 @@ const
   ALL_LABEL = 'All';
   NO_DATE = '-';
   NO_TASKS = 'No tasks match these filters.';
-  DATE_FORMAT = 'd mmm yyyy", "hh":"nn';
+  DAY_FORMAT = 'd mmm yyyy';
+  DATE_FORMAT = DAY_FORMAT + '", "hh":"nn';
+  DATE_FIELD_LABELS: array[TTaskDateField] of string = ('Created', 'Finished');
   // By field and by direction, descending last.
   SORT_LABELS: array[TTaskSortField, Boolean] of string = (
     ('Oldest first', 'Newest first'),
@@ -146,6 +148,25 @@ begin
     'Time zone: ' + AData.TimeZoneName;
 end;
 
+function DayText(ADay: TDateTime): string;
+begin
+  Result := FormatDateTime(DAY_FORMAT, ADay, TFormatSettings.Invariant);
+end;
+
+// The days of a period that has at least one.
+function PeriodText(const APeriod: TTaskPeriod): string;
+begin
+  if not APeriod.HasLastDay then
+    Result := 'from ' + DayText(APeriod.FirstDay)
+  else if not APeriod.HasFirstDay then
+    Result := 'up to ' + DayText(APeriod.LastDay)
+  else if APeriod.FirstDay = APeriod.LastDay then
+    Result := DayText(APeriod.FirstDay)
+  else
+    Result := DayText(APeriod.FirstDay) + ' to ' + DayText(APeriod.LastDay);
+  Result := DATE_FIELD_LABELS[APeriod.Field] + ': ' + Result;
+end;
+
 function FiltersLine(const AQuery: TTaskQuery): string;
 var
   LStatus, LPriority: string;
@@ -158,6 +179,8 @@ begin
     LPriority := PRIORITY_LABELS[AQuery.Priority];
   Result := 'Status: ' + LStatus + SEPARATOR + 'Priority: ' + LPriority + SEPARATOR + 'Sort by: ' +
     SORT_LABELS[AQuery.SortBy, AQuery.Descending];
+  if AQuery.Period.HasFirstDay or AQuery.Period.HasLastDay then
+    Result := Result + SEPARATOR + PeriodText(AQuery.Period);
   if AQuery.Search <> '' then
     Result := Result + SEPARATOR + 'Search: "' + AQuery.Search + '"';
 end;

@@ -5,7 +5,7 @@ unit TaskService;
 interface
 
 uses
-  TaskEntity, Repositories;
+  TaskEntity, Repositories, TimeZones;
 
 type
   ITaskService = interface
@@ -21,10 +21,11 @@ type
   TTaskService = class(TInterfacedObject, ITaskService)
   private
     FTasks: ITaskRepository;
+    FZones: ITimeZones;
     function Find(AId: Int64): TTaskItem;
     function ApplyStatus(AId: Int64; ANewStatus: TTaskStatus): TTaskItem;
   public
-    constructor Create(const ATasks: ITaskRepository);
+    constructor Create(const ATasks: ITaskRepository; const AZones: ITimeZones);
     function List(const AParams: TTaskListParams): TTaskPage;
     function Get(const AIdText: string): TTaskItem;
     function Add(const AInput: TTaskInput): TTaskItem;
@@ -52,10 +53,11 @@ begin
   RaiseIfInvalid(LErrors);
 end;
 
-constructor TTaskService.Create(const ATasks: ITaskRepository);
+constructor TTaskService.Create(const ATasks: ITaskRepository; const AZones: ITimeZones);
 begin
   inherited Create;
   FTasks := ATasks;
+  FZones := AZones;
 end;
 
 function TTaskService.Find(AId: Int64): TTaskItem;
@@ -68,7 +70,7 @@ function TTaskService.List(const AParams: TTaskListParams): TTaskPage;
 var
   LQuery: TTaskQuery;
 begin
-  LQuery := ReadTaskQuery(AParams);
+  LQuery := ReadTaskQuery(AParams, FZones);
   Result.PageIndex := LQuery.PageIndex;
   Result.PageSize := LQuery.PageSize;
   Result.TotalResults := FTasks.Count(LQuery);

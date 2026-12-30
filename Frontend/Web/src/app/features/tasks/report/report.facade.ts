@@ -1,24 +1,19 @@
-import { DestroyRef, Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { ApiError, firstMessage, toApiError } from '../../../core/api/api-error';
 import { ToastService } from '../../../shared/toast/toast.service';
 import { UI_TEXTS, format } from '../../../shared/ui-texts';
+import { DateField, PeriodEnd, PeriodProblem } from '../period';
 import { TaskFilters } from '../task-filters';
 import { TaskPriority, TaskStatus } from '../task.model';
 import { SortOption } from '../task-query';
+import { MACHINE_TIME_ZONE, UTC } from '../task-zone';
 import { ReportFile } from './report-file';
 import { ReportService, TimeZone } from './report.service';
 
-/** The IANA name of the zone of this machine; empty when the browser does not know it. */
-export const MACHINE_TIME_ZONE = new InjectionToken<string>('MACHINE_TIME_ZONE', {
-  providedIn: 'root',
-  factory: () => Intl.DateTimeFormat().resolvedOptions().timeZone ?? '',
-});
-
-const UTC = 'UTC';
-
-export type ReportField = 'search' | 'status' | 'priority' | 'sort' | 'timeZone';
+export type ReportField =
+  'search' | 'status' | 'priority' | 'sort' | 'dateField' | 'dateFrom' | 'dateTo' | 'timeZone';
 export type ReportFocus = ReportField | 'generate' | 'openPdf';
 export type FieldErrors = Readonly<Partial<Record<ReportField, string>>>;
 
@@ -40,6 +35,9 @@ const FIELD_PARAMETERS: readonly (readonly [ReportField, readonly string[]])[] =
   ['status', ['status']],
   ['priority', ['priority']],
   ['sort', ['sortBy', 'sortDirection']],
+  ['dateField', ['dateField']],
+  ['dateFrom', ['dateFrom']],
+  ['dateTo', ['dateTo']],
   ['timeZone', ['timeZone']],
 ];
 
@@ -64,6 +62,15 @@ export class ReportFacade {
   readonly fieldErrors = signal<FieldErrors>({});
   /** A new object on each request, so asking twice for the same control focuses it again. */
   readonly focusRequest = signal<{ target: ReportFocus } | null>(null);
+
+  /** What is wrong with the days: found here, or else refused by the API. */
+  readonly periodProblem = computed<PeriodProblem | null>(() => {
+    const found = this.filters.periodProblem();
+    if (found) return found;
+    const { dateFrom, dateTo } = this.fieldErrors();
+    const messages = [dateFrom, dateTo].filter((message) => message !== undefined);
+    return messages.length ? { from: !!dateFrom, to: !!dateTo, messages } : null;
+  });
 
   private readonly isMachineZoneUsable = computed(() => {
     const list = this.zoneList();
@@ -97,7 +104,10 @@ export class ReportFacade {
 
   /** Copies what the task screen shows, a search still being typed included. */
   start(screen: TaskFilters): void {
-    this.filters.start({ ...screen.selection(), search: screen.searchText().trim() });
+    const selection = { ...screen.selection(), search: screen.searchText().trim() };
+    this.filters.start(selection, screen.periodOnScreen());
+    // The report does not wait: a period on screen is applied, or told to be wrong.
+    this.filters.applyPeriodNow();
   }
 
   setSearch(text: string): void {
@@ -120,6 +130,21 @@ export class ReportFacade {
     this.clearMessages();
   }
 
+  setDateField(dateField: DateField): void {
+    this.filters.setDateField(dateField);
+    this.clearMessages();
+  }
+
+  setDay(end: PeriodEnd, day: string | null): void {
+    this.filters.typeDay(end, day);
+    this.clearMessages();
+  }
+
+  clearDay(end: PeriodEnd): void {
+    this.filters.clearDay(end);
+    this.clearMessages();
+  }
+
   setZone(name: string): void {
     this.chosenZone.set(name);
     this.clearMessages();
@@ -128,6 +153,12 @@ export class ReportFacade {
   generate(): void {
     if (this.generating()) return;
     this.clearMessages();
+    this.filters.applyPeriodNow();
+    const problem = this.filters.periodProblem();
+    if (problem) {
+      this.focus(problem.from ? 'dateFrom' : 'dateTo');
+      return;
+    }
     this.generating.set(true);
     this.focus('generate');
     const selection = { ...this.filters.selection(), search: this.filters.searchText().trim() };

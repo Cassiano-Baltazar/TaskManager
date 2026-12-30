@@ -1,0 +1,83 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+}
+
+// Rows are spaced by margins: an empty one must take no room.
+.period {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    'kind kind'
+    'from to'
+    'messages messages'
+    'after after';
+  align-items: start;
+  column-gap: var(--period-gap, var(--space-3));
+
+  &__group {
+    display: contents;
+  }
+
+  &__kind {
+    grid-area: kind;
+  }
+
+  &__from,
+  &__to {
+    margin-top: var(--period-gap, var(--space-3));
+  }
+
+  &__from {
+    grid-area: from;
+  }
+
+  &__to {
+    grid-area: to;
+  }
+
+  &__messages {
+    grid-area: messages;
+  }
+
+  &__messages [role='alert']:not(:empty),
+  &__note {
+    margin-top: var(--space-1);
+  }
+
+  &__note {
+    font-size: var(--font-caption);
+  }
+
+  &__after {
+    grid-area: after;
+    justify-self: start;
+    margin-top: var(--period-gap, var(--space-3));
+
+    &:empty {
+      display: none;
+    }
+  }
+}
+
+@media (min-width: $breakpoint-desktop) {
+  :host(.period-row) .period {
+    grid-template-columns: var(--width-date-kind) var(--width-date) var(--width-date) auto;
+    grid-template-areas:
+      'kind from to after'
+      '. messages messages messages';
+    column-gap: var(--space-4);
+    justify-content: start;
+
+    .period__from,
+    .period__to {
+      margin-top: 0;
+    }
+
+    // In line with the field boxes, under the labels.
+    .period__after {
+      margin-top: calc(var(--height-field-label) + var(--space-1));
+    }
+  }
+}

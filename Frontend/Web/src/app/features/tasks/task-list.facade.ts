@@ -4,9 +4,10 @@ import { EMPTY, Subject, catchError, map, switchMap } from 'rxjs';
 import { firstMessage, toApiError } from '../../core/api/api-error';
 import { ToastService } from '../../shared/toast/toast.service';
 import { UI_TEXTS, format } from '../../shared/ui-texts';
-import { TaskPage } from './task.model';
+import { samePeriod } from './period';
+import { TaskPage, TaskStatus } from './task.model';
 import { TaskFilters } from './task-filters';
-import { Selection, TaskQuery, isFiltered } from './task-query';
+import { Selection, TaskQuery, isFiltered, onlyDoneHasDates } from './task-query';
 import {
   KEEP_FOCUS,
   CardControl,
@@ -49,6 +50,14 @@ export class TaskListFacade implements TaskView {
     if (!loaded) return this.failure() ? 'failed' : 'loading';
     if (loaded.page.totalResults > 0) return 'list';
     return isFiltered(loaded.query) ? 'noMatch' : 'empty';
+  });
+
+  readonly noMatchMessage = computed(() => {
+    const query = this.loaded()?.query;
+    const otherStatus = query && query.status !== null && query.status !== TaskStatus.Done;
+    return UI_TEXTS[
+      otherStatus && onlyDoneHasDates(query) ? 'period.onlyDone' : 'noResults.message'
+    ];
   });
 
   readonly countText = computed(() => countText(this.loaded()?.page.totalResults ?? null));
@@ -161,6 +170,7 @@ function isSameSelection(first: Selection, second: Selection): boolean {
     first.search === second.search &&
     first.status === second.status &&
     first.priority === second.priority &&
-    first.sort === second.sort
+    first.sort === second.sort &&
+    samePeriod(first.period, second.period)
   );
 }

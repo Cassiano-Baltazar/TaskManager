@@ -1,0 +1,52 @@
+<div class="period">
+  <div class="period__group" role="group" [attr.aria-label]="texts['period.label']">
+    <div class="field period__kind">
+      <label class="field__label" [for]="idPrefix() + '-field'">{{ texts['period.field'] }}</label>
+      <select
+        #select
+        class="control"
+        [id]="idPrefix() + '-field'"
+        [class.control--invalid]="dateFieldError()"
+        [attr.aria-invalid]="!!dateFieldError()"
+        [attr.aria-describedby]="dateFieldError() ? idPrefix() + '-field-error' : null"
+        [ngModel]="dateField()"
+        (ngModelChange)="dateFieldChange.emit($event)"
+      >
+        @for (choice of choices; track choice.value) {
+          <option [ngValue]="choice.value">{{ choice.label }}</option>
+        }
+      </select>
+      <app-field-error [id]="idPrefix() + '-field-error'" [message]="dateFieldError()" />
+    </div>
+
+    @for (item of ends(); track item.end) {
+      <app-date-field
+        [class]="'period__' + item.end"
+        [inputId]="idPrefix() + '-' + item.end"
+        [label]="item.label"
+        [clearLabel]="item.clearLabel"
+        [min]="firstDay"
+        [max]="lastDay"
+        [entry]="item.entry"
+        [invalid]="item.invalid"
+        [describedBy]="item.describedBy"
+        (typed)="dayTyped.emit({ end: item.end, day: $event })"
+        (cleared)="dayCleared.emit(item.end)"
+        (entered)="entered.emit()"
+      />
+    }
+  </div>
+
+  <div class="period__messages">
+    <div role="alert" [id]="errorId()">
+      @for (message of problem()?.messages; track message) {
+        <app-field-error [message]="message" />
+      }
+    </div>
+    @if (note()) {
+      <p class="period__note muted" [id]="noteId()">{{ note() }}</p>
+    }
+  </div>
+
+  <div class="period__after"><ng-content /></div>
+</div>

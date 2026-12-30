@@ -103,6 +103,18 @@
         <app-field-error id="report-sort-error" [message]="report.fieldErrors().sort ?? null" />
       </div>
 
+      <app-period-fields
+        idPrefix="report-period"
+        [dateField]="report.filters.dateField()"
+        [from]="report.filters.from()"
+        [to]="report.filters.to()"
+        [problem]="report.periodProblem()"
+        [dateFieldError]="report.fieldErrors().dateField ?? null"
+        (dateFieldChange)="report.setDateField($event)"
+        (dayTyped)="report.setDay($event.end, $event.day)"
+        (dayCleared)="report.clearDay($event)"
+      />
+
       <div class="field">
         <label class="field__label" for="report-zone">{{ texts['report.timeZone'] }}</label>
         <select

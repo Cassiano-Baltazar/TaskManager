@@ -10,7 +10,7 @@ import { SessionStore } from '../../../core/auth/session.store';
 import { API, loginResponse } from '../../../core/auth/testing';
 import { ToastService } from '../../../shared/toast/toast.service';
 import { page } from '../testing';
-import { MACHINE_TIME_ZONE } from './report.facade';
+import { MACHINE_TIME_ZONE } from '../task-zone';
 
 /** The task screen and the report over it, joined by the routes of the application. */
 describe('Report over the task screen', () => {

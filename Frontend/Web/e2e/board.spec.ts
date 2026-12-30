@@ -495,7 +495,7 @@ test.describe('board', () => {
     if (isPhone(page)) await expect(button(page, 'Filters (1)')).toBeVisible();
 
     await button(page, 'Clear filters').click();
-    await expect(cards(page, DOING)).toHaveCount(0);
+    await expect(cards(page, DOING).filter({ hasText: `${marker} bravo` })).toHaveCount(1);
     await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveValue('');
     await expect(newTask(page)).toBeFocused();
   });

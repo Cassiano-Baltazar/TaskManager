@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { ToastService } from '../../shared/toast/toast.service';
+import { API } from '../../core/auth/testing';
 import { UI_TEXTS } from '../../shared/ui-texts';
 import { TaskStatus } from './task.model';
-import { TaskFilters } from './task-filters';
+import { TaskActionsFacade } from './task-actions.facade';
+import { SEARCH_DELAY_MS, TaskFilters } from './task-filters';
 import { TaskListFacade } from './task-list.facade';
 import { fail, page, setUpTaskFacades, task } from './testing';
 
@@ -251,4 +253,107 @@ describe('TaskListFacade', () => {
       answer();
     },
   );
+
+  describe('period', () => {
+    const fill = (from: string, to: string) => {
+      filters.typeDay('from', from);
+      filters.typeDay('to', to);
+      vi.advanceTimersByTime(SEARCH_DELAY_MS);
+    };
+
+    it('reloads with the period after a Reopen, and says where the task went', () => {
+      answer();
+      filters.setDateField('finished');
+      fill('2026-12-01', '');
+      answer(page([task({ status: TaskStatus.Done })]));
+
+      TestBed.inject(TaskActionsFacade).advance(task({ status: TaskStatus.Done }));
+      api.http.expectOne(`${API}/tasks/42/status`).flush(task({ status: TaskStatus.Doing }));
+
+      expect(toast.toast()?.text).toBe('Task moved to Doing.');
+      expect(params().get('dateField')).toBe('finished');
+    });
+
+    it('goes back to page 1', () => {
+      answer(page([task()], 1, 3));
+      facade.nextPage();
+      answer(page([task()], 2, 3));
+
+      fill('2026-12-01', '');
+
+      const sent = params();
+      expect(sent.get('dateFrom')).toBe('2026-12-01');
+      expect(sent.get('pageIndex')).toBe('1');
+    });
+
+    it('asks for nothing while wrong, and keeps the last one on the next change', () => {
+      answer();
+      fill('2026-12-01', '2026-12-31');
+      answer();
+
+      fill('2027-01-01', '2026-12-31');
+      expect(api.listRequests()).toEqual([]);
+
+      filters.setSort('oldest');
+      expect(params().get('dateFrom')).toBe('2026-12-01');
+    });
+
+    it('drops the answer of an older period', () => {
+      answer();
+      fill('2026-12-01', '');
+      const older = api.listRequest();
+
+      fill('2026-12-02', '');
+
+      expect(older.cancelled).toBe(true);
+      answer();
+    });
+
+    it('does not take a failed page of one period as the page of another', () => {
+      answer();
+      fill('2026-12-01', '');
+      answer(page([task()], 1, 3));
+      facade.nextPage();
+      answer(page([task()], 2, 3));
+      fill('2026-12-02', '');
+      fail(api.listRequest(), 500, 'x');
+
+      facade.reload();
+
+      expect(params().get('pageIndex')).toBe('1');
+    });
+
+    it('explains an empty result by finish date with another status', () => {
+      answer();
+      filters.setDateField('finished');
+      filters.setStatus(TaskStatus.Doing);
+      answer(page([]));
+      expect(facade.noMatchMessage()).toBe(UI_TEXTS['noResults.message']);
+
+      fill('2026-12-01', '');
+      answer(page([]));
+
+      expect(facade.view()).toBe('noMatch');
+      expect(facade.noMatchMessage()).toBe(UI_TEXTS['period.onlyDone']);
+    });
+
+    it('keeps the usual message for Done, any status and the creation date', () => {
+      answer();
+      filters.setDateField('finished');
+      fill('2026-12-01', '');
+      answer(page([]));
+      expect(facade.view()).toBe('noMatch');
+      expect(facade.noMatchMessage()).toBe(UI_TEXTS['noResults.message']);
+
+      filters.setStatus(TaskStatus.Done);
+      answer(page([]));
+      expect(facade.noMatchMessage()).toBe(UI_TEXTS['noResults.message']);
+
+      filters.setStatus(TaskStatus.ToDo);
+      answer(page([]));
+      filters.setDateField('created');
+      answer(page([]));
+      expect(facade.noMatchMessage()).toBe(UI_TEXTS['noResults.message']);
+    });
+  });
 });

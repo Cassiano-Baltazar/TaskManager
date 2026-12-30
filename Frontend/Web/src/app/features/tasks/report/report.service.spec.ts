@@ -46,6 +46,7 @@ describe('ReportService', () => {
 
   it('sends the search, filters and sort as the list does', () => {
     const request = report({
+      ...INITIAL_SELECTION,
       search: 'C++ & more',
       status: TaskStatus.ToDo,
       priority: TaskPriority.High,

@@ -26,9 +26,7 @@
     }
     @default {
       @if (!tasks().length) {
-        <p class="column__empty muted">
-          {{ texts[column().isFiltered() ? 'noResults.title' : 'board.emptyColumn'] }}
-        </p>
+        <p class="column__empty muted">{{ column().emptyText() }}</p>
       }
     }
   }

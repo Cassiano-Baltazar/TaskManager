@@ -65,9 +65,16 @@ $breakpoint-desktop: 1024px;
   --width-login: 360px;
   --size-icon: 20px;
   --width-content: 1200px;
+  --width-date-kind: 128px;
+  --width-date: 152px;
 
   // Sizes the design gives in the component and screen sections.
   --size-icon-small: 14px;
+  --size-icon-clear: 16px;
+  --width-date-clear: 24px;
+  --height-field-label: 20px;
+  // The browser draws its calendar icon black; the design asks for a muted one.
+  --opacity-picker-icon: 0.7;
   --size-spinner: 20px;
   --size-spinner-large: 32px;
   --focus-width: 2px;

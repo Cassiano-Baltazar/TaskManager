@@ -1,0 +1,29 @@
+<label class="field__label" [for]="inputId()">{{ label() }}</label>
+<div class="date" [class.date--filled]="hasDate()">
+  <input
+    #control
+    type="date"
+    class="control date__input"
+    [id]="inputId()"
+    [min]="min()"
+    [max]="max()"
+    [class.control--invalid]="invalid()"
+    [attr.aria-invalid]="invalid()"
+    [attr.aria-describedby]="describedBy()"
+    (input)="read()"
+    (keydown)="press($event)"
+    (click)="openPicker()"
+  />
+  @if (hasDate()) {
+    <button
+      type="button"
+      class="date__clear"
+      tabindex="-1"
+      [title]="clearLabel()"
+      [attr.aria-label]="clearLabel()"
+      (click)="clear()"
+    >
+      <app-icon name="close" />
+    </button>
+  }
+</div>

@@ -6,7 +6,7 @@ interface
 
 uses
   DUnitX.TestFramework, System.SysUtils, System.IOUtils, System.Classes, Models.ApiFailure,
-  Models.TaskQuery, Services.Http, Services.Session, Services.Api, Services.Reports,
+  Models.TaskQuery, Models.Period, Services.Http, Services.Session, Services.Api, Services.Reports,
   Services.PdfFile, Services.TimeZone, Controllers.TaskFilters, Controllers.TaskReport,
   Controllers.ReportZones,
   Fakes, TaskFakes;
@@ -32,6 +32,7 @@ type
     Presented: Integer;
     SearchText: string;
     Query: TTaskQuery;
+    Period: TPeriodState;
     Zones: TArray<string>;
     SelectedZone: Integer;
     ZonesEnabled: Boolean;
@@ -43,6 +44,7 @@ type
     Focused: string;
     GeneratingWhenPresented: Boolean;
     procedure Present(const ASearchText: string; const AQuery: TTaskQuery);
+    procedure ShowPeriod(const State: TPeriodState);
     procedure ShowTimeZones(const Captions: TArray<string>; Selected: Integer; Enabled: Boolean);
     procedure ShowZoneNote(const Text: string);
     procedure ShowGenerating(Value: Boolean);
@@ -278,6 +280,11 @@ begin
   Focused := '';
   for Field := Low(TReportField) to High(TReportField) do
     Errors[Field] := '';
+end;
+
+procedure TFakeReportView.ShowPeriod(const State: TPeriodState);
+begin
+  Period := State;
 end;
 
 procedure TFakeReportView.ShowTimeZones(const Captions: TArray<string>; Selected: Integer;

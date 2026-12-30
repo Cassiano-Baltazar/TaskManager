@@ -768,8 +768,8 @@ procedure TReportViewTests.TabKey_StaysOnTheReportScreen;
 begin
   SignIn;
   OpenReport;
-  Assert.AreEqual('BackButton SearchInput StatusSelect PrioritySelect SortSelect ZoneSelect ' +
-    'GenerateButton ', TabStops);
+  Assert.AreEqual('BackButton SearchInput StatusSelect PrioritySelect SortSelect DateSelect ' +
+    'FromPicker ToPicker ZoneSelect GenerateButton ', TabStops);
   FRunner.Deferred := True;
   Report.GenerateButton.Click;
   Assert.AreEqual('BackButton CancelButton GenerateButton ', TabStops);

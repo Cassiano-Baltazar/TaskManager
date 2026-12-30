@@ -5,7 +5,7 @@ unit UI.TaskLooks;
 interface
 
 uses
-  System.UITypes, Models.Task, Models.TaskQuery;
+  System.UITypes, Models.Task, Models.TaskQuery, Models.Period;
 
 type
   TTaskLook = record
@@ -24,6 +24,9 @@ function ActionCaption(Status: TTaskStatus): string;
 function StatusFilterCaptions: TArray<string>;
 function PriorityFilterCaptions: TArray<string>;
 function SortCaptions: TArray<string>;
+/// <summary> The options of the Date select of the period, in the order of TDateField.
+/// </summary>
+function DateFieldCaptions: TArray<string>;
 /// <summary> "26 Dec 2026" in local time; "-" for no date. </summary>
 function ListDate(Utc: TDateTime): string;
 /// <summary> The date and the time of the editor, in local time; '-' when there is none.
@@ -116,6 +119,17 @@ begin
   Result := [];
   for Sort := Low(TSortOption) to High(TSortOption) do
     Result := Result + [SortCaption(Sort)];
+end;
+
+function DateFieldCaptions: TArray<string>;
+const
+  Captions: array[TDateField] of string = (STextListColumnCreated, STextListColumnFinished);
+var
+  DateField: TDateField;
+begin
+  Result := [];
+  for DateField := Low(TDateField) to High(TDateField) do
+    Result := Result + [Captions[DateField]];
 end;
 
 function ListDate(Utc: TDateTime): string;

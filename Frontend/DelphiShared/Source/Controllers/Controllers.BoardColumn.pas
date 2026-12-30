@@ -28,8 +28,8 @@ type
     Total: Integer;
     HasMore: Boolean;
     LoadingMore: Boolean;
-    /// <summary> What is loaded was searched or filtered. </summary>
-    Filtered: Boolean;
+    /// <summary> What to say in cpEmpty. </summary>
+    EmptyText: string;
   end;
 
   TBoardColumn = class;
@@ -79,6 +79,7 @@ type
     procedure Settle(Call: TColumnCall);
     procedure ForgetConfirmed;
     function HasConfirmed: Boolean;
+    function EmptyText: string;
     function OverlayIndex(Id: Int64): Integer;
     procedure Changed;
   public
@@ -108,7 +109,7 @@ type
 implementation
 
 uses
-  System.Math;
+  System.Math, UI.Texts;
 
 type
   TColumnMove = class(TInterfacedObject, IShownMove)
@@ -350,11 +351,22 @@ begin
   end;
   Result.Total := Max(Result.Total, Length(Result.Tasks));
   Result.HasMore := Length(FTasks) < FTotal;
-  Result.Filtered := (FQuery.Search <> '') or (FQuery.Priority <> NoFilter);
+  Result.EmptyText := EmptyText;
   if Result.Tasks = nil then
     Result.Phase := cpEmpty
   else
     Result.Phase := cpTasks;
+end;
+
+// The status of the query is that of the column, so it does not count as a filter.
+function TBoardColumn.EmptyText: string;
+begin
+  if FQuery.LooksForUnfinishedByFinishDate then
+    Result := STextPeriodOnlyDone
+  else if (FQuery.Search <> '') or (FQuery.Priority <> NoFilter) or FQuery.Period.HasDate then
+    Result := STextNoResultsTitle
+  else
+    Result := STextBoardEmptyColumn;
 end;
 
 function TBoardColumn.Find(Id: Int64; out Task: TTaskItem): Boolean;

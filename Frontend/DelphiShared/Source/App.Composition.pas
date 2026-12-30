@@ -110,12 +110,14 @@ end;
 procedure TAppComposition.ComposeTasks(const Api: IApiClient; const Views: TAppViews;
   const Services: TAppServices);
 var
+  Zone: IListTimeZone;
   Service: ITaskService;
   Filters: ITaskFilters;
   Sending: ISendingTasks;
 begin
-  Service := TTaskService.Create(Api);
-  Filters := TTaskFilters.Create;
+  Zone := TListTimeZone.Create(Services.DeviceZone);
+  Service := TTaskService.Create(Api, Zone);
+  Filters := TTaskFilters.Create(Zone);
   Sending := TSendingTasks.Create;
   FTaskList := TTaskListController.Create(Service, FRunner, Views.Notifier, Filters, Sending);
   FTaskList.Attach(Views.TaskList);

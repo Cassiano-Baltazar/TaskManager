@@ -108,13 +108,21 @@ object ReportView: TReportView
         Size.PlatformDefault = False
         TabOrder = 3
       end
-      inline ZoneSelect: TUISelect
+      inline PeriodFilter: TPeriodFilterView
         Position.X = 24.000000000000000000
         Position.Y = 312.000000000000000000
         Size.Width = 432.000000000000000000
-        Size.Height = 68.000000000000000000
+        Size.Height = 152.000000000000000000
         Size.PlatformDefault = False
         TabOrder = 4
+      end
+      inline ZoneSelect: TUISelect
+        Position.X = 24.000000000000000000
+        Position.Y = 480.000000000000000000
+        Size.Width = 432.000000000000000000
+        Size.Height = 68.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 5
       end
       object ZoneNoteText: TText
         HitTest = False
@@ -134,7 +142,7 @@ object ReportView: TReportView
         Size.Height = 44.000000000000000000
         Size.PlatformDefault = False
         Visible = False
-        TabOrder = 5
+        TabOrder = 6
       end
       object Spinner: TAniIndicator
         Position.X = 160.000000000000000000
@@ -152,7 +160,7 @@ object ReportView: TReportView
         Size.Height = 44.000000000000000000
         Size.PlatformDefault = False
         Visible = False
-        TabOrder = 6
+        TabOrder = 7
         OnClick = CancelClick
         inherited Surface: TRectangle
           Fill.Color = claWhite
@@ -170,7 +178,7 @@ object ReportView: TReportView
         Size.Width = 160.000000000000000000
         Size.Height = 44.000000000000000000
         Size.PlatformDefault = False
-        TabOrder = 7
+        TabOrder = 8
         inherited Surface: TRectangle
           Fill.Color = claWhite
           Size.Width = 160.000000000000000000

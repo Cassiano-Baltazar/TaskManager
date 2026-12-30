@@ -5,7 +5,7 @@ interface
 
 uses
   System.SysUtils, System.Generics.Collections, Models.ApiFailure, Models.Task,
-  Models.TaskQuery, Services.Tasks, Services.Background, Controllers.Messages,
+  Models.TaskQuery, Models.Period, Services.Tasks, Services.Background, Controllers.Messages,
   Controllers.TaskChanges, Controllers.TaskFilters;
 
 type
@@ -13,7 +13,8 @@ type
 
   ITaskListView = interface
     ['{8C1D5A3E-F296-4B07-9D4E-2A6B7F10C85D}']
-    /// <summary> The message is that of lsFailed. </summary>
+    /// <summary> The message is that of lsFailed, or what lsNoMatch says under its title.
+    /// </summary>
     procedure ShowState(State: TListState; const Message: string);
     procedure ShowTasks(const Tasks: TArray<TTaskItem>);
     procedure ShowCount(const Text: string);
@@ -23,6 +24,7 @@ type
     procedure ShowPaging(const Position: string; CanGoBack, CanGoForward: Boolean);
     procedure ShowQuery(const SearchText: string; const Query: TTaskQuery;
       const FiltersCaption: string; CanClear: Boolean);
+    procedure ShowPeriod(const State: TPeriodState);
     procedure SetTaskBusy(Id: Int64; Busy: Boolean);
     procedure ScrollToTop;
     /// <summary> The list is up to date again: a focus that a change took is given back.
@@ -84,6 +86,11 @@ type
     procedure SetStatusFilter(Value: Integer);
     procedure SetPriorityFilter(Value: Integer);
     procedure SetSort(Value: TSortOption);
+    procedure SetDateField(Value: TDateField);
+    procedure TypeDate(PeriodEnd: TPeriodEnd; Day: TDate);
+    procedure ClearDate(PeriodEnd: TPeriodEnd);
+    procedure SettlePeriod;
+    procedure ApplyPeriodNow;
     procedure ClearFilters;
     procedure PreviousPage;
     procedure NextPage;
@@ -210,6 +217,46 @@ begin
     Apply;
 end;
 
+procedure TTaskListController.SetDateField(Value: TDateField);
+begin
+  if FFilters.TypeDateField(Value) then
+    SettlePeriod;
+end;
+
+procedure TTaskListController.TypeDate(PeriodEnd: TPeriodEnd; Day: TDate);
+begin
+  if FFilters.TypeDate(PeriodEnd, Day) then
+    ShowQuery;
+end;
+
+procedure TTaskListController.ClearDate(PeriodEnd: TPeriodEnd);
+begin
+  if FFilters.TypeDate(PeriodEnd, NoDate) then
+    SettlePeriod;
+end;
+
+// Nothing is asked for a wrong period, or for the one already applied: only shown.
+procedure TTaskListController.SettlePeriod;
+begin
+  if not FIsOpen then
+    Exit;
+  if FFilters.ApplyPeriod then
+    Apply
+  else
+    ShowQuery;
+end;
+
+procedure TTaskListController.ApplyPeriodNow;
+begin
+  if not FIsOpen then
+    Exit;
+  FFilters.ApplyPeriod;
+  if FFilters.PeriodState.Period.IsValid then
+    Apply
+  else
+    ShowQuery;
+end;
+
 procedure TTaskListController.ClearFilters;
 begin
   FFilters.Clear;
@@ -330,6 +377,8 @@ var
   Id: Int64;
 begin
   FLoading := False;
+  // The answer may be what tells that the days are in UTC.
+  FView.ShowPeriod(FFilters.PeriodState);
   Released := FOutdated.ToArray;
   FOutdated.Clear;
   for Id in Released do
@@ -344,8 +393,10 @@ var
 begin
   if FPage.TotalResults > 0 then
     FView.ShowState(lsTasks, '')
+  else if FShownQuery.LooksForUnfinishedByFinishDate then
+    FView.ShowState(lsNoMatch, STextPeriodOnlyDone)
   else if FShownQuery.IsFiltered then
-    FView.ShowState(lsNoMatch, '')
+    FView.ShowState(lsNoMatch, STextNoResultsMessage)
   else
     FView.ShowState(lsEmpty, '');
   FView.ShowTasks(FPage.Items);
@@ -368,6 +419,7 @@ end;
 procedure TTaskListController.ShowQuery;
 begin
   FView.ShowQuery(FFilters.SearchText, FQuery, FFilters.Caption, FFilters.CanClear);
+  FView.ShowPeriod(FFilters.PeriodState);
 end;
 
 function TTaskListController.IsBusy(Id: Int64): Boolean;

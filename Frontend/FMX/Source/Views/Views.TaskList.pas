@@ -9,7 +9,7 @@ uses
   System.Classes, System.Types, System.Generics.Collections, FMX.Types, FMX.Controls, FMX.Forms,
   FMX.Layouts, FMX.Objects, UI.Button, UI.StateBlock, UI.TaskItem, Views.TaskToolbar,
   Models.Task, Models.TaskQuery, Controllers.TaskList, Controllers.TaskActions,
-  Controllers.TaskEditor, Views.TaskListFocus;
+  Controllers.TaskEditor, Views.TaskListFocus, Controllers.TaskFilters;
 
 type
   TTaskListView = class(TFrame, ITaskListView)
@@ -72,6 +72,7 @@ type
     procedure ShowPaging(const Position: string; CanGoBack, CanGoForward: Boolean);
     procedure ShowQuery(const SearchText: string; const Query: TTaskQuery;
       const FiltersCaption: string; CanClear: Boolean);
+    procedure ShowPeriod(const State: TPeriodState);
     procedure SetTaskBusy(Id: Int64; Busy: Boolean);
     procedure ScrollToTop;
   protected
@@ -95,6 +96,8 @@ type
     procedure KeyboardChanged(KeyboardHeight: Single);
     /// <summary> Closes the filter panel of the phone; false when there was none open. </summary>
     function CloseFilters: Boolean;
+    /// <summary> False when there was no calendar open. </summary>
+    function CloseCalendar: Boolean;
   end;
 
 implementation
@@ -388,7 +391,7 @@ begin
       StateBlock.ShowMessage(STextEmptyTitle, STextEmptyMessage, STextListNewTask,
         btPrimary);
     lsNoMatch:
-      StateBlock.ShowMessage(STextNoResultsTitle, STextNoResultsMessage,
+      StateBlock.ShowMessage(STextNoResultsTitle, Message,
         STextListClearFilters, btSecondary);
   end;
   Arrange;
@@ -455,6 +458,11 @@ begin
   Toolbar.ShowQuery(SearchText, Query, FiltersCaption, CanClear);
 end;
 
+procedure TTaskListView.ShowPeriod(const State: TPeriodState);
+begin
+  Toolbar.ShowPeriod(State);
+end;
+
 procedure TTaskListView.SetTaskBusy(Id: Int64; Busy: Boolean);
 var
   Index: Integer;
@@ -480,9 +488,16 @@ begin
   Result := Toolbar.CloseFilters;
 end;
 
+function TTaskListView.CloseCalendar: Boolean;
+begin
+  Result := Toolbar.CloseCalendar;
+end;
+
 procedure TTaskListView.StartSession;
 begin
   FFocus.Forget;
+  Toolbar.StopPeriodTimer;
+  Toolbar.CloseCalendar;
   CloseFilters;
   // What the last user searched for is not to be undone back.
   Toolbar.SearchInput.Clear;
@@ -493,6 +508,8 @@ end;
 procedure TTaskListView.Leave;
 begin
   FFocus.Forget;
+  Toolbar.StopPeriodTimer;
+  Toolbar.CloseCalendar;
   CloseFilters;
   ScrollToTop;
 end;

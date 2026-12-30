@@ -88,6 +88,12 @@ const
   WidthLogin = 360;
   SizeIcon = 20;
   SizeIconChip = 14;
+  /// <summary> The Date select of the period and its From and To, on the desktop. </summary>
+  WidthDateKind = 128;
+  WidthDate = 152;
+  /// <summary> The clear button of a date field on the desktop, and its icon. </summary>
+  WidthDateClear = 24;
+  SizeIconDateClear = 16;
   WidthContent = 1200;
   BreakpointDesktop = 1024;
 

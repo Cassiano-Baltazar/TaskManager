@@ -5,19 +5,24 @@ unit Controllers.TaskReport;
 interface
 
 uses
-  System.SysUtils, Models.ApiFailure, Models.TaskQuery, Services.Reports, Services.PdfFile,
+  System.SysUtils, Models.ApiFailure, Models.TaskQuery, Models.Period, Services.Reports,
+  Services.PdfFile,
   Services.TimeZone, Services.Background, Controllers.Messages, Controllers.Screens,
   Controllers.TaskFilters, Controllers.ReportZones;
 
 type
   /// <summary> The fields of the screen, those an error of the API can name. </summary>
-  TReportField = (rfSearch, rfStatus, rfPriority, rfSort, rfTimeZone);
+  TReportField = (rfSearch, rfStatus, rfPriority, rfSort, rfTimeZone, rfDateField,
+    rfDateFrom, rfDateTo);
 
   IReportView = interface
     ['{8A3C57E0-1D94-4F6B-B2C8-047E9A5D13F6}']
     /// <summary> Opens the screen with these options, without banner or errors, and gives it
     /// the focus. </summary>
     procedure Present(const SearchText: string; const Query: TTaskQuery);
+    /// <summary> The three fields of the period, after Present and after each change of them.
+    /// </summary>
+    procedure ShowPeriod(const State: TPeriodState);
     /// <summary> The options of the time zone select; Enabled is false while they are asked.
     /// </summary>
     procedure ShowTimeZones(const Captions: TArray<string>; Selected: Integer;
@@ -46,6 +51,11 @@ type
     procedure SetStatusFilter(Value: Integer);
     procedure SetPriorityFilter(Value: Integer);
     procedure SetSort(Value: TSortOption);
+    /// <summary> The period, as on the task screen (ITaskViewController). </summary>
+    procedure SetDateField(Value: TDateField);
+    procedure TypeDate(PeriodEnd: TPeriodEnd; Day: TDate);
+    procedure ClearDate(PeriodEnd: TPeriodEnd);
+    procedure SettlePeriod;
     /// <summary> The index in the captions shown. </summary>
     procedure SelectTimeZone(Index: Integer);
     procedure Generate;
@@ -95,6 +105,8 @@ type
     procedure AskZones;
     procedure ZonesArrived;
     procedure ShowZones;
+    procedure ShowPeriod;
+    function FocusWrongDate: Boolean;
     procedure StartGenerating;
     procedure AskReport(const Query: TTaskQuery; const Zone: string);
     procedure ClearMessages;
@@ -105,6 +117,7 @@ type
     procedure Deliver(const FileName: string);
     procedure Discard(const FileName, Reason: string);
     procedure Abandon;
+    procedure DropHalfTypedDays;
   public
     constructor Create(const Services: TReportServices; const Runner: IBackgroundRunner;
       const Notifier: INotifier; const ScreenFilters: ITaskFilters);
@@ -118,6 +131,10 @@ type
     procedure SetStatusFilter(Value: Integer);
     procedure SetPriorityFilter(Value: Integer);
     procedure SetSort(Value: TSortOption);
+    procedure SetDateField(Value: TDateField);
+    procedure TypeDate(PeriodEnd: TPeriodEnd; Day: TDate);
+    procedure ClearDate(PeriodEnd: TPeriodEnd);
+    procedure SettlePeriod;
     procedure SelectTimeZone(Index: Integer);
     procedure Generate;
     procedure Cancel;
@@ -153,10 +170,10 @@ end;
 // The names of the fields of the API (contract 4.8).
 function FieldNamed(const Name: string; out Field: TReportField): Boolean;
 const
-  Names: array[0..5] of string =
-    ('search', 'status', 'priority', 'sortBy', 'sortDirection', 'timeZone');
-  Fields: array[0..5] of TReportField =
-    (rfSearch, rfStatus, rfPriority, rfSort, rfSort, rfTimeZone);
+  Names: array[0..8] of string = ('search', 'status', 'priority', 'sortBy', 'sortDirection',
+    'timeZone', 'dateField', 'dateFrom', 'dateTo');
+  Fields: array[0..8] of TReportField = (rfSearch, rfStatus, rfPriority, rfSort, rfSort,
+    rfTimeZone, rfDateField, rfDateFrom, rfDateTo);
 var
   Index: Integer;
 begin
@@ -224,7 +241,7 @@ begin
   Result := FIsShown and not FIsGenerating and not FIsFilling;
 end;
 
-// Filled anew on every opening; a search still waiting goes as typed.
+// Filled anew on every opening; a search and a period still waiting go as typed.
 procedure TTaskReportController.Show;
 var
   Query: TTaskQuery;
@@ -234,6 +251,7 @@ begin
     Exit;
   Query := FScreenFilters.Query;
   Query.Search := FScreenFilters.SearchText;
+  Query.Period := FScreenFilters.PeriodState.Period.WithoutUnshowableDays;
   FFilters.Start(Query);
   FIsShown := True;
   FHasMessage := False;
@@ -243,6 +261,7 @@ begin
     // Before Present, which gives the focus: a field still disabled would refuse it.
     FView.ShowGenerating(False);
     FView.Present(FFilters.SearchText, FFilters.Query);
+    FView.ShowPeriod(FFilters.PeriodState);
     ShowZones;
   finally
     FIsFilling := False;
@@ -333,6 +352,77 @@ begin
     ClearMessages;
 end;
 
+procedure TTaskReportController.SetDateField(Value: TDateField);
+begin
+  if IsReady and FFilters.TypeDateField(Value) then
+  begin
+    ClearMessages;
+    SettlePeriod;
+  end;
+end;
+
+procedure TTaskReportController.TypeDate(PeriodEnd: TPeriodEnd; Day: TDate);
+begin
+  if IsReady and FFilters.TypeDate(PeriodEnd, Day) then
+  begin
+    ClearMessages;
+    ShowPeriod;
+  end;
+end;
+
+procedure TTaskReportController.ClearDate(PeriodEnd: TPeriodEnd);
+begin
+  if IsReady and FFilters.TypeDate(PeriodEnd, NoDate) then
+  begin
+    ClearMessages;
+    SettlePeriod;
+  end;
+end;
+
+procedure TTaskReportController.SettlePeriod;
+begin
+  if not IsReady then
+    Exit;
+  FFilters.ApplyPeriod;
+  ShowPeriod;
+end;
+
+// Otherwise the report would be made with the day applied before the one being typed.
+procedure TTaskReportController.DropHalfTypedDays;
+var
+  Complete: TPeriod;
+  PeriodEnd: TPeriodEnd;
+begin
+  Complete := FFilters.PeriodState.Period.WithoutHalfTypedDays;
+  for PeriodEnd := Low(TPeriodEnd) to High(TPeriodEnd) do
+    FFilters.TypeDate(PeriodEnd, Complete.Days[PeriodEnd]);
+end;
+
+procedure TTaskReportController.ShowPeriod;
+begin
+  FIsFilling := True;
+  try
+    FView.ShowPeriod(FFilters.PeriodState);
+  finally
+    FIsFilling := False;
+  end;
+end;
+
+// A wrong period makes no report: its first wrong day gets the focus.
+function TTaskReportController.FocusWrongDate: Boolean;
+var
+  Wrong: TPeriodEnds;
+begin
+  Wrong := FFilters.PeriodState.InvalidEnds;
+  Result := Wrong <> [];
+  if not Result then
+    Exit;
+  if peFrom in Wrong then
+    FView.FocusField(rfDateFrom)
+  else
+    FView.FocusField(rfDateTo);
+end;
+
 procedure TTaskReportController.SelectTimeZone(Index: Integer);
 begin
   if not IsReady or not FZones.Select(Index) then
@@ -348,6 +438,10 @@ begin
   if not IsReady then
     Exit;
   ClearMessages;
+  DropHalfTypedDays;
+  SettlePeriod;
+  if FocusWrongDate then
+    Exit;
   FFilters.ApplySearch;
   Query := FFilters.Query;
   StartGenerating;

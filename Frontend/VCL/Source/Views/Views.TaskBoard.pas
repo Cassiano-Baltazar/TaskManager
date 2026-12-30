@@ -9,7 +9,7 @@ uses
   Vcl.ExtCtrls, UI.Surface, UI.BoardCard, Views.TaskToolbar, Views.BoardColumn,
   Views.TaskBoardFocus, Views.TaskBoardDrag, Models.Task, Models.TaskQuery,
   Controllers.BoardColumn, Controllers.TaskBoard, Controllers.TaskActions,
-  Controllers.TaskEditor;
+  Controllers.TaskEditor, Controllers.TaskFilters;
 
 type
   TTaskBoardView = class(TFrame, ITaskBoardView)
@@ -34,6 +34,7 @@ type
     function StatusOf(Sender: TObject): TTaskStatus;
     procedure PressCard(Card: TUIBoardCard; const ScreenPoint: TPoint);
     procedure ClearingFilters(Sender: TObject);
+    procedure ToolbarHeightChanged(Sender: TObject);
     procedure NewClick(Sender: TObject);
     procedure RetryClick(Sender: TObject);
     procedure LoadMoreClick(Sender: TObject);
@@ -48,6 +49,7 @@ type
     procedure ShowReloading(Value: Boolean);
     procedure ShowQuery(const SearchText: string; const Query: TTaskQuery;
       const FiltersCaption: string; CanClear: Boolean);
+    procedure ShowPeriod(const State: TPeriodState);
     procedure SetTaskBusy(Id: Int64; Busy: Boolean);
     procedure RefreshDragCursors;
     procedure ScrollColumnToTop(Status: TTaskStatus);
@@ -124,6 +126,7 @@ begin
   Toolbar.HasStatusFilter := False;
   Toolbar.OnNewTask := NewClick;
   Toolbar.OnClearing := ClearingFilters;
+  Toolbar.OnHeightChanged := ToolbarHeightChanged;
   for Column in FColumns do
   begin
     Column.OnNewCard := WireCard;
@@ -232,6 +235,16 @@ begin
   Toolbar.ShowQuery(SearchText, Query, CanClear);
 end;
 
+procedure TTaskBoardView.ShowPeriod(const State: TPeriodState);
+begin
+  Toolbar.ShowPeriod(State);
+end;
+
+procedure TTaskBoardView.ToolbarHeightChanged(Sender: TObject);
+begin
+  Arrange;
+end;
+
 procedure TTaskBoardView.SetTaskBusy(Id: Int64; Busy: Boolean);
 var
   Column: TBoardColumnView;
@@ -301,6 +314,7 @@ procedure TTaskBoardView.Leave;
 var
   Status: TTaskStatus;
 begin
+  Toolbar.StopWaiting;
   FFocus.Forget;
   Scroll.VertScrollBar.Position := 0;
   for Status := Low(TTaskStatus) to High(TTaskStatus) do

@@ -119,6 +119,18 @@ const
   STextReportNoViewer = 'No app on this device can open a PDF. Install a PDF viewer and try again.';
   STextToastReport = 'Report generated.';
 
+  STextPeriodLabel = 'Period';
+  STextPeriodField = 'Date';
+  STextPeriodFrom = 'From';
+  STextPeriodTo = 'To';
+  STextPeriodClearFrom = 'Clear From date';
+  STextPeriodClearTo = 'Clear To date';
+  STextPeriodOnlyDone = 'Only Done tasks have a finish date.';
+  STextPeriodUtcDays = 'Days are in UTC: your time zone was not recognized.';
+  STextValidationPeriodStart = 'Start date must be a valid date from 2000-01-01 to 2099-12-31.';
+  STextValidationPeriodEnd = 'End date must be a valid date from 2000-01-01 to 2099-12-31.';
+  STextValidationPeriodOrder = 'End date must not be before the start date.';
+
 implementation
 
 end.

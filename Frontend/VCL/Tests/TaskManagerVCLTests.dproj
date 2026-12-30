@@ -53,6 +53,7 @@
         <DCCReference Include="MainFormTests.pas"/>
         <DCCReference Include="BoardViewTests.pas"/>
         <DCCReference Include="ReportViewTests.pas"/>
+        <DCCReference Include="PeriodViewTests.pas"/>
         <DCCReference Include="..\Source\UI\UI.WrapLabel.pas"/>
         <DCCReference Include="..\Source\UI\UI.IconPath.pas"/>
         <DCCReference Include="..\Source\UI\UI.Drawing.pas"/>
@@ -86,6 +87,12 @@
         </DCCReference>
         <DCCReference Include="..\Source\UI\UI.TaskRow.pas">
             <Form>UITaskRow</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\Source\UI\UI.DatePicker.pas"/>
+        <DCCReference Include="..\Source\UI\UI.PeriodFields.pas">
+            <Form>UIPeriodFields</Form>
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
@@ -162,6 +169,7 @@
         <DCCReference Include="..\..\DelphiShared\Source\Models\Models.ApiFailure.pas"/>
         <DCCReference Include="..\..\DelphiShared\Source\Models\Models.ServerAddress.pas"/>
         <DCCReference Include="..\..\DelphiShared\Source\Models\Models.Task.pas"/>
+        <DCCReference Include="..\..\DelphiShared\Source\Models\Models.Period.pas"/>
         <DCCReference Include="..\..\DelphiShared\Source\Models\Models.TaskQuery.pas"/>
         <DCCReference Include="..\..\DelphiShared\Source\Models\Models.TaskRules.pas"/>
         <DCCReference Include="..\..\DelphiShared\Source\Models\Models.ViewMode.pas"/>

@@ -26,6 +26,7 @@ type
     FFocusedBefore: TWinControl;
     FIsFirstSegment: Boolean;
     FSelected: Boolean;
+    FIconSize: Integer;
     procedure SetSelected(Value: Boolean);
     procedure PaintSegment(Canvas: TCanvas; IsHot, HasFocus: Boolean);
     function GetAvailable: Boolean;
@@ -69,6 +70,8 @@ type
     /// <summary> A double click is one click: the second would act on what the first changed.
     /// </summary>
     property CountsOnce: Boolean read FCountsOnce write FCountsOnce;
+    /// <summary> Of the icon, at 96 PPI. </summary>
+    property IconSize: Integer read FIconSize write FIconSize;
     /// <summary> Unavailable it looks disabled and does nothing, but keeps the focus. </summary>
     property Available: Boolean read GetAvailable write SetAvailable;
   end;
@@ -85,6 +88,7 @@ constructor TButton.Create(AOwner: TComponent);
 begin
   inherited;
   Cursor := crHandPoint;
+  FIconSize := SizeIcon;
 end;
 
 procedure TButton.CreateParams(var Params: TCreateParams);
@@ -272,7 +276,7 @@ procedure TButton.PaintIcon(Canvas: TCanvas; Left: Integer);
 var
   Size: Integer;
 begin
-  Size := ScaleValue(SizeIcon);
+  Size := ScaleValue(FIconSize);
   DrawIcon(Canvas.Handle, Bounds(Left, (Height - Size) div 2, Size, Size), FIconData,
     ContentColor);
 end;
@@ -286,7 +290,7 @@ begin
   Area := ClientRect;
   if FShowsIconOnly then
   begin
-    PaintIcon(Canvas, (Width - ScaleValue(SizeIcon)) div 2);
+    PaintIcon(Canvas, (Width - ScaleValue(FIconSize)) div 2);
     Exit;
   end;
   Canvas.Font := Font;

@@ -122,7 +122,7 @@ type
     [Test]
     procedure Focusable_Parts_AreInTheTabLists;
     [Test]
-    [TestCase('desktop', '1366,ListSegment BoardSegment SignOutButton SearchInput StatusSelect PrioritySelect SortSelect NewButton ReportButton,')]
+    [TestCase('desktop', '1366,ListSegment BoardSegment SignOutButton SearchInput StatusSelect PrioritySelect SortSelect NewButton KindSelect FromField ToField ReportButton,')]
     [TestCase('phone', '390,ListSegment BoardSegment SignOutIconButton SearchInput FiltersButton ReportIconButton,NewBarButton ')]
     procedure TabKey_WalksTheScreenFromTheTopDown(Width: Integer; const Top, Bottom: string);
   end;
@@ -884,7 +884,7 @@ begin
     KeyChar := #0;
     FWindow.KeyDown(Key, KeyChar, []);
     Current := TControl(FWindow.Focused.GetObject);
-    if (Current.Name = 'Edit') or (Current.Name = 'Combo') then
+    if (Current.Name = 'Edit') or (Current.Name = 'Combo') or (Current.Name = 'TextBox') then
       Walked := Walked + Current.Owner.Name + ' '
     else
       Walked := Walked + Current.Name + ' ';
@@ -1116,7 +1116,7 @@ var
     FWindow.KeyDown(Key, KeyChar, []);
     Current := TControl(FWindow.Focused.GetObject);
     // What is inside a part of the screen is named after that part.
-    if (Current.Name = 'Edit') or (Current.Name = 'Combo') then
+    if (Current.Name = 'Edit') or (Current.Name = 'Combo') or (Current.Name = 'TextBox') then
       Walk := Walk + Current.Owner.Name + ' '
     else
       Walk := Walk + Current.Name + ' ';

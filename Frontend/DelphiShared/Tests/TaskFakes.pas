@@ -5,7 +5,7 @@ interface
 
 uses
   System.SysUtils, System.Generics.Collections, Models.ApiFailure, Models.Task,
-  Models.TaskQuery, Services.Tasks, Controllers.TaskList, Controllers.TaskActions,
+  Models.TaskQuery, Models.Period, Services.Tasks, Controllers.TaskList, Controllers.TaskActions,
   Controllers.Messages, Controllers.Screens, Controllers.TaskEditor, Controllers.TaskChanges,
   Controllers.TaskFilters;
 
@@ -43,6 +43,7 @@ type
     SearchText: string;
     FiltersCaption: string;
     CanClear: Boolean;
+    Period: TPeriodState;
     Busy: TList<Int64>;
     Scrolls: Integer;
     FocusRestores: Integer;
@@ -56,6 +57,7 @@ type
     procedure ShowPaging(const APosition: string; ACanGoBack, ACanGoForward: Boolean);
     procedure ShowQuery(const ASearchText: string; const Query: TTaskQuery;
       const AFiltersCaption: string; ACanClear: Boolean);
+    procedure ShowPeriod(const State: TPeriodState);
     procedure SetTaskBusy(Id: Int64; Value: Boolean);
     procedure ScrollToTop;
   end;
@@ -138,6 +140,11 @@ type
     procedure SetStatusFilter(Value: Integer);
     procedure SetPriorityFilter(Value: Integer);
     procedure SetSort(Value: TSortOption);
+    procedure SetDateField(Value: TDateField);
+    procedure TypeDate(PeriodEnd: TPeriodEnd; Day: TDate);
+    procedure ClearDate(PeriodEnd: TPeriodEnd);
+    procedure SettlePeriod;
+    procedure ApplyPeriodNow;
     procedure ClearFilters;
     procedure PreviousPage;
     procedure NextPage;
@@ -239,6 +246,31 @@ end;
 procedure TFakeListController.SetSort(Value: TSortOption);
 begin
   Note('sort:' + Ord(Value).ToString);
+end;
+
+procedure TFakeListController.SetDateField(Value: TDateField);
+begin
+  Note('dateField:' + Ord(Value).ToString);
+end;
+
+procedure TFakeListController.TypeDate(PeriodEnd: TPeriodEnd; Day: TDate);
+begin
+  Note('date:' + Ord(PeriodEnd).ToString);
+end;
+
+procedure TFakeListController.ClearDate(PeriodEnd: TPeriodEnd);
+begin
+  Note('clearDate:' + Ord(PeriodEnd).ToString);
+end;
+
+procedure TFakeListController.SettlePeriod;
+begin
+  Note('settlePeriod');
+end;
+
+procedure TFakeListController.ApplyPeriodNow;
+begin
+  Note('applyPeriodNow');
 end;
 
 procedure TFakeListController.ClearFilters;
@@ -467,6 +499,11 @@ begin
   SearchText := ASearchText;
   FiltersCaption := AFiltersCaption;
   CanClear := ACanClear;
+end;
+
+procedure TFakeTaskListView.ShowPeriod(const State: TPeriodState);
+begin
+  Period := State;
 end;
 
 procedure TFakeTaskListView.SetTaskBusy(Id: Int64; Value: Boolean);
